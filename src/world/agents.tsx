@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { BufferGeometry, Float32BufferAttribute, type Group } from 'three';
+import { BufferGeometry, Float32BufferAttribute, LatheGeometry, Vector2, type Group } from 'three';
 import { Ball, Box, Cyl, Dome, mat } from './kit';
 import { Static } from './Static';
 import { agentCount, useMotion } from './motion';
@@ -76,25 +76,53 @@ export function Workers({ lanes, max, min = 0, office = false }: { lanes: Lane[]
   );
 }
 
+/** The mixer drum's outline, [radius, distance along its axis] from the cab end to the open back end. */
+const DRUM_PROFILE: [number, number][] = [
+  [0.28, -0.65],
+  [0.47, -0.3],
+  [0.47, 0.12],
+  [0.22, 0.72],
+];
+const DRUM_SIDES = 18;
+
+const DRUM = new LatheGeometry(
+  [new Vector2(0, -0.65), ...DRUM_PROFILE.map(([r, y]) => new Vector2(r, y)), new Vector2(0, 0.72)],
+  DRUM_SIDES,
+);
+
 /**
- * Stripes wound around a unit `Cyl` (radius 1, height 1, 18 sides), like a barber pole: as the
- * drum turns they travel along it, which is what makes the turning visible. Each piece lies flat on one side of the drum.
+ * Thin fins wound around the drum, as on a real mixer. As the drum turns they travel along it, which is
+ * what makes the turning visible. Cut at the drum's sides and profile corners, so every piece lies flat on it.
  */
-function spiralGeometry(starts: number, turns: number, width: number) {
-  const SIDES = 18;
+function drumFins(starts: number, turns: number, width: number) {
+  const [first, last] = [DRUM_PROFILE[0][1], DRUM_PROFILE[DRUM_PROFILE.length - 1][1]];
+  const rise = (last - first) / (turns * DRUM_SIDES);
+  const extra = Math.ceil(width / rise);
   const pos: number[] = [];
-  const clamp = (y: number) => Math.min(0.5, Math.max(-0.5, y));
-  const rise = 1 / (turns * SIDES);
-  const extra = Math.ceil(width / 2 / rise);
+  // points are [share of the way across one drum side, distance along the axis]
+  type P = [number, number];
+  const cut = (poly: P[], y: number, sign: number) =>
+    poly.flatMap((p, i): P[] => {
+      const q = poly[(i + 1) % poly.length];
+      const [dp, dq] = [(p[1] - y) * sign, (q[1] - y) * sign];
+      const out: P[] = dp >= 0 ? [p] : [];
+      if (dp * dq < 0) out.push([p[0] + ((q[0] - p[0]) * dp) / (dp - dq), y]);
+      return out;
+    });
   for (let s = 0; s < starts; s++) {
-    const offset = Math.round((s * SIDES) / starts);
-    for (let i = -extra; i < turns * SIDES + extra; i++) {
-      const at = (k: number, side: number) => {
-        const angle = ((k + offset) / SIDES) * Math.PI * 2;
-        return [Math.sin(angle), clamp(-0.5 + k * rise + (side * width) / 2), Math.cos(angle)];
-      };
-      const [a, b, c, d] = [at(i, -1), at(i + 1, -1), at(i + 1, 1), at(i, 1)];
-      pos.push(...a, ...b, ...c, ...a, ...c, ...d);
+    for (let i = -extra; i < turns * DRUM_SIDES + extra; i++) {
+      const y = first + i * rise;
+      const a0 = ((i + Math.round((s * DRUM_SIDES) / starts)) / DRUM_SIDES) * Math.PI * 2;
+      const a1 = a0 + (Math.PI * 2) / DRUM_SIDES;
+      for (let k = 1; k < DRUM_PROFILE.length; k++) {
+        const [[r0, y0], [r1, y1]] = [DRUM_PROFILE[k - 1], DRUM_PROFILE[k]];
+        const piece = cut(cut([[0, y], [1, y + rise], [1, y + rise + width], [0, y + width]], y0, 1), y1, -1);
+        const pts = piece.map(([f, py]) => {
+          const r = r0 + ((r1 - r0) * (py - y0)) / (y1 - y0) + 0.01;
+          return [r * (Math.sin(a0) * (1 - f) + Math.sin(a1) * f), py, r * (Math.cos(a0) * (1 - f) + Math.cos(a1) * f)];
+        });
+        for (let j = 2; j < pts.length; j++) pos.push(...pts[0], ...pts[j - 1], ...pts[j]);
+      }
     }
   }
   const geo = new BufferGeometry();
@@ -103,7 +131,7 @@ function spiralGeometry(starts: number, turns: number, width: number) {
   return geo;
 }
 
-const DRUM_SPIRAL = spiralGeometry(2, 1, 0.17);
+const DRUM_FINS = drumFins(2, 1, 0.09);
 
 /** Cement mixer truck, nose along +x. The drum turns with the plot's motion clock. */
 export function MixerTruck(props: { cab?: string; __src?: string }) {
@@ -119,16 +147,18 @@ export function MixerTruck(props: { cab?: string; __src?: string }) {
         <Box size={[2.2, 0.35, 0.8]} at={[0, 0.2, 0]} color="#5a544d" />
         <Box size={[0.65, 0.75, 0.8]} at={[0.85, 0.5, 0]} color={cab} rounded={0.08} />
         <Box size={[0.08, 0.3, 0.6]} at={[1.18, 0.85, 0]} color="#cfe9f7" shadow={false} />
-        <Box size={[0.16, 0.38, 0.5]} at={[-0.8, 0.53, 0]} color="#5a544d" shadow={false} />
+        <Box size={[0.14, 0.36, 0.5]} at={[-0.85, 0.53, 0]} color="#5a544d" shadow={false} />
+        <Box size={[0.5, 0.06, 0.26]} at={[-1.2, 0.8, 0]} rot={[0, 0, 0.7]} color="#8f8b82" shadow={false} />
         {[-0.7, 0.85].map((x) => (
           <Cyl key={x} r={0.2} h={0.9} at={[x, 0.2, 0]} rot={[Math.PI / 2, 0, 0]} color="#2c2c34" low center shadow={false} />
         ))}
       </Static>
-      <group position={[-0.35, 1.18, 0]} rotation={[0, 0, -0.25]}>
+      <group position={[-0.35, 1.1, 0]} rotation={[0, 0, -0.25]}>
         <group ref={drum}>
           <Static moving single>
-            <Cyl r={0.45} h={1.3} rot={[0, 0, Math.PI / 2]} color="#f1ece2" center />
-            <mesh geometry={DRUM_SPIRAL} material={mat('#d94b3d')} rotation={[0, 0, Math.PI / 2]} scale={[0.46, 1.3, 0.46]} />
+            <mesh geometry={DRUM} material={mat('#c4c1b8')} rotation={[0, 0, Math.PI / 2]} castShadow receiveShadow />
+            <mesh geometry={DRUM_FINS} material={mat('#7d7a72')} rotation={[0, 0, Math.PI / 2]} />
+            <Cyl r={0.17} h={0.02} at={[-0.725, 0, 0]} rot={[0, 0, Math.PI / 2]} color="#3a3733" center shadow={false} />
           </Static>
         </group>
       </group>
