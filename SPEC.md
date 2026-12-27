@@ -1,11 +1,13 @@
 # PSX World — Spec v1
 
+*Updated 28 December 2026 to match what is built. [DESIGN.md](DESIGN.md) has the detailed rules for size, the level ladder and construction. Parts not built yet say so.*
+
 A stylized, isometric city that shows how the Pakistan Stock Exchange is behaving. Companies are buildings, sectors are districts, and market behavior changes what happens in the city. You learn what the market is doing by looking at the city, not by reading charts.
 
 **The one test that matters:** when the simulated market changes, the city changes in a way you can read at a glance and that is fun to watch.
 
 ### Not in scope (for now)
-Trading, portfolios, advice, accounts, multiplayer, live PSX feed, historical replay, game mechanics (resources, upgrades, quests), every listed company, a dedicated mobile layout (phones get the same view with drag and pinch-zoom).
+Trading, portfolios, advice, accounts, multiplayer, live PSX feed, historical replay, game mechanics (resources, quests), every listed company, a dedicated mobile layout (phones get the same view with drag and pinch-zoom).
 
 ### Prior art and what we take from it
 
@@ -24,7 +26,7 @@ Trading, portfolios, advice, accounts, multiplayer, live PSX feed, historical re
 
 - **Style:** chunky, cartoonish, low-poly. Think mobile city-builder: saturated colors, simple shapes, slightly exaggerated proportions, rounded silhouettes, soft shadows. No textures and no realism. Colors come from flat materials, and detail comes from shape.
 - **Camera:** fixed isometric angle. Pan and zoom only, no rotation. On load the whole city fits on screen.
-- **Lighting:** one sun direction, soft shadows, light ambient fill. Window lights and beacons glow.
+- **Lighting:** one sun direction, soft shadows, light ambient fill. Windows, lamps and the Exchange's dome light glow.
 - **Calm by default:** a normal day is gentle and quiet. Motion and effects build up only when the data calls for them.
 - **Original art:** the style belongs to the genre, but the buildings are our own designs. We don't copy any specific game's assets. We also don't use company logos; companies are told apart by architecture, accent color and size.
 
@@ -34,10 +36,10 @@ Trading, portfolios, advice, accounts, multiplayer, live PSX feed, historical re
 |---|---|---|
 | App | Vite + React + TypeScript | No existing repo, so no reason for Next.js |
 | 3D | Three.js via `@react-three/fiber` + `drei` | An orthographic camera gives a true isometric look, plus free depth sorting, lighting and shadows |
-| Per-frame animation | `useFrame` + refs, `InstancedMesh` for people, cars and particles | Keeps animation out of React re-renders |
+| Per-frame animation | `useFrame` + refs; `Static` merges fixed parts, `InstancedMesh` for trees and windows | Keeps animation out of React re-renders and draw calls low |
 | UI state | Zustand | Small store shared by the world and the panels |
 | Tests | Vitest | State engine and simulation are pure TS and easy to test |
-| Assets (M1–M3) | Built in code from boxes, cylinders, cones and extrusions | Fast to change, always consistent |
+| Assets | Built in code from boxes, cylinders, cones and a few custom shapes | Fast to change, always consistent |
 | Assets (M4) | Optional GLB kit modeled in Blender (by hand or via Blender MCP), same flat-color style | Only after the concept is proven |
 
 Rules:
@@ -51,40 +53,43 @@ Rules:
 - The **PSX Exchange** sits in the center on a plaza.
 - A ring road around the plaza, with four **districts** off it, one per quadrant:
   - Commercial Banks: tidy downtown, glass towers, plazas
-  - Oil & Gas: dusty industrial yard, rigs, tanks, pipelines
+  - Oil & Gas (exploration, marketing and refining): dusty industrial yard, rigs, tanks, pipelines
   - Cement: quarry, kilns, silos, conveyors, truck yard
   - Tech & Communication: campus, data centers, antenna towers, network lines
-- Each company gets a **lot**: a 14×14 piece of land reserved for its biggest possible site, with streets on all four sides. Districts are a 2×2 grid of lots (three companies and a park).
-- Inside its lot, a company occupies a **site** whose depth depends on its **tier** (§8). The site spans the lot's full width, starts at the lot's back edge (farthest from the camera) and grows toward the camera, so new buildings always appear in front of old ones. Land it hasn't grown into yet is grass and trees in front of it.
+- Each company gets a **lot**: a 14×14 piece of land reserved for its biggest possible site, with streets on all four sides. A district is a 3×3 grid of cells: eight lots and a park in the far corner. Six lots are in use; the other two are open ground.
+- Lots are separate from companies: a **roster** says who stands where (§4).
+- Inside its lot, a company occupies a **site** whose depth depends on its **level** (§8). The site spans the lot's full width, starts at the lot's back edge (farthest from the camera) and grows toward the camera, so new buildings always appear in front of old ones. Land it hasn't grown into yet is grass and trees in front of it.
 - **Height rule:** from this camera a tall thing only hides what is behind it, toward the lot's back corner (a point *k* tiles behind at height *y* is hidden by something of height *h* when *k + y < h*). So tall buildings stand along the lot's two back edges, where nothing is behind them, and low buildings fill the middle and front.
-- Each tier's site is designed up front, like a building level in a tycoon game:
+- Each site depth (**tier** 1–3: 6, 10 or 14 rows) is designed up front, like a building level in a tycoon game:
   - core buildings
-  - one **truck bay** (or parking space) per vehicle, so vehicles never share a spot
+  - one **truck bay** (or parking space) per vehicle, so vehicles never share a spot (3, 5 or 7 by tier)
   - **expansion slots**: visible empty pads reserved for specific future buildings
   - walking lanes that people and vehicles use
 - The layout is designed by hand, not a geographic map.
 
-## 4. Companies (initial set)
+## 4. Companies
 
-Configured in `config/companies.ts`, not hardcoded in components.
+`config/companies.ts` holds the **pool**: 36 real PSX companies (10 banks, 9 oil and gas, 9 cement, 8 tech). `config/roster.ts` holds the **default roster**, the six per district that stand on the map, picked by hand for variety of size:
 
-| Sector | Tickers |
-|---|---|
-| Commercial Banks | MEBL, HBL, UBL |
-| Oil & Gas Exploration | OGDC, PPL, MARI |
-| Cement | LUCK, DGKC, FCCL |
-| Tech & Communication | SYS, TRG, AVN |
+| Sector | Default roster | Also in the pool |
+|---|---|---|
+| Commercial Banks | MEBL, HBL, UBL, MCB, BAFL, BOP | BAHL, ABL, AKBL, FABL |
+| Oil & Gas | OGDC, PPL, MARI, POL, PSO, SNGP | ATRL, APL, SSGC |
+| Cement | LUCK, DGKC, FCCL, BWCL, MLCF, CHCC | KOHC, PIOC, ACPL |
+| Tech & Communication | SYS, TRG, AVN, PTC, AIRLINK, NETSOL | WTL, TELE |
 
-Each entry: `ticker`, `name`, `sectorId`, `scale` (0–1, relative size), `accentColor`, `archetype` (which building recipe to use), `plot` (which lot), `startTier` (site tier on day 1, so sites differ in size from the start).
+Each entry has a `ticker`, `name`, `sectorId`, `marketCap` (Rs billions), `sharesOutstanding` and an optional `accent`. The rest is derived: `scale` (0–1) is the company's place in its sector's market-cap range on a log scale, and the archetype comes from the sector.
+
+**Swaps.** A viewer can put any other company of the sector on a lot from the company card; one already on another lot trades places. The choice is saved in that browser only, and "Back to the default city" clears it. Sector and market state always read the whole pool, so a swap never changes a district's mood.
 
 ## 5. Time model
 
 The original spec mixed long-term "health" and construction with a single-day demo. That doesn't work, so the simulation runs over **trading days**:
 
-- A scenario is **~20 trading days**. Each day has **8 intraday ticks**.
+- A scenario is **about 40 trading days** (40 and 39 in the two demos). Each day has **8 intraday ticks**.
 - At 1× speed one day takes about 20 seconds. Speeds: 0.5×, 1×, 2×, 4×. You can also step forward or back one tick or one day.
 - **Per tick:** operational state updates (direction, activity, volatility) and events fire.
-- **End of day:** structural state updates (health, construction progress).
+- **End of day:** structural state updates (health, size level, construction progress).
 - The clock is always shown as "Day 7 · 11:30", labeled **Simulated**.
 
 ## 6. Company state
@@ -93,8 +98,9 @@ Each dimension is separate and has a small number of levels.
 
 | Dimension | Levels | Computed from | Updates |
 |---|---|---|---|
-| **Scale** | number 0–1 | config (later: market cap rank in sector) | rarely |
-| **Health** | `STRUGGLING · WEAK · STEADY · STRONG · THRIVING` | 20-day return, blended with how the company ranks within its sector | end of day |
+| **Scale** | number 0–1 | the company's place in its sector's market-cap range (log scale), from config | fixed during a run |
+| **Size level** | 1–10, with a ceiling | smoothed market cap: its place in the sector and market sets the ceiling, its place in its own 5-year range sets how much of that is built (DESIGN §3.1) | end of day, one step at a time |
+| **Health** | `STRUGGLING · WEAK · STEADY · STRONG · THRIVING` | 20-day return, plus half of its lead over (or lag behind) the sector median | end of day |
 | **Direction** | `DOWN_HARD · DOWN · FLAT · UP · UP_HARD` | today's % change so far | per tick |
 | **Activity** | `QUIET · NORMAL · BUSY · FRENZY` | today's volume ÷ 20-day average volume | per tick |
 | **Volatility** | `CALM · CHOPPY · WILD` | intraday range and size of tick-to-tick swings | per tick |
@@ -102,9 +108,11 @@ Each dimension is separate and has a small number of levels.
 
 Changes from the original: "momentum" and "direction" are merged into one *Direction* (Health already covers the long term). "Significance" is no longer a state; it's a computed number, `scale × size of the move`, used only to size event effects.
 
-Starting thresholds (to be tuned by eye):
+Starting thresholds (to be tuned by eye; all in `config/thresholds.ts`):
 - Activity, volume ratio: `<0.6` QUIET, `0.6–1.5` NORMAL, `1.5–3` BUSY, `>3` FRENZY
 - Direction, day %: `±0.75` FLAT, `0.75–3` UP/DOWN, `>3` UP_HARD/DOWN_HARD
+- Volatility, smoothed tick swing %: `<0.35` CALM, `0.35–0.9` CHOPPY, `>0.9` WILD
+- Health score %: `<−8` STRUGGLING, `−8 to −3` WEAK, `±3` STEADY, `3–8` STRONG, `>8` THRIVING
 
 ## 7. Visual language: one channel per dimension
 
@@ -112,63 +120,75 @@ This is the core rule of the spec. **Each dimension owns one visual channel**, s
 
 | Dimension | Visual channel | Notes |
 |---|---|---|
-| **Scale** | Starting site tier, building height, number of props | Never changes from price ticks |
-| **Health** | Completeness and upkeep: expansions built, flags and greenery, lit vs dark windows, small cracks or tarps when weak | Long-term. Never demolishes anything |
-| **Direction** | **A flag on the company's mast:** raised high (up), halfway (flat), low (down). Plus a warm or cool tint on the beacon light | The one clear up/down cue. Shape *and* color, so it doesn't depend on red/green alone |
-| **Activity** | Number and speed of people, vehicles and moving machines | Busy ≠ up. A falling stock can be frantic |
-| **Volatility** | Rhythm: machines stutter, beacons flicker, the flag flaps hard | Not shaking buildings, just irregular motion |
+| **Scale** | Building height, number of bands and props | Never changes from price ticks |
+| **Size level** | How much is built: buildings, upgrades and the depth of the site | Slow, and always shown as construction or wind-down (§8) |
+| **Health** | Upkeep: which buildings are open, crew size, closed bays, tarps, boards and weeds | Long-term. Never builds or removes anything |
+| **Direction** | **Light on the ground:** a warm sunlit patch over the plot (up), plain daylight (flat), a cloud shadow (down) | The one clear up/down cue. Light against shade, so it doesn't depend on red/green, and it reads fully zoomed out |
+| **Activity** | Number and speed of people, vehicles and moving machines, and lit windows | Busy ≠ up. A falling stock can be frantic |
+| **Volatility** | Style of movement: strolling when calm, running when wild | Changes speed only, never how many. Nothing flickers or shakes |
 | **Events** | Temporary effects on that plot only (see §10) | Always end |
 
-**Hard rule: price never changes building height.** Height comes only from Scale and completed construction. Tying height to price would turn the city into a bar chart (the StockCity trap above).
+Where channels meet: Health sets how much capacity is open, and Activity fills it. A closed building never has lit windows. A halt freezes the whole plot, its light patch included.
+
+The first version used a flag on a mast and a tinted beacon for Direction. Both are gone, because they could not be read from the full-city view.
+
+**Hard rule: price never changes building height.** Height comes only from Scale and completed construction, which follow market cap slowly. Tying height to price would turn the city into a bar chart (the StockCity trap above).
 
 A **legend** (toggle in the UI) explains this table in plain words with small icons. It is required, not optional: CodeCity's study only showed a benefit with legible mappings and click-to-inspect.
 
-## 8. Construction and growth (site tiers)
+## 8. Construction and growth (the level ladder)
 
-Growth works like upgrading a base in a tycoon game: fill the land you have, then enlarge the site.
+Growth works like upgrading a base in a tycoon game. What gets built follows the company's **size level** (§6), so it comes from market cap, not from Health.
 
-**Site tiers.** Each archetype defines three tiers, each reaching deeper into the lot from its back edge: 6 rows → 10 rows → the whole 14×14 lot. A company starts at its configured tier with every slot of lower tiers already built.
+**The ladder.** Every archetype has the same ten levels (`engine/ladder.ts`):
 
-**Growth order**, one project at a time:
-1. Build the current tier's expansion slots, in their designed order.
-2. When all of them are built, **expand the site** to the next tier. That unlocks the next tier's slots, bays and lanes.
-3. At the top tier with every slot built, growth stops. The site stays as it is.
+| Level | Step |
+|---|---|
+| 1 | the core site, always there |
+| 2, 4, 5, 7, 8, 9 | a new building on the next reserved pad |
+| 3, 6, 10 | an upgrade to something already standing |
 
-Every project, building or site expansion, goes through the same lifecycle:
-`EMPTY → STAKED → FOUNDATION → FRAME → COMPLETE`
+Levels 4 and 7 enlarge the site first: 6 rows → 10 rows → the whole 14×14 lot. A company starts with a finished site at the level its data calls for on day 1, and is never built beyond its ceiling.
 
-| Stage | Building | Site expansion |
+**Projects** run one at a time, one level per project, and move at each day's close:
+
+| | Going up | Winding down |
+|---|---|---|
+| Building | 5 days: `STAKED → FOUNDATION → FRAME → COMPLETE` | 3 days |
+| Upgrade | 3 days, under scaffolding | 2 days |
+| Site enlargement (levels 4 and 7) | 2 more days, first | 1 more day, last |
+
+| Stage | Building | Site enlargement |
 |---|---|---|
 | STAKED | survey stakes and rope on the empty pad | survey stakes along the new boundary |
 | FOUNDATION | concrete slab and rebar | new land cleared and graded (trees removed) |
-| FRAME | scaffold, crane, half-built structure | fence and gravel going in |
+| FRAME | scaffold, crane, half-built structure | – |
 | COMPLETE | finished building | the site is now one tier bigger |
 
 Rules:
-- The first project **starts** after Health has been STRONG or better for **3 consecutive days**. Each later project starts the next day, as long as Health stays STRONG.
-- A project **advances** one stage for each day Health stays STRONG or better.
-- It **pauses** (crane stops, workers leave, tarp goes on) when Health drops below STRONG. It resumes when Health recovers.
-- **Nothing is ever undone.** Built buildings stay; a site never shrinks. Long decline shows through Health visuals (idle machines, dark windows, tarps, patches), not demolition.
+- When the level the data calls for rises above what is built, the next project starts at that day's close.
+- When it falls, the newest level is **wound down**: the crew leaves, a tarp goes over the structure and it steps back through its stages. Land gained at levels 4 and 7 is given back too.
+- If the data turns round mid-project, the project carries on the other way from the same point.
+- The timeline is computed from the data, so the same data always gives the same stage.
 - Capacity follows the site: a bigger site has more bays, so a busy day puts more trucks on the road.
+- Real sizes move over months, so the demos compress this clock (DESIGN, step 3 notes).
 
-**Decline.** A falling company winds down instead of shrinking. The newest capacity is idled first, so the order of growth plays backwards as upkeep, never as demolition. When Health recovers, everything runs again. Cement:
+**Decline in Health** is separate, and shows as upkeep on what already stands. Capacity is idled, never removed, and when Health recovers everything runs again. Cement:
 
 | Health | What changes |
 |---|---|
 | STEADY and up | Everything runs |
-| WEAK | Newest kiln line mothballed: drum wrapped in a tarp, burner cold, no smoke, chained off. About a third of the truck bays coned off. Crew cut to 60% |
+| WEAK | Newest kiln line mothballed: drum wrapped in a tarp, burner cold, no smoke, chained off. Up to 40% of the truck bays coned off (at least two stay open). Crew cut to 60% |
 | STRUGGLING | Only the first kiln line runs. Two thirds of the bays closed. Crew cut to 35%. Windows boarded up, silos patched, weeds in the yard |
 
 The other archetypes follow the same rule:
 
 | Health | Banks | Oil & Gas | Tech |
 |---|---|---|---|
-| WEAK | front-most building closed: TO LET board, roof greyed | newest pumpjack shut in: still, grey, red tag | front-most building closed: servers or windows dark, TO LET board |
+| WEAK | front-most building closed: TO LET board, windows dark | newest pumpjack shut in: still, grey, red tag | front-most building closed: servers or windows dark, TO LET board |
 | STRUGGLING | only the HQ open; ATM out, fountain dry, weeds | only the first pumpjack runs; flare out, tanks rusting, dry scrub | only the HQ open; café shut, lawn overgrown |
 
 Banks and tech close their front-most building first rather than the newest, so the first closure is always in view; the HQ never closes. All archetypes also close bays and cut the crew as cement does.
-
-A paused project gets a tarp draped over the whole structure from the top and pegged to the ground.
 
 ## 9. Sector-specific operations
 
@@ -181,14 +201,20 @@ The same channels apply everywhere, but each district shows *activity* in its ow
 | Cement | conveyor slow, one truck parked | conveyor fast, trucks in every bay, kiln glowing, thick smoke |
 | Tech | rare data pulses along the network line | rapid pulses, servers blinking, lit windows, delivery drones over the HQ |
 
-**Site plan.** Every archetype uses one plan within its lot: a vehicle strip along the side street on the right (one vehicle per bay, always at the front of the view), the build area beside it, and a strip of new land at the front per tier. Tall parts stand on the back edges, low parts in front. Tier designs:
+**Site plan.** Every archetype uses one plan within its lot: a vehicle strip along the side street on the right (one vehicle per bay, always at the front of the view), the build area beside it, and a strip of new land at the front per tier. Tall parts stand on the back edges, low parts in front. What each level adds:
 
-| | Tier 1 core | Tier 1 pad | Tier 2 pads | Tier 3 pads |
+| Level | Banks | Oil & Gas | Cement | Tech |
 |---|---|---|---|---|
-| Banks | HQ tower, plaza, ATM | branch hall | second tower, office wing | tallest tower, second wing, rotunda |
-| Oil & Gas | drilling rig, tank, flare, control hut, pumpjack | pumpjack | pumpjack, tank pair | pumpjack, gas processing unit, tank pair |
-| Cement | kiln line, quarry, conveyor, silos, hall | silo bay | kiln line, loading wing | kiln line, clinker dome, loading wing |
-| Tech | glass HQ, antenna, network line | data center | office block, data center | lab dome, data center, dish farm |
+| 1 | HQ tower, plaza, ATM | drilling rig, tank, flare, control hut, pumpjack | kiln line, quarry, conveyor, silos, hall | glass HQ, antenna, network line |
+| 2 | branch hall | pumpjack | silo bay | data center |
+| 3 (upgrade) | HQ gains 2 floors, plaza fountain | taller derrick | raised silos, bucket elevator | HQ gains 2 floors, taller mast |
+| 4 (site grows) | second tower | pumpjack | second kiln line | office block |
+| 5 | office wing | tank pair | two silo bays | data center |
+| 6 (upgrade) | second tower gains 2 floors, planters | taller flare, bigger burner | taller preheaters and stack, second cyclone | relay nodes, cooling fans |
+| 7 (site grows) | third, tallest tower | pumpjack | third kiln line | lab dome |
+| 8 | second wing | gas processing unit | packing house | data center |
+| 9 | rotunda | tank pair | two silo bays | dish farm |
+| 10 (upgrade) | sky bridge, gold crown on the HQ | two-storey control centre, floodlights | wider quarry with an excavator, second storey on the hall | bridge to the office block, lit crown on the HQ |
 
 These are visual metaphors, not claims about real production.
 
@@ -198,14 +224,14 @@ Each event has: `id`, `target` (company / sector / market), `type`, `startTick`,
 
 | Event | Trigger (starting rule) | Effect |
 |---|---|---|
-| Volume spike | activity hits FRENZY | burst of extra agents, spotlight sweep |
-| Big move up | direction UP_HARD and magnitude above threshold | fireworks or confetti, size scaled by magnitude |
-| Big move down | direction DOWN_HARD and magnitude above threshold | sirens or warning lights, smoke puffs |
-| New 20-day high | close above 20-day high | gold trim glows on the main building for a day |
-| New 20-day low | close below 20-day low | lights dim on the main building for a day |
+| Volume spike | activity hits FRENZY | two searchlights sweep the sky |
+| Big move up | direction UP_HARD and magnitude above threshold | by sector: gold confetti (banks), a gusher (oil), confetti and hot kilns (cement), a drone light show (tech) |
+| Big move down | direction DOWN_HARD and magnitude above threshold | a siren, plus by sector: a rain cloud over the plaza (banks), a black smoke column (oil), a dust cloud (cement), a rain cloud and part of the windows dark (tech) |
+| New 20-day high | close more than 1% above the 20-day high | a pillar of gold light and a golden ring over the plot for a day |
+| New 20-day low | close more than 1% below the 20-day low | a small rain cloud over the plot for a day |
 | Trading halt | scripted | that plot freezes, barrier tape appears; nothing else stops |
-| Resume | scripted | short "power back on" effect |
-| Dividend | scripted | themed shower: gold sparkles (banks), energy pulse (oil), material puffs (cement), data burst (tech) |
+| Resume | scripted | a green pulse ripples out from the plot |
+| Dividend | scripted | coins in gold and the company's accent color drift down over the plot |
 
 Later: IPO (a new company built through the full construction lifecycle), announcements.
 
@@ -217,17 +243,17 @@ Later: IPO (a new company built through the full construction lifecycle), announ
 - `breadth` = share of companies with direction UP or better, minus share DOWN or worse (−1…+1). Uses company states, not the average return.
 - `activity` = average activity level.
 - The district shows these through **shared props**: street lamps, a district landmark (bank plaza fountain, oil flare tower, cement water tower, tech antenna mast), and ambient traffic on district roads.
-- **Sector rally / selloff** only fires when breadth ≥ +0.67 or ≤ −0.67 (with 3 companies: all three, or at least two strongly). One star company can't light up the district.
+- **Sector rally / selloff** only fires when breadth ≥ +0.67 or ≤ −0.67 (shares are counted over every company in the pool). One star company can't light up the district.
 
 **Market state**, from all companies:
-- `breadth` (same formula across all 12), weighted lightly by scale.
+- `breadth` (same formula across all 36), weighted lightly by scale.
 - `QUIET · NORMAL · BROAD_RALLY · BROAD_SELLOFF · STORMY` (stormy = high volatility across many companies).
-- Shown through the **Exchange landmark** (its beacon and plaza crowd) and the **sky**: a slightly warmer, brighter sky in broad rallies, overcast in broad selloffs, light rain when stormy. Subtle, never a full-screen effect.
+- Shown through the **Exchange landmark** (its dome light and plaza crowd) and the **sky**: a slightly warmer, brighter sky in broad rallies, overcast in broad selloffs, light rain when stormy. Subtle, never a full-screen effect.
 
-**As built (M3 part 2):**
+**As built:**
 - Sector and market state are computed every tick in `engine/aggregate.ts`; thresholds live in `AGGREGATE_RULES`. A mood must hold 2 ticks before it shows. Market mood is BROAD_RALLY / BROAD_SELLOFF at breadth ±0.5, QUIET when average activity is low, else NORMAL; `stormy` is a separate flag (a quarter of companies WILD, or 60% CHOPPY or worse), never set during a broad rally.
-- District landmarks sit in each park: bank fountain (jets rise with activity), oil flare tower (flame grows), cement water tower (lamp spins faster), tech lattice mast. Around each: lamp posts in the district's beacon color (warm up, cool down), a district flag at breadth height, bunting only in a sector rally, and cars on the district's outer streets (count and speed follow sector activity).
-- The Exchange: dome beacon in the market's beacon color, a big market flag at breadth height, and a plaza crowd that follows market activity.
+- District landmarks sit in each park: bank fountain (jets rise with activity), oil flare tower (flame grows), cement water tower (lamp spins faster), tech lattice mast. Around each: lamp posts that shine brighter as breadth rises, a sunlit or shaded patch over the park, bunting only in a sector rally, and cars on the district's outer streets (count and speed follow sector activity).
+- The Exchange: a dome light that brightens with market breadth, a sunlit or shaded patch over the plaza, and a plaza crowd that follows market activity.
 - The sky gradient and sunlight ease toward the market mood; rain falls when stormy.
 - Scenario plans can `gap` at the open, so a rally can show from the first tick of the day.
 
@@ -237,105 +263,117 @@ Later: IPO (a new company built through the full construction lifecycle), announ
 
 ## 12. Stability rules (no flicker)
 
-- **Smoothing:** levels are computed from a rolling value, not a single raw tick.
+- **Smoothing:** volatility uses a rolling swing, activity the day's volume so far, health a 20-day return, and size a 60-day average of market cap.
 - **Hysteresis:** to move up a level, the value must clear the threshold by 10%; to drop back, it must fall 10% below.
-- **Minimum dwell:** a company stays in a level for at least 2 ticks.
+- **Minimum dwell:** a company stays in a level for at least 2 ticks, and in a size level for at least 5 trading days (3 in the demos).
 - **Cooldowns** on events (see §10).
-- **Smooth transitions:** the renderer eases between levels (agents fade in and out, the flag glides up and down) instead of snapping.
+- **Smooth transitions:** the renderer eases between levels (agents fade in and out, the light patch cross-fades) instead of snapping.
 
 ## 13. Data layer
 
 ```ts
-interface Observation {
+interface Observation {                // one company, one tick
   ticker: string;
   day: number;
   tick: number;
   price: number;
   volume: number;
+  halted?: boolean;
+  dividend?: boolean;
 }
 
-interface MarketSource {               // adapter boundary
-  next(): Observation[] | null;        // one tick of observations for all tickers
-  reset(): void;
+interface MarketData {                 // the boundary: all the engine is given
+  days: number;
+  history: Record<string, History>;    // daily closes and volumes before day 1
+  capHistory: Record<string, number[]>; // about 5 years of daily market caps
+  observations: Observation[][];       // [tick][company]
 }
 ```
 
-- v1: `ScenarioSource`, a seeded generator driven by a scenario script (see §14).
-- Later: a `PsxSource` that implements the same interface. Nothing above the engine changes.
-- 20 days of "history" before Day 1 are generated so 20-day averages work from the start.
+- Now: `sim/run.ts` generates a `MarketData` from a seeded scenario script (see §14) and `runMarket` turns it into one snapshot per tick.
+- Later: a `PsxSource` that supplies the same data (M5, not built). Nothing above the engine changes.
+- 25 days of price and volume history before Day 1 are generated so 20-day averages work from the start.
+- Company names, share counts and starting market caps are real figures typed into config; sector cap ranges are estimates; everything that moves is simulated.
 - Every simulated number is labeled **Simulated** in the UI. Never present it as real PSX data.
 
 ## 14. Demo scenario ("Two months on the Exchange")
 
-Forty trading days, so growth and decline have room to play out. It loads first; the older "Lucky Cement in focus" scenario stays in the picker. Each day's caption describes what is on screen that day (construction moves on at each day's close).
+Forty trading days, so growth and decline have room to play out. It loads first; the older "Lucky Cement in focus" scenario stays in the picker. Each day's caption describes the market story; construction follows market cap, so the player adds a "Sites:" line computed from the data. Companies outside the original twelve follow a quieter leader in their sector (UBL, PPL, DGKC or TRG).
+
+Days below are when a change shows at that day's close.
 
 | Days | What happens | What you should see |
 |---|---|---|
 | 1–2 | Normal market; day 2 quiet | Calm city; on day 2 a hazier sky and a nearly empty Exchange plaza |
 | 3 | SYS volume spike | Searchlights and racing pulses on SYS; others unchanged |
-| 5–8 | All three banks gap up together; SYS keeps climbing | Bank district rallies: bunting, warm lamps, fountain jets high; SYS builds an office block |
-| 6 | OGDC frenzy, price flat | Oil yard frantic but OGDC's flag stays at half-mast (busy ≠ up) |
-| 9–13 | Cement weakens broadly; MEBL and HBL build | Fewer trucks, slower conveyors; MEBL's second tower goes up |
+| 5–8 | All the banks gap up together; SYS keeps climbing | Bank district rallies: bunting, bright lamps, a sunlit park, fountain jets high; SYS starts enlarging its site (day 6), then an office block |
+| 6 | OGDC frenzy, price flat | Oil yard frantic but OGDC's plot stays in plain daylight (busy ≠ up) |
+| 9–13 | Cement weakens broadly | Fewer trucks, slower conveyors; MEBL finishes level 9 and SYS level 4 (day 13) |
 | 10 | DGKC trading halt and resume | Only DGKC's plot freezes |
-| 12 | AVN wild swings, ends flat | Stutter and flicker, flag flapping, no clear direction |
-| 14–15 | Broad selloff, day 15 the worst | Overcast sky, cool lamps, flags drop everywhere, rain on day 15; MEBL, HBL and SYS stop building under tarps |
+| 12 | AVN wild swings, ends flat | Everything on its plot runs, with no clear direction |
+| 14–15 | Broad selloff, day 15 the worst | Overcast sky, dim lamps, shadows over every district, rain on day 15; LUCK starts winding down |
+| 16–24 | The selloff reaches the sites | Tarps and wind-downs across cement; PPL loses a level; MEBL and HBL finish the projects they had started (day 16) |
 | 17 | Relief rally | Almost everything opens higher; the sky clears with a warm horizon |
-| 16–25 | Uneven recovery: banks and tech first, cement lags | MEBL and SYS resume; MEBL grows to tier 3; HBL's project stays shelved |
-| 18 | LUCK dividend | Material shower over LUCK only |
-| 24–40 | HBL slides | Branch hall closes (weak, day 28), then only the HQ stays open (struggling, day 31) |
-| 26–40 | OGDC slides | A pumpjack shut in and the flare out (struggling, day 28) |
-| 16–40 | MARI climbs steadily | Builds a pumpjack, then grows its site to tier 2 (day 35) |
-| 26–40 | FCCL recovers; UBL, PPL, TRG edge up | FCCL builds a silo bay; the steady risers start projects late |
-| 36–39 | The stars finish | MEBL (day 36) and SYS (day 39) have built out their whole lot |
+| 18 | LUCK dividend | Coin shower over LUCK only |
+| 24–40 | HBL slides | Weak (day 26), then only the HQ stays open (struggling, day 28); its site winds down from level 6 to 3 |
+| 26–40 | OGDC slides | A pumpjack shut in, then the flare out (struggling, day 28); its site winds down from level 8 to 5 |
+| 16–40 | MARI climbs steadily | Builds from level 7 to its ceiling, level 9 (day 38) |
+| 26–40 | FCCL recovers; the rest edge up | FCCL turns strong (day 33) and builds back to level 2 (day 39) |
+| 28–40 | The stars grow again | MEBL reaches level 10 for good (day 31); SYS reaches level 6 (day 37) and starts enlarging its site |
 
 ## 15. UI
 
 - **World first.** All UI is small and sits at the edges.
-- **Click a company** → compact side panel: name, ticker, sector, a level for each dimension, active events, and a one-line "why it looks like this" (e.g. *"Busy because volume is 2.4× normal; flag low because it's down 1.8% today."*).
+- **Click a company** → compact side panel: name, ticker, sector, a level for each dimension, active events, and a short "why it looks like this" (e.g. *"Busy: … (volume 2.4× a normal day)."* and *"Cloud shadow over the plot: down (−1.8% today)."*).
 - **Click a district** → sector breadth and activity, plus which companies drive it.
+- **Company on this lot** (in the company card): swap in another company of the sector (§4).
 - **Legend toggle** (§7).
-- **Demo bar** (bottom): scenario picker, play/pause, speed, step tick/day forward and back, reset.
-- **Override mode** (dev): force any company's levels to test visuals. While it's on, a clear "Override active" banner is shown.
-- Respect `prefers-reduced-motion`: fewer particles, no flicker.
+- **Bottom dock**, two tabs. **Player:** scenario picker, play/pause, speed, step tick/day forward and back, scrubber, reset. **Lab** (`B`): force any level, build stage, state or event on the selected company, or step through every state of the ladder; the camera flies to the company and playback pauses while it is open.
+- **Overrides:** the lab, or Force state in the company card. While anything is forced, a clear "Override active" banner is shown.
+- Respect `prefers-reduced-motion`: fewer particles. *(Not built yet.)*
 
 ## 16. Project layout
 
 ```
 src/
-  engine/        state engine: signals, levels, hysteresis, events, construction (pure TS)
-  sim/           scenario scripts, seeded generator, ScenarioSource
-  config/        companies, sectors, thresholds, palette
-  world/
-    scene/       camera, lights, ground, roads, sky
-    buildings/   archetype recipes (bank tower, rig, kiln, data center, exchange…)
-    agents/      people, vehicles, drones (instanced)
-    effects/     particles, flags, beacons, construction stages
-  ui/            panels, legend, demo bar
-  store/         Zustand store
+  engine/          state engine (pure TS): levels, events, size, ladder, construction,
+                   sector and market moods, lab helpers, visual.ts (state → visual targets)
+  sim/             scenario scripts, seeded price and cap-history generators
+  config/          companies, roster, sectors, layout, thresholds
+  world/           kit.tsx (shapes), Static.tsx (merging), agents.tsx (people, vehicles)
+    scene/         canvas, camera, ground, roads, districts, sky and weather
+    buildings/     archetype recipes, the Exchange, site geometry
+    construction/  building sites and upgrades under way
+    effects/       event effects, light patches, halt tape
+  ui/              cards, bottom dock (player, lab), legend, labels
+  store/           Zustand stores: simulation, roster, selection
+  gallery/         dev-only asset gallery and visual editor
 tests/
+tools/             the editor's Vite plugin and source rewriter
 ```
 
 ## 17. Milestones
 
 Build step by step. Each milestone ends with something you can open in a browser and judge.
 
-**M1 — The city stands**
+**M1 — The city stands** *(done)*
 Isometric camera with pan and zoom, ground, roads, the Exchange, four districts, one company per sector built from code shapes, click to select. No market data yet.
 *Done when:* the city looks coherent and charming even standing still.
 
-**M2 — One company comes alive (the proof)** *(done; site tiers added after review)*
-State engine + scenario source + demo bar. One company (start with LUCK; the cement chain is the most visual) fully wired: flag, activity agents, volatility rhythm, one or two events, construction slot.
+**M2 — One company comes alive (the proof)** *(done; the site design has since become the level ladder, §8)*
+State engine + scenario source + demo bar. One company (start with LUCK; the cement chain is the most visual) fully wired: direction cue, activity agents, volatility rhythm, one or two events, construction slot.
 *Done when:* stepping through a short script visibly takes LUCK from quiet → busy → frenzy → big move, while its neighbors stay unchanged. **If this doesn't feel good, we fix the visual language before going on.**
 
 **M3 — Full city** *(done)*
-All 12 companies (site tiers and decline visuals for banks, oil and tech, following the cement pattern), sector and market state, sky and Exchange reactions, the full demo scenario, company and district panels, legend.
+All companies (12 then, 24 on the map now, with growth and decline visuals for banks, oil and tech following the cement pattern), sector and market state, sky and Exchange reactions, the full demo scenario, company and district panels, legend.
 *Done when:* every row of the §14 table can be seen happening.
 
-**M4 — Polish**
-Better building models (procedural, or a GLB kit), animation easing, sound (optional), performance pass.
+**M4 — Polish** *(under way)*
+Done: the level ladder with its art for all four sectors, light patches in place of flags, the lab, six companies per sector with swaps, the asset gallery and editor, a desktop performance pass (~960 draw calls in the opening view).
+Open: measuring on a real phone, further performance work if that needs it, `prefers-reduced-motion`, sound (optional).
 
 **M5 — Real data ready**
-A `PsxSource` stub plus docs on the adapter boundary. No live feed unless we decide to build one.
+A `PsxSource` stub plus docs on the adapter boundary (findings so far: DESIGN §10). No live feed unless we decide to build one. *(Not started.)*
 
 **Backlog** (not scheduled; pick up when there's room)
 - ~~**Asset gallery**~~ *(done: run `npm run dev`, open `/psx-world/?assets` or `?assets=<id>`. Registry in `src/gallery/assets.tsx`: add an entry and it appears in the list. Each asset sits on a turntable with grid, freeze and refit, its look knobs, Health, Activity, Volatility, Today, Halt, site tier and construction stages, the file and line it lives in (read from the source, so it follows edits) and live mesh and triangle counts.)*
@@ -344,13 +382,14 @@ A `PsxSource` stub plus docs on the adapter boundary. No live feed unless we dec
 
 ## 18. Testing
 
-- **Unit tests (engine):** level calculation, hysteresis and dwell, breadth math, event triggers, cooldowns and expiry, the construction lifecycle (start / advance / pause / complete / no duplicates), determinism (same seed → same states).
+- **Unit tests (engine):** level calculation, hysteresis and dwell, breadth math, event triggers, cooldowns and expiry, the construction timeline (start / advance / reverse / wind down / same data, same stage), determinism (same seed → same states).
+- **Site-plan tests:** no two parts overlap or leave the pad, and silos never hide the kilns.
 - **Scenario check:** a test runs the demo scenario and asserts the key states in §14 (e.g. "day 6: OGDC activity FRENZY, direction FLAT").
-- **Visual check:** a short manual checklist per milestone, using override mode and the demo bar.
+- **Visual check:** a short manual checklist per milestone, using the lab and the player.
 
 ## 19. Open questions
 
 - Day/night cycle tied to market hours? It looks nice but might compete with the "lit windows = activity" channel.
 - Sound: ambient city noise that rises with market activity?
-- After M3, which sectors come next (fertilizer, power, autos)?
+- Which sectors come next (fertilizer, power, autos)?
 - Do we eventually want a real PSX data source, and which one?

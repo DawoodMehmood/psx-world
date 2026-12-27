@@ -1,6 +1,18 @@
-# PSX World — Data-Driven Design (v2 proposal)
+# PSX World — Data-Driven Design (v2)
 
-**Status: proposal for review. No code has changed.** When accepted, this replaces SPEC §6 (company state), §7 (visual language), §8 (construction) and §12 (stability) and updates §13 (data layer). Everything else in SPEC.md stands.
+**Status (28 December 2026): accepted, and built up to step 5 of the migration plan (§11).** SPEC.md describes the city as it stands; this file keeps the reasoning, the rules and the build notes. Sections 1–10 are the design as proposed, so they differ from the code in these places:
+
+| Section | Design | Built |
+|---|---|---|
+| §3.1 | `scale` moves with the smoothed cap | fixed per company, from the market cap in config |
+| §3.2 Health | sector rank, 20-day return and 52-week position | the earlier rule: 20-day return plus half its lead over the sector median |
+| §3.4 Activity | volume blended with liquidity | volume against the 20-day average only |
+| §3.7 | sector and market cycle position | not built |
+| §4 | bays = 1 + ⌊level / 2⌋ | 3, 5 or 7 bays by site depth |
+| §4 ladders | the tables below | some items changed during review; SPEC §9 lists what is there |
+| §5 | replay of the last 60 days | steps day by day from a settled site on day 1, which is the same thing over a whole scenario |
+| §6 Health | WEAK closes a third of the buildings; THRIVING adds ornaments | WEAK closes one; no ornaments |
+| §10 | `MarketSource` and `PsxSource` | neither exists; the boundary is `MarketData` in `engine/market.ts` |
 
 **Goal:** the city is a deterministic function of market data. Given the data for a company at a moment, we know exactly what its site looks like. The same rules must work for simulated data today and live PSX data later.
 
@@ -340,13 +352,12 @@ Each step ends with tests and a build.
 - **New high** now raises a pillar of gold light as well as the golden crown. The other event effects are unchanged; the per-sector hard-move effects (§6) belong to step 5.
 - **Phone HUD:** the site-news line from step 3 made the player bar swallow the map at 320px. On phones the caption now takes the full width under the day pill and picker, capped at four lines, and the news shows two items plus a count. Checked at 375px and 320px.
 
-### Step 5 notes (cement built; banks, oil and tech still to do)
+### Step 5 notes (cement, first pass; the other sectors followed, see below)
 
 - **Upgrade projects are now on the site plan.** `CompanyState.upgrades` holds levels 3, 6 and 10 as EMPTY, FRAME (scaffolding up while fitted; paused and tarped while wound down) or COMPLETE, and `UpgradeSite` draws the scaffold and crew.
 - **Cement upgrades:** level 3 raises every silo (walkway ring) and adds a second feeder belt over the quarry; level 6 makes the preheaters taller with a taller stack and a second cyclone on the back-left edge; level 10 widens the quarry with two working excavators and extends the hall.
 - **Cement hard moves:** up = confetti and the kilns burn hot while it lasts (`motion.heat`); down = sirens and a low brown dust cloud instead of smoke. Other sectors still use the shared effects.
 - **Visibility caveat:** the hall extension stands behind the tall preheaters, so it hardly shows from the fixed camera; the level-10 scaffold goes on the quarry, where the work is visible. Worth checking on the live site and moving if it reads badly.
-- Still open: banks, oil and tech upgrades and hard-move effects, and deriving `scale` from size.
 
 ### Step 5, cement review fixes (built)
 

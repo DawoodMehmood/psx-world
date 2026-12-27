@@ -16,8 +16,8 @@ These are goals, not implementation rules. The current approach (`src/world/kit.
 ## Performance goals (proposed, not yet validated on a phone)
 | Metric | Baseline 2026-11-01 | Target |
 |---|---|---|
-| Draw calls / frame (incl. shadow pass) | ~4,000 (now ~990 at tick 0, ~1,375 at day 40) | under 1,000 |
-| Triangles / frame | ~370,000 (now ~308,000 at tick 0, ~345,000 at day 40) | under 150,000 |
+| Draw calls / frame (incl. shadow pass) | ~4,000 with 12 lots (now, with 24 lots: ~960 averaged at tick 0, ~1,180 at day 40) | under 1,000 |
+| Triangles / frame | ~370,000 with 12 lots (now, with 24 lots: ~550,000 averaged at tick 0) | under 150,000 |
 | Frame rate in the dev browser pane | ~34 fps | 60 fps; 30+ on a mid-range phone |
 | Shadow map | 4096×4096, 1,656 casters | 2048 or smaller, only large objects cast |
 
@@ -34,7 +34,7 @@ Baseline scene: default scenario at tick 0, 1024×768 viewport, devicePixelRatio
 - 2026-11-01: `Static` now bakes plain colors into vertex colors, so each merged group is a few meshes, not one per color. Also wrapped: workers, cars, vans, tankers and mixer trucks (the moving group is outside `Static`, the body inside), trees, tarps, construction sites, scaffolds, crane tower and jib, site expansions, the Exchange, district landmarks, lamps and parks. Lot trees use instanced `Trees`. Windows (`ActivityWindows`) are two instanced meshes (lit and dark) split by a per-frame count, so no per-window material swaps. Measured with the dev server at 1024×768: ~990 draw calls at tick 0 (from ~4,000), ~1,375 at day 40. Triangles barely changed (~308,000 at tick 0), so the next target is geometry detail: rounded boxes and high-segment cylinders, plus the 4096 shadow map. Never nest `Static`. Left alone: the derrick (own materials), glow materials, textured TO LET boards, bunting, jets, flames, kiln glow, flags, weather.
 
 ## Biggest known opportunity
-Almost everything is one mesh per part (3,378 meshes). Merge or instance parts that never change independently, per building and per tier, and keep separate meshes only for parts that animate. Reuse materials (215 now, many differ only in color).
+Merging is done (`Static`, `StaticScope`); triangles are now the number furthest from its target. Next levers, from the 2026-11-23 perf pass: instance the workers, instance server lights and window sets per plot, and a far-away version of each plot when zoomed out. Measure on a real phone first; that has never been done.
 
 ## How to measure
 Dev server exposes `window.__psx` (the R3F state). In the browser console or via the browser tool:
