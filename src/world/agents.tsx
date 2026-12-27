@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import type { Group } from 'three';
-import { Ball, Box, Cyl, Dome } from './kit';
+import { BufferGeometry, Float32BufferAttribute, type Group } from 'three';
+import { Ball, Box, Cyl, Dome, mat } from './kit';
 import { Static } from './Static';
 import { agentCount, useMotion } from './motion';
 import { useDraft } from './editDraft';
@@ -76,6 +76,35 @@ export function Workers({ lanes, max, min = 0, office = false }: { lanes: Lane[]
   );
 }
 
+/**
+ * Stripes wound around a unit `Cyl` (radius 1, height 1, 18 sides), like a barber pole: as the
+ * drum turns they travel along it, which is what makes the turning visible. Each piece lies flat on one side of the drum.
+ */
+function spiralGeometry(starts: number, turns: number, width: number) {
+  const SIDES = 18;
+  const pos: number[] = [];
+  const clamp = (y: number) => Math.min(0.5, Math.max(-0.5, y));
+  const rise = 1 / (turns * SIDES);
+  const extra = Math.ceil(width / 2 / rise);
+  for (let s = 0; s < starts; s++) {
+    const offset = Math.round((s * SIDES) / starts);
+    for (let i = -extra; i < turns * SIDES + extra; i++) {
+      const at = (k: number, side: number) => {
+        const angle = ((k + offset) / SIDES) * Math.PI * 2;
+        return [Math.sin(angle), clamp(-0.5 + k * rise + (side * width) / 2), Math.cos(angle)];
+      };
+      const [a, b, c, d] = [at(i, -1), at(i + 1, -1), at(i + 1, 1), at(i, 1)];
+      pos.push(...a, ...b, ...c, ...a, ...c, ...d);
+    }
+  }
+  const geo = new BufferGeometry();
+  geo.setAttribute('position', new Float32BufferAttribute(pos, 3));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+const DRUM_SPIRAL = spiralGeometry(2, 1, 0.17);
+
 /** Cement mixer truck, nose along +x. The drum turns with the plot's motion clock. */
 export function MixerTruck(props: { cab?: string; __src?: string }) {
   const { cab = '#f2b632', __src } = useDraft(props);
@@ -99,11 +128,7 @@ export function MixerTruck(props: { cab?: string; __src?: string }) {
         <group ref={drum}>
           <Static moving single>
             <Cyl r={0.45} h={1.3} rot={[0, 0, Math.PI / 2]} color="#f1ece2" center />
-            <Cyl r={0.465} h={0.2} rot={[0, 0, Math.PI / 2]} color="#d94b3d" center shadow={false} />
-            {/* A plain band looks the same at every angle; the lugs show the drum turning. */}
-            {[0, 1, 2, 3].map((i) => (
-              <Box key={i} size={[0.2, 0.96, 0.1]} at={[0, -0.48, 0]} rot={[(i * Math.PI) / 4, 0, 0]} color="#f1ece2" shadow={false} />
-            ))}
+            <mesh geometry={DRUM_SPIRAL} material={mat('#d94b3d')} rotation={[0, 0, Math.PI / 2]} scale={[0.46, 1.3, 0.46]} />
           </Static>
         </group>
       </group>
