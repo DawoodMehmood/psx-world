@@ -90,15 +90,20 @@ export function MixerTruck(props: { cab?: string; __src?: string }) {
         <Box size={[2.2, 0.35, 0.8]} at={[0, 0.2, 0]} color="#5a544d" />
         <Box size={[0.65, 0.75, 0.8]} at={[0.85, 0.5, 0]} color={cab} rounded={0.08} />
         <Box size={[0.08, 0.3, 0.6]} at={[1.18, 0.85, 0]} color="#cfe9f7" shadow={false} />
+        <Box size={[0.16, 0.38, 0.5]} at={[-0.8, 0.53, 0]} color="#5a544d" shadow={false} />
         {[-0.7, 0.85].map((x) => (
           <Cyl key={x} r={0.2} h={0.9} at={[x, 0.2, 0]} rot={[Math.PI / 2, 0, 0]} color="#2c2c34" low center shadow={false} />
         ))}
       </Static>
-      <group position={[-0.35, 1.0, 0]} rotation={[0, 0, -0.25]}>
+      <group position={[-0.35, 1.18, 0]} rotation={[0, 0, -0.25]}>
         <group ref={drum}>
           <Static moving single>
             <Cyl r={0.45} h={1.3} rot={[0, 0, Math.PI / 2]} color="#f1ece2" center />
-            <Box size={[1.2, 0.05, 0.12]} at={[0, 0.38, 0.22]} rot={[0.5, 0, 0]} color="#d94b3d" shadow={false} />
+            <Cyl r={0.465} h={0.2} rot={[0, 0, Math.PI / 2]} color="#d94b3d" center shadow={false} />
+            {/* A plain band looks the same at every angle; the lugs show the drum turning. */}
+            {[0, 1, 2, 3].map((i) => (
+              <Box key={i} size={[0.2, 0.96, 0.1]} at={[0, -0.48, 0]} rot={[(i * Math.PI) / 4, 0, 0]} color="#f1ece2" shadow={false} />
+            ))}
           </Static>
         </group>
       </group>
