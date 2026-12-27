@@ -151,6 +151,14 @@ describe('Two months on the Exchange', () => {
     for (let d = 1; d <= twoMonths.days; d++) expect(twoMonths.notes[d]).toBeTruthy();
   });
 
+  it('has the health its captions describe when each of those days opens', () => {
+    expect(at(13, 0).FCCL.health).toBe('WEAK');
+    expect([at(26, 0).HBL.health, at(27, 0).HBL.health, at(29, 0).HBL.health]).toEqual(['STEADY', 'WEAK', 'STRUGGLING']);
+    expect([at(26, 0).OGDC.health, at(27, 0).OGDC.health, at(29, 0).OGDC.health]).toEqual(['STEADY', 'WEAK', 'STRUGGLING']);
+    expect(at(28, 0).MARI.health).toBe('THRIVING');
+    expect(at(31, 0).FCCL.health).toBe('STEADY');
+  });
+
   it('plays the SPEC §14 beats', () => {
     expect(types(3, 'SYS')).toContain('VOLUME_SPIKE');
     expect(types(6, 'OGDC')).toContain('VOLUME_SPIKE');

@@ -24,11 +24,11 @@ function Row({ icon, title, children }: { icon: ReactNode; title: string; childr
 }
 
 const EVENTS: [string, string][] = [
-  ['Confetti', 'big jump up'],
-  ['Siren and smoke', 'big drop'],
+  ['Confetti, gusher or drones', 'big jump up, by sector'],
+  ['Siren with rain, smoke or dust', 'big drop, by sector'],
   ['Searchlights', 'volume spike'],
-  ['Gold ring', 'new 20-day high'],
-  ['Rain cloud', 'new 20-day low'],
+  ['Gold beam and ring', 'new 20-day high'],
+  ['Rain cloud, no siren', 'new 20-day low'],
   ['Barrier tape', 'trading halted'],
   ['Green pulse', 'trading resumed'],
   ['Coin shower', 'dividend'],

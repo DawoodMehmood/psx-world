@@ -24,8 +24,7 @@ const EFFECTS: Partial<Record<EventType, (p: EffectProps) => React.JSX.Element>>
 };
 
 /**
- * What a hard move looks like in each sector (DESIGN.md §6); sectors not listed
- * here keep the shared effects above until their art is done.
+ * What a hard move looks like in each sector (DESIGN.md §6), in place of the shared effect above.
  */
 const SECTOR_EFFECTS: Partial<Record<Archetype, Partial<Record<EventType, (p: EffectProps) => React.JSX.Element>>>> = {
   cement: { BIG_UP: KilnCheer, BIG_DOWN: DustStorm },

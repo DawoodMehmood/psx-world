@@ -50,11 +50,6 @@ export const EVENT_RULES = {
   },
 } as const;
 
-export const CONSTRUCTION_RULES = {
-  /** Consecutive STRONG-or-better days before the first project starts; later ones follow the next day. */
-  startAfterStrongDays: 3,
-};
-
 /** Sector and market state (SPEC §11). */
 export const AGGREGATE_RULES = {
   /** Sector breadth at or beyond ± this is a rally or selloff (with 3 companies: all three). */
