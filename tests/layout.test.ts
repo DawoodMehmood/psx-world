@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { COMPANIES, SITE_TIERS } from '../src/config/companies';
 import { DEFAULT_ROSTER, LOTS_PER_DISTRICT, MAX_ROSTER } from '../src/config/roster';
 import { SECTORS } from '../src/config/sectors';
-import { AVENUE_HALF, LOT_COUNT, lotCenter, districtRect, districtStreets, avenues, inflate, LAND, LOT_SIZE, lotRect, overlaps, parkRect, signSpot, siteRect, SQUARE_HALF, type Rect } from '../src/config/layout';
+import { AVENUE_HALF, LOT_COUNT, lotCenter, districtRect, districtStreets, avenues, inflate, LAND, LOT_SIZE, lotRect, medians, overlaps, parkRect, signSpot, siteRect, SQUARE_HALF, type Rect } from '../src/config/layout';
 import { footprintTier, MAX_LEVEL } from '../src/engine/ladder';
 import { shadowRadius } from '../src/world/scene/shadowFit';
 
@@ -54,6 +54,19 @@ describe('city layout', () => {
 
   it('keeps the Exchange in the exact middle of the city', () => {
     expect([LAND[0].minX + LAND[0].maxX, LAND[0].minZ + LAND[0].maxZ]).toEqual([0, 0]);
+  });
+
+  it('divides the avenues down the middle, but never across a street or another avenue', () => {
+    const dividers = medians();
+    expect(dividers.length).toBeGreaterThan(0);
+    const streets = SECTORS.flatMap((s) => districtStreets(s.id));
+    for (const m of dividers) {
+      const on = avenues().filter((a) => overlaps(a, m));
+      expect(on, JSON.stringify(m)).toHaveLength(1);
+      expect(inside(m, on[0])).toBe(true);
+      // the way straight over the avenue from a street stays open
+      for (const s of streets) expect(overlaps(m, inflate(s, AVENUE_HALF)) && (m.maxX - m.minX > m.maxZ - m.minZ ? s.minX < m.maxX && s.maxX > m.minX : s.minZ < m.maxZ && s.maxZ > m.minZ)).toBe(false);
+    }
   });
 
   it('keeps every road on land', () => {

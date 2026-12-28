@@ -1,7 +1,7 @@
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { MeshStandardMaterial, type Group, type Mesh } from 'three';
-import { AVENUE_HALF, center, districtRect, inflate, LOT_SIZE, parkRect } from '../../config/layout';
+import { center, districtRect, inflate, LANES_IN, LOT_SIZE, parkRect } from '../../config/layout';
 import type { SectorDefinition, SectorId } from '../../config/sectors';
 import type { SectorMood } from '../../engine/types';
 import { useSectorVisual } from '../../store/useSimStore';
@@ -350,16 +350,16 @@ const CAR_COLORS = ['#e8524a', '#f0c94a', '#4a90e2', '#f4f4f4', '#7bc96f', '#ff9
 function DistrictTraffic({ id }: { id: SectorId }) {
   const motion = useMotion();
   const refs = useRef<(Group | null)[]>([]);
-  const loop = useMemo(() => {
-    // down the middle of the avenues; each car keeps to the district's side
-    const r = inflate(districtRect(id), AVENUE_HALF);
+  // one loop for each lane of the near carriageway
+  const loops = useMemo(() => LANES_IN.map((d) => {
+    const r = inflate(districtRect(id), d);
     return [
       [r.minX, r.minZ],
       [r.maxX, r.minZ],
       [r.maxX, r.maxZ],
       [r.minX, r.maxZ],
     ] as [number, number][];
-  }, [id]);
+  }), [id]);
   useFrame(() => {
     const count = agentCount(motion, DISTRICT_CARS, 1);
     refs.current.forEach((g, i) => {
@@ -369,15 +369,12 @@ function DistrictTraffic({ id }: { id: SectorId }) {
       const s = (((motion.t * 0.012 + i / DISTRICT_CARS) % 1) + 1) % 1;
       const side = Math.floor(s * 4);
       const f = s * 4 - side;
+      const loop = loops[i % 2];
       const [x0, z0] = loop[side];
       const [x1, z1] = loop[(side + 1) % 4];
       const dx = x1 - x0;
       const dz = z1 - z0;
-      const len = Math.hypot(dx, dz);
-      // drive on the right of the centerline
-      const nx = -dz / len;
-      const nz = dx / len;
-      g.position.set(x0 + dx * f + nx * 0.5, 0.05, z0 + dz * f + nz * 0.5);
+      g.position.set(x0 + dx * f, 0.05, z0 + dz * f);
       g.rotation.y = Math.atan2(-dz, dx);
     });
   });

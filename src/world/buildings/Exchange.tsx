@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { MeshStandardMaterial, type Mesh } from 'three';
 import { useMarketVisual } from '../../store/useSimStore';
 import { Workers, type Lane } from '../agents';
-import { Box, Cyl, Dome, GEO, Roof, Tree } from '../kit';
+import { Box, Cone, Cyl, Dome, GEO, Roof, Tree } from '../kit';
 import { Static, StaticScope } from '../Static';
 import { glowFor } from '../../engine/visual';
 import { LightPool } from '../effects/LightPool';
@@ -40,14 +40,16 @@ const CORNERS: [number, number][] = [
   [1, 1],
 ];
 
-/** Trees in a garden, from its middle; the corner facing outward is left to the sign. */
-const GARDEN_TREES: [number, number][] = [
+/** Trees in the bull's garden, from its middle; the corner facing outward is left to the sign. */
+const BULL_TREES: [number, number][] = [
   [-4, -4],
   [4, -4],
   [-4, 4],
-  [-3.6, 0.2],
-  [0.2, -3.6],
 ];
+/** The other gardens have a tree in every corner. */
+const GARDEN_TREES: [number, number][] = [...BULL_TREES, [4, 4]];
+/** Flowers along the hedges, in patches. */
+const BORDER = ['#e8748a', '#fff4e0', '#ffd23f', '#fff4e0', '#e8748a'];
 
 /** Walks round the podium and out along the paved cross. Two at the front come first, so a thin crowd is still in view. */
 const LANES: Lane[] = [
@@ -195,10 +197,13 @@ function Building() {
   );
 }
 
-/** A corner garden: a hedged lawn with trees and a flower bed, open toward the building. */
+/**
+ * A corner garden: a hedged lawn open toward the building, with a round paved
+ * middle. The front one is the bull's; the others have a big flower bed with a
+ * clipped tree, benches round it, and flowers along the hedges.
+ */
 function Garden({ corner: [cx, cz] }: { corner: [number, number] }) {
   const edge = GARDEN_W / 2 - 0.25;
-  // the bull stands here: paving in place of the flowers, and only the trees beside and behind it
   const front = cx > 0 && cz > 0;
   return (
     <group position={[cx * GARDEN, 0, cz * GARDEN]}>
@@ -206,17 +211,36 @@ function Garden({ corner: [cx, cz] }: { corner: [number, number] }) {
         <Box size={[GARDEN_W, 0.11, GARDEN_W]} color="#84c561" shadow={false} />
         <Box size={[0.5, 0.55, GARDEN_W]} at={[cx * edge, 0.05, 0]} color="#4c9e46" shadow={false} />
         <Box size={[GARDEN_W, 0.55, 0.5]} at={[0, 0.05, cz * edge]} color="#4c9e46" shadow={false} />
-        {front ? (
-          <Cyl r={4.1} h={0.1} at={[0, 0.05, 0]} color="#dccfb2" shadow={false} />
-        ) : (
+        <Cyl r={4.1} h={0.1} at={[0, 0.05, 0]} color="#dccfb2" shadow={false} />
+        {!front && (
           <>
-            <Cyl r={1.5} h={0.2} at={[0, 0.05, 0]} color="#d9cfb8" shadow={false} />
-            <Cyl r={1.25} h={0.3} at={[0, 0.05, 0]} color="#e8748a" shadow={false} />
-            <Cyl r={0.7} h={0.42} at={[0, 0.05, 0]} color="#ffd23f" shadow={false} />
+            <Cyl r={2.5} h={0.3} at={[0, 0.05, 0]} color="#efe7d3" />
+            <Cyl r={2.3} h={0.38} at={[0, 0.05, 0]} color="#e8748a" shadow={false} />
+            <Cyl r={1.7} h={0.46} at={[0, 0.05, 0]} color="#fff4e0" shadow={false} />
+            <Cyl r={1.15} h={0.54} at={[0, 0.05, 0]} color="#ffd23f" shadow={false} />
+            <Cone r={0.8} h={2} at={[0, 0.5, 0]} color="#3f9a3a" />
+            {[0, 1, 2, 3].map((i) => {
+              const a = (i * Math.PI) / 2;
+              return (
+                <group key={i} position={[Math.sin(a) * 3.35, 0.14, Math.cos(a) * 3.35]} rotation={[0, a, 0]}>
+                  <Box size={[1.3, 0.1, 0.42]} at={[0, 0.24, 0]} color="#b9814f" />
+                  <Box size={[1.1, 0.24, 0.26]} color="#efe7d3" shadow={false} />
+                </group>
+              );
+            })}
+            {BORDER.map((color, i) => {
+              const along = -4.4 + i * 1.5;
+              return (
+                <group key={i}>
+                  <Box size={[0.6, 0.3, 1.3]} at={[cx * (edge - 0.65), 0.05, cz * along]} color={color} shadow={false} />
+                  <Box size={[1.3, 0.3, 0.6]} at={[cx * along, 0.05, cz * (edge - 0.65)]} color={color} shadow={false} />
+                </group>
+              );
+            })}
           </>
         )}
       </Static>
-      {GARDEN_TREES.slice(0, front ? 3 : undefined).map(([x, z]) => (
+      {(front ? BULL_TREES : GARDEN_TREES).map(([x, z]) => (
         <Tree key={`${x}${z}`} at={[x * cx, 0.1, z * cz]} size={1.05} />
       ))}
     </group>

@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import type { Group } from 'three';
 import { createRng } from '../../engine/rng';
 import { DEFAULT_ROSTER } from '../../config/roster';
-import { avenues, inflate, overlaps, parkRect, lotRect, districtStreets, center, outward, signSpot, LAND, BLOCK_PITCH, LOT_SIZE, type Rect } from '../../config/layout';
+import { avenues, inflate, overlaps, parkRect, lotRect, districtStreets, center, outward, signSpot, LAND, LANES_IN, LOT_SIZE, SQUARE_HALF, type Rect } from '../../config/layout';
 import { PAVED } from '../buildings/Exchange';
 import { SECTORS } from '../../config/sectors';
 import { Box, Car, Cyl, Trees, Ball, type Vec3 } from '../kit';
@@ -97,8 +97,8 @@ function Park({ rect, corner }: { rect: Rect; corner: [number, number] }) {
   );
 }
 
-/** The Exchange's side of the avenues around its block; the districts' cars drive on the other side. */
-const RING_LANE = BLOCK_PITCH / 2 - 0.5;
+/** The two lanes on the Exchange's side of the avenues around its block; the districts' cars have the other carriageway. */
+const RING_LANES = LANES_IN.map((d) => SQUARE_HALF + d);
 const RING_CARS = 8;
 /** Laps a second. One speed for all, so nobody drives through the car in front. */
 const RING_SPEED = 0.007;
@@ -121,7 +121,7 @@ function onSquare(h: number, s: number): [number, number, number] {
   }
 }
 
-/** Ambient cars circling the Exchange on the avenues, against the districts' cars in the other lane. */
+/** Ambient cars circling the Exchange on the avenues, against the districts' cars on the far carriageway. */
 function RingTraffic() {
   const refs = useRef<(Group | null)[]>([]);
   const cars = useMemo(
@@ -139,7 +139,7 @@ function RingTraffic() {
       const g = refs.current[i];
       if (!g) return;
       const s = (((c.offset - t * RING_SPEED) % 1) + 1) % 1;
-      const [x, z, heading] = onSquare(RING_LANE, s);
+      const [x, z, heading] = onSquare(RING_LANES[i % 2], s);
       g.position.set(x, 0.05, z);
       g.rotation.y = heading + Math.PI;
     });

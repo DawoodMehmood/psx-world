@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { avenues, districtRect, districtStreets, center, LAND, overlaps, type Rect } from '../../config/layout';
+import { alongX, avenues, CARRIAGEWAY_AT, districtRect, districtStreets, center, LAND, medians, overlaps, type Rect } from '../../config/layout';
 import { SECTORS } from '../../config/sectors';
 import { Box } from '../kit';
 import { Static, StaticScope } from '../Static';
@@ -38,28 +38,35 @@ export function Ground() {
       {roads.map((r, i) => (
         <Slab key={i} rect={r} y={0.01} h={0.05} color="#8e8b88" />
       ))}
+      {/* a low concrete divider down the middle of the avenues */}
+      {medians().map((r, i) => (
+        <Slab key={i} rect={r} y={0.05} h={0.16} color="#d9d2c0" />
+      ))}
       <LaneDashes />
     </Static>
     </StaticScope>
   );
 }
 
-/** Cream dashes down the middle of the avenues, left out where two cross. */
+/** Cream dashes between the two lanes of each carriageway, left out where two avenues cross. */
 function LaneDashes() {
   const roads = avenues();
   const dashes: ReactNode[] = [];
   roads.forEach((avenue, a) => {
-    const alongX = avenue.maxX - avenue.minX > avenue.maxZ - avenue.minZ;
-    const [from, to] = alongX ? [avenue.minX, avenue.maxX] : [avenue.minZ, avenue.maxZ];
+    const flat = alongX(avenue);
+    const [from, to] = flat ? [avenue.minX, avenue.maxX] : [avenue.minZ, avenue.maxZ];
     const [cx, cz] = center(avenue);
     // one tile long, every other tile counted from the Exchange, so they run on evenly from one block to the next
     for (let d = Math.ceil(from); d < to; d++) {
       const mid = d + 0.5;
       if (Math.floor(Math.abs(mid)) % 2) continue;
-      const [x, z] = alongX ? [mid, cz] : [cx, mid];
-      const spot: Rect = { minX: x - 0.5, maxX: x + 0.5, minZ: z - 0.5, maxZ: z + 0.5 };
-      if (roads.some((r) => overlaps(r, spot) && !(alongX ? r.minZ === avenue.minZ : r.minX === avenue.minX))) continue;
-      dashes.push(<Box key={`${a}-${d}`} size={alongX ? [1, 0.02, 0.15] : [0.15, 0.02, 1]} at={[x, 0.06, z]} color="#f3ead2" shadow={false} />);
+      const [mx, mz] = flat ? [mid, cz] : [cx, mid];
+      const spot: Rect = { minX: mx - 0.5, maxX: mx + 0.5, minZ: mz - 0.5, maxZ: mz + 0.5 };
+      if (roads.some((r) => overlaps(r, spot) && alongX(r) !== flat)) continue;
+      for (const side of [-CARRIAGEWAY_AT, CARRIAGEWAY_AT]) {
+        const [x, z] = flat ? [mid, cz + side] : [cx + side, mid];
+        dashes.push(<Box key={`${a}-${d}-${side}`} size={flat ? [1, 0.02, 0.1] : [0.1, 0.02, 1]} at={[x, 0.06, z]} color="#f3ead2" shadow={false} />);
+      }
     }
   });
   return <>{dashes}</>;

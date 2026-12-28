@@ -25,13 +25,20 @@ export interface Rect {
 export const VIEW_HALF = 60;
 /** Half-width of the ground the opening view shows. */
 export const OPENING_HALF = 56;
-export const AVENUE_HALF = 1;
+/** An avenue is a double road: a carriageway each way, two lanes wide, with a thin concrete divider between them. */
+const MEDIAN_HALF = 0.15;
+const CARRIAGEWAY = 1.7;
+export const AVENUE_HALF = MEDIAN_HALF + CARRIAGEWAY;
+/** From the middle of an avenue to the middle of each carriageway. */
+export const CARRIAGEWAY_AT = MEDIAN_HALF + CARRIAGEWAY / 2;
+/** From an avenue's edge to the middle of the lane beside it, and of the lane beside the median. */
+export const LANES_IN = [CARRIAGEWAY / 4, (CARRIAGEWAY * 3) / 4];
 /** Land reserved per company: room for its biggest possible site (SPEC §3). */
 export const LOT_SIZE = 14;
 const STREET_HALF = 0.8;
 
 /** Width of the green strip with trees between an avenue and the lots beside it: the breathing room between districts. */
-const STRIP = 4;
+const STRIP = 3.65;
 /** From one lot to the next: the lot and the street between them. */
 const CELL = LOT_SIZE + 2;
 /** Where a district's lots start in (u, v), counted from the middle of the avenue. */
@@ -194,6 +201,31 @@ export function avenues(): Rect[] {
     }),
   ];
   return all.filter((x, i) => !all.some((y, j) => j < i && within(x, y)));
+}
+
+export const alongX = (r: Rect) => r.maxX - r.minX > r.maxZ - r.minZ;
+
+/** The dividers down the middle of the avenues, open where another avenue crosses or a district's street meets it. */
+export function medians(): Rect[] {
+  const roads = avenues();
+  const streets = SECTORS.flatMap((s) => districtStreets(s.id));
+  const m = MEDIAN_HALF;
+  return roads.flatMap((avenue) => {
+    const flat = alongX(avenue);
+    const [from, to] = flat ? [avenue.minX, avenue.maxX] : [avenue.minZ, avenue.maxZ];
+    const [cx, cz] = center(avenue);
+    const gaps = [...roads, ...streets]
+      .filter((r) => alongX(r) !== flat && overlaps(inflate(r, 0.3), avenue))
+      .map((r) => (flat ? [r.minX - 0.4, r.maxX + 0.4] : [r.minZ - 0.4, r.maxZ + 0.4]))
+      .sort((a, b) => a[0] - b[0]);
+    const out: Rect[] = [];
+    let start = from;
+    for (const [open, close] of [...gaps, [to, to]]) {
+      if (open - start > 1) out.push(flat ? { minX: start, maxX: open, minZ: cz - m, maxZ: cz + m } : { minX: cx - m, maxX: cx + m, minZ: start, maxZ: open });
+      start = Math.max(start, close);
+    }
+    return out;
+  });
 }
 
 export const center = (r: Rect): [number, number] => [(r.minX + r.maxX) / 2, (r.minZ + r.maxZ) / 2];
