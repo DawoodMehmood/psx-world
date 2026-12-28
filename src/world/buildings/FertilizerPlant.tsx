@@ -198,8 +198,15 @@ function PrillTower({ at, r, height, bands, accent, onBelt = false }: { at: [num
         <group rotation={[0, Math.PI / 4, 0]}>
           <Box size={[slotW + 0.16, slotH + 0.16, 0.1]} at={[0, foot - 0.08, r - 0.02]} color="#bdb8a8" shadow={false} />
           <Box size={[slotW, slotH, 0.06]} at={[0, foot, r + 0.02]} color="#5b8299" shadow={false} />
-          {/* the heap at the foot of the slot, unless a belt takes the pellets away */}
-          {!onBelt && <Blob size={[slotW * 0.7, 0.22, 0.24]} at={[0, 0.3, r + 0.16]} color={SACK} shadow={false} />}
+          {/* under the slot: the doorway the belt comes out of, or a heap where there is no belt */}
+          {onBelt ? (
+            <>
+              <Box size={[slotW + 0.16, 0.95, 0.4]} at={[0, 0.2, r]} color="#bdb8a8" />
+              <Box size={[slotW - 0.12, 0.66, 0.04]} at={[0, 0.3, r + 0.2]} color="#3f4548" shadow={false} />
+            </>
+          ) : (
+            <Blob size={[slotW * 0.7, 0.22, 0.24]} at={[0, 0.3, r + 0.16]} color={SACK} shadow={false} />
+          )}
         </group>
       </Static>
       <group rotation={[0, Math.PI / 4, 0]}>
@@ -211,20 +218,34 @@ function PrillTower({ at, r, height, bands, accent, onBelt = false }: { at: [num
 
 const LOADS = 9;
 
-/** The belt that takes the pellets out of a doorway in the tower, round one corner and in through the back wall of the first bagging hall. */
+/** The belt's path on the ground: out of the tower's doorway, round a bend, along x, then into the back wall of the first bagging hall. */
+const BELT: [number, number][] = (() => {
+  const { at, r } = FERT.prill;
+  const { bend, turn, to } = FERT.feed;
+  const door = (r + 0.1) * Math.SQRT1_2;
+  return [[at[0] + door, at[1] + door], [bend[0], bend[1]], [turn, bend[1]], [turn, to]];
+})();
+const BELT_LEGS = BELT.slice(1).map(([x1, z1], i) => {
+  const [x0, z0] = BELT[i];
+  return { x0, z0, x1, z1, length: Math.hypot(x1 - x0, z1 - z0), yaw: Math.atan2(-(z1 - z0), x1 - x0) };
+});
+const BELT_LENGTH = BELT_LEGS.reduce((n, l) => n + l.length, 0);
+
+/** The belt that takes the pellets from the tower to the first bagging hall. */
 function PelletBelt({ accent }: { accent: string }) {
   const motion = useMotion();
   const loads = useRef<InstancedMesh>(null);
-  const { from, turn, z, to, w } = FERT.feed;
-  const along = turn - from;
-  const length = along + (to - z);
+  const { bend, turn, to, w } = FERT.feed;
   useFrame(() => {
     const m = loads.current;
     if (!m) return;
     m.count = agentCount(motion, LOADS, 3);
     for (let i = 0; i < m.count; i++) {
-      const d = ((motion.t * 0.1 + i / m.count) % 1) * length;
-      dummy.position.set(from + Math.min(d, along), 0.5, z + Math.max(0, d - along));
+      let d = ((motion.t * 0.1 + i / m.count) % 1) * BELT_LENGTH;
+      let leg = 0;
+      while (leg < BELT_LEGS.length - 1 && d > BELT_LEGS[leg].length) d -= BELT_LEGS[leg++].length;
+      const { x0, z0, x1, z1, length } = BELT_LEGS[leg];
+      dummy.position.set(x0 + ((x1 - x0) * d) / length, 0.5, z0 + ((z1 - z0) * d) / length);
       dummy.scale.set(0.17, 0.11, 0.14);
       dummy.updateMatrix();
       m.setMatrixAt(i, dummy.matrix);
@@ -235,16 +256,16 @@ function PelletBelt({ accent }: { accent: string }) {
   return (
     <>
       <Static>
-        <Box size={[end - from, 0.1, w]} at={[(from + end) / 2, 0.36, z]} color="#4b4f52" />
-        <Box size={[w, 0.1, to - z]} at={[turn, 0.36, (z + to) / 2]} color="#4b4f52" />
-        <Box size={[end - from, 0.07, 0.05]} at={[(from + end) / 2, 0.45, z - w / 2]} color={accent} shadow={false} />
-        <Box size={[0.05, 0.07, to - z + w / 2]} at={[end, 0.45, (z - w / 2 + to) / 2]} color={accent} shadow={false} />
-        {[from + 0.9, (from + turn) / 2 + 0.2, turn].map((x) => (
-          <Box key={x} size={[0.08, 0.36, w - 0.08]} at={[x, 0, z]} color="#7c847f" />
+        {BELT_LEGS.map((l, i) => (
+          <Box key={i} size={[l.length + (i === 1 ? w / 2 : 0), 0.1, w]} at={[(l.x0 + l.x1) / 2 + (i === 1 ? w / 4 : 0), 0.36, (l.z0 + l.z1) / 2]} rot={[0, l.yaw, 0]} color="#4b4f52" />
         ))}
-        {/* the doorway in the tower that the belt comes out of */}
-        <Box size={[0.42, 0.86, w + 0.32]} at={[from, 0.2, z]} color="#bdb8a8" />
-        <Box size={[0.04, 0.6, w + 0.1]} at={[from + 0.21, 0.28, z]} color="#3f4548" shadow={false} />
+        {/* fills the wedge between the two legs at the bend */}
+        <Cyl r={w / 2} h={0.1} at={[bend[0], 0.36, bend[1]]} color="#4b4f52" shadow={false} />
+        <Box size={[end - bend[0] - 0.08, 0.07, 0.05]} at={[(bend[0] + 0.08 + end) / 2, 0.45, bend[1] - w / 2]} color={accent} shadow={false} />
+        <Box size={[0.05, 0.07, to - bend[1] + w / 2]} at={[end, 0.45, (bend[1] - w / 2 + to) / 2]} color={accent} shadow={false} />
+        {[bend[0] + 0.1, (bend[0] + turn) / 2, turn].map((x) => (
+          <Box key={x} size={[0.08, 0.36, w - 0.08]} at={[x, 0, bend[1]]} color="#7c847f" />
+        ))}
         {/* the opening in the hall's back wall */}
         <Box size={[w + 0.16, 0.5, 0.06]} at={[turn, 0.3, to]} color="#3f4548" shadow={false} />
       </Static>
