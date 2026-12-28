@@ -214,8 +214,8 @@ The same channels apply everywhere, but each district shows *activity* in its ow
 
 | Level | Banks | Oil & Gas | Cement | Tech | Power | Fertilizer | Automobiles |
 |---|---|---|---|---|---|---|---|
-| 1 | HQ tower, plaza, ATM | drilling rig, tank, flare, control hut, pumpjack | kiln line, quarry, conveyor, silos, hall | glass HQ, antenna, network line | cooling tower, boiler house and stack, generator hall, switchyard, pylon | prilling tower, ammonia plant, bagging hall with its belt | vehicle tower, assembly hall and line, yard of new vehicles |
-| 2 | branch hall | pumpjack | silo bay | data center | generator hall | bagging hall | body hall |
+| 1 | HQ tower, plaza, ATM | drilling rig, tank, flare, control hut, pumpjack | kiln line, quarry, conveyor, silos, hall | glass HQ, antenna, network line | cooling tower, boiler house and stack, generator hall, switchyard, pylon | prilling tower, ammonia plant, bagging hall with its belt | body hall, assembly line, vehicle tower, parts, yard of new vehicles |
+| 2 | branch hall | pumpjack | silo bay | data center | generator hall | bagging hall | final assembly hall |
 | 3 (upgrade) | HQ gains 2 floors, plaza fountain | taller derrick | raised silos, bucket elevator | HQ gains 2 floors, taller mast | taller stack | taller prilling tower | vehicle tower gains 2 floors |
 | 4 (site grows) | second tower | pumpjack | second kiln line | office block | cooling tower, coal bay with a belt to the boiler house | ammonia sphere, sack yard | engine hall |
 | 5 | office wing | tank pair | two silo bays | data center | generator hall | bagging hall | round showroom |
@@ -223,7 +223,7 @@ The same channels apply everywhere, but each district shows *activity* in its ow
 | 7 (site grows) | third, tallest tower | pumpjack | third kiln line | lab dome | generator hall | bagging hall | fourth hall |
 | 8 | second wing | gas processing unit | packing house | data center | cooling tower | ammonia sphere | test track |
 | 9 | rotunda | tank pair | two silo bays | dish farm | solar field | test field | second yard |
-| 10 (upgrade) | sky bridge, gold crown on the HQ | two-storey control centre, floodlights | wider quarry with an excavator, second storey on the hall | bridge to the office block, lit crown on the HQ | glass control room on the boiler house, wind turbine | second prilling tower | giant model turning on the tower |
+| 10 (upgrade) | sky bridge, gold crown on the HQ | two-storey control centre, floodlights | wider quarry with an excavator, second storey on the hall | bridge to the office block, lit crown on the HQ | glass control room on the boiler house, wind turbine | second prilling tower | glass lounge and terrace on the tower roof |
 
 These are visual metaphors, not claims about real production.
 

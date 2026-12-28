@@ -71,10 +71,23 @@ describe('automobile site', () => {
     for (const p of [AUTO.halls[3], AUTO.yards[1], AUTO.track]) expect(end(p)).toBeLessThan(whole);
   });
 
-  it('leaves the assembly line in view over the hall in front of it', () => {
-    const { line, halls } = AUTO;
-    const back = halls[1].at[1] - halls[1].d / 2;
-    // a point k tiles behind something shows above it when its height plus k is more (sitePlan.ts); the roof's teeth add 0.5
-    expect(0.6 + (back - line.z)).toBeGreaterThan(halls[1].h + 0.5);
+  it('keeps the whole assembly line in view: nothing tall stands on the ground in front of it', () => {
+    const { line, halls, parts, yards, showroom } = AUTO;
+    // a point k tiles behind something shows above it when its height plus k is more (sitePlan.ts); a roof's teeth add 0.5
+    const belt = 0.24;
+    const tops = [...halls.slice(1).map((p) => ({ ...p, top: p.h + 0.5 })), ...[parts, yards[0]].map((p) => ({ ...p, top: 0.6 })), { at: showroom.at, d: showroom.r * 2, top: 2.2 }];
+    for (const p of tops.filter((t) => t.at[1] > line.z)) expect(belt + (p.at[1] - p.d / 2 - line.z)).toBeGreaterThan(p.top);
+  });
+
+  it('runs the work in order: body hall, paint, final assembly, tower, then the yard by the transporters', () => {
+    const { halls, paintShop, tower, line, yards, robots } = AUTO;
+    const order = [halls[0], paintShop, halls[1], tower].map((p) => p.at[0]);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(line.booths[1]).toBe(paintShop.at[0]);
+    for (const x of robots.x) expect(x).toBeLessThan(line.booths[1] - line.boothW / 2);
+    // the line ends against the tower
+    expect(Math.abs(line.booths[2] - tower.at[0])).toBeLessThan(tower.w / 2);
+    expect(line.z - 0.44 - (tower.at[1] + tower.w / 2)).toBeLessThan(0.05);
+    expect(yards[0].at[0] + yards[0].w / 2).toBeGreaterThan(10.4);
   });
 });

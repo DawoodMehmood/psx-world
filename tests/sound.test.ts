@@ -4,7 +4,7 @@ import { center, LOT_COUNT, lotCenter, parkRect } from '../src/config/layout';
 import { DEFAULT_ROSTER } from '../src/config/roster';
 import { SECTORS } from '../src/config/sectors';
 import { ambience, MAX_CUES, newCues as cuesHeard, type SoundState } from '../src/sound/cues';
-import { sectorLoop } from '../src/sound/loops';
+import { HORN, sectorLoop } from '../src/sound/loops';
 import { closeness, hear, OPENING, sectorMix, type Heard } from '../src/sound/spatial';
 
 const near: Heard = { gain: 1, pan: 0 };
@@ -106,7 +106,7 @@ describe('proximity', () => {
       });
       const open = Array.from({ length: LOT_COUNT - DEFAULT_ROSTER[s.id].length }, (_, i) => lotCenter(s.id, DEFAULT_ROSTER[s.id].length + i));
       const gain = ([x, z]: number[], zoom: number) => sectorMix({ x, z, zoom }, DEFAULT_ROSTER, all)[s.id].gain;
-      for (const zoom of [3.4, 4.5, 6]) {
+      for (const zoom of [3.4, 4.5, 6, 10, 16]) {
         for (const p of sites) expect(gain(p, zoom), `${s.id} ${p} at ${zoom}`).toBeGreaterThan(0.4);
         // over open ground the nearest company may be the next district's, across the avenue
         for (const p of [...open, center(parkRect(s.id))]) {
@@ -180,9 +180,17 @@ describe('proximity', () => {
     for (let from = 0; from < 14; from += 1) expect(loudest(from), `${from} s`).toBeLessThan(0.02);
   });
 
-  it('runs wrenches and engines at the car plant, with no whine or buzz at any moment', () => {
+  it('has no whine at the car plant but for the horn', () => {
     const loudest = loudestIn('autos');
-    for (let from = 0; from < 15; from += 1) expect(loudest(from), `${from} s`).toBeLessThan(0.02);
+    const horn = HORN * 22;
+    for (let from = 0; from < 21; from += 1) if (from + 0.5 < horn || from > horn + 0.4) expect(loudest(from), `${from} s`).toBeLessThan(0.02);
+  });
+
+  it('is nearly silent between the sounds of the car plant: a steady bed of air sounds like static', () => {
+    let seed = 1;
+    const loop = sectorLoop('autos', 8000, () => (seed = (seed * 16807) % 2147483647) / 2147483647);
+    const loud = Array.from({ length: loop.length / 800 }, (_, i) => Math.sqrt(loop.subarray(i * 800, (i + 1) * 800).reduce((s, v) => s + v * v, 0) / 800)).sort((a, b) => a - b);
+    expect(loud[Math.floor(loud.length * 0.2)]).toBeLessThan(loud[Math.floor(loud.length * 0.9)] / 20);
   });
 
   it('has no steady beat in the sites that once sounded like a train', () => {

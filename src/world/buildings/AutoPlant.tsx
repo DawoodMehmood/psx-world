@@ -21,12 +21,17 @@ import type { ArchetypeProps } from './types';
  * back corner, rows growing toward the camera. It shows what the company really
  * makes: cars, motorbikes, tractors or trucks (`makes` in companies.ts).
  *
- *   back corner     the glass tower the finished vehicles are stored in, with a
- *                   lift running up and down its front corner
- *   back edge       the assembly hall with its sawtooth roof, then the paint
- *                   shop (level 6); in front of them the assembly line
- *   front of rows   more halls, beside rows of new vehicles waiting to leave
- *   left edge       a round showroom (tier 2) and a test track (tier 3)
+ * The first six rows follow the work from left to right:
+ *
+ *   back edge       the body hall, the paint shop (level 6), the final assembly
+ *                   hall (level 2), then the glass tower the finished vehicles
+ *                   are stored in, beside the road
+ *   in front        the assembly line, past all of them, into the tower's foot
+ *   front row       parts for the start of the line, then new vehicles waiting
+ *                   next to the transporters; all low, so the line stays in view
+ *
+ * Behind them come more halls, a round showroom (tier 2) and a test track
+ * (tier 3).
  *
  * Activity sets the line, the robots, the lift, the test drivers, the lit
  * windows and the transporters. Decline shuts the newest hall; struggling
@@ -36,7 +41,7 @@ import type { ArchetypeProps } from './types';
 /** The upgrades, in ladder order (levels 3, 6 and 10), as they show on an automobile site. */
 const TALL_TOWER = 0;
 const PAINT_SHOP = 1;
-const ROOF_MODEL = 2;
+const ROOF_LOUNGE = 2;
 
 const HALL_SLOT = [-1, 0, 1, 3];
 const WALL = '#e9ebea';
@@ -46,8 +51,8 @@ const GLASS = '#bfe0ee';
 
 const LANES: Lane[][] = [
   [
-    [11.15, 2.9, 11.15, 5.8],
-    [4.4, 4.08, 10.6, 4.08],
+    [11.15, 3.6, 11.15, 5.8],
+    [1.2, 4.36, 10.6, 4.36],
   ],
   [
     [11.15, 6.6, 11.15, 9.6],
@@ -82,7 +87,7 @@ const hallSlot = (index: number, crane: [number, number]): SlotDesign => {
 };
 
 const SLOTS: SlotDesign[] = [
-  hallSlot(1, [6.1, 5.4]),
+  hallSlot(1, [6.9, 2.95]),
   hallSlot(2, [5.1, 7.2]),
   {
     at: [AUTO.showroom.at[0], AUTO.showroom.at[1]],
@@ -136,15 +141,16 @@ export function AutoPlant(props: ArchetypeProps) {
   const full = towerHeight(scale, true);
   return (
     <group>
-      <VehicleTower floors={towerFloors(scale, upgradeDone(props, TALL_TOWER))} accent={accent} makes={makes} seed={seed} crowned={upgradeDone(props, ROOF_MODEL)} running={h > 0} />
+      <VehicleTower floors={towerFloors(scale, upgradeDone(props, TALL_TOWER))} accent={accent} makes={makes} seed={seed} crowned={upgradeDone(props, ROOF_LOUNGE)} running={h > 0} />
       <Hall index={0} {...props} />
       <AssemblyLine accent={accent} makes={makes} max={h <= 0 ? 2 : h === 1 ? 4 : LINE_SPOTS} />
       {upgradeDone(props, PAINT_SHOP) && <PaintShop accent={accent} />}
+      <Parts accent={accent} makes={makes} />
       <Yard index={0} {...props} />
 
       <UpgradeSite state={props.upgrades[TALL_TOWER]} at={[tower.at[0], tower.at[1]]} w={tower.w + 0.2} d={tower.w + 0.2} h={full} />
       <UpgradeSite state={props.upgrades[PAINT_SHOP]} at={[paintShop.at[0], paintShop.at[1]]} w={paintShop.w} d={paintShop.d} h={1.8} />
-      <UpgradeSite state={props.upgrades[ROOF_MODEL]} at={[tower.at[0], tower.at[1]]} w={tower.w + 0.2} d={tower.w + 0.2} h={full + 1.4} />
+      <UpgradeSite state={props.upgrades[ROOF_LOUNGE]} at={[tower.at[0], tower.at[1]]} w={tower.w + 0.2} d={tower.w + 0.2} h={full + 1.4} />
 
       {bays.map((z) => (
         <Static key={z}>
@@ -172,7 +178,6 @@ const SHAFT = 0.95;
 function VehicleTower({ floors, accent, makes, seed, crowned, running }: { floors: number; accent: string; makes: Makes; seed: number; crowned: boolean; running: boolean }) {
   const motion = useMotion();
   const lift = useRef<Group>(null);
-  const model = useRef<Group>(null);
   const top = 0.2 + floors * TOWER_FLOOR_H;
   const colors = paints(accent);
   const inner = HALF - SHAFT;
@@ -185,7 +190,6 @@ function VehicleTower({ floors, accent, makes, seed, crowned, running }: { floor
       const ride = Math.min(1, Math.max(0, (f - 0.3) / 0.4));
       lift.current.position.y = 0.2 + (Math.floor(at) + ride * ride * (3 - 2 * ride)) * TOWER_FLOOR_H;
     }
-    if (model.current) model.current.rotation.y = 0.6 + wobble(motion.t * 0.25);
   });
   return (
     <group position={[AUTO.tower.at[0], 0, AUTO.tower.at[1]]}>
@@ -225,7 +229,7 @@ function VehicleTower({ floors, accent, makes, seed, crowned, running }: { floor
         })}
         <Box size={[AUTO.tower.w + 0.2, 0.16, AUTO.tower.w + 0.2]} at={[0, top, 0]} color="#dfe5e8" />
         <Box size={[AUTO.tower.w + 0.24, 0.1, AUTO.tower.w + 0.24]} at={[0, top + 0.03, 0]} color={accent} shadow={false} />
-        {crowned ? <Cyl r={1.05} h={0.16} at={[0, top + 0.16, 0]} color="#f4f4f2" /> : <Box size={[1, 0.35, 1]} at={[-0.5, top + 0.16, -0.5]} color="#b9c2c6" />}
+        {crowned ? <RoofLounge y={top + 0.16} accent={accent} lit={running} /> : <Box size={[1, 0.35, 1]} at={[-0.5, top + 0.16, -0.5]} color="#b9c2c6" />}
       </Static>
       <group ref={lift} position={[HALF - SHAFT / 2 - 0.02, 0.2, HALF - SHAFT / 2 - 0.02]}>
         <Static moving single>
@@ -233,14 +237,33 @@ function VehicleTower({ floors, accent, makes, seed, crowned, running }: { floor
           <Product kind={makes} color={accent} at={[0, 0.07, 0]} yaw={-Math.PI / 4} size={0.82} />
         </Static>
       </group>
-      {/* the level-10 upgrade: a giant one turning on the roof */}
-      {crowned && (
-        <group ref={model} position={[0, top + 0.32, 0]}>
-          <Static moving single>
-            <Product kind={makes} color={accent} size={2.3} />
-          </Static>
+    </group>
+  );
+}
+
+/** The level-10 upgrade: a glass storey set back from the tower's edge, under a thin roof in the company's color, with a railing round the terrace. */
+function RoofLounge({ y, accent, lit }: { y: number; accent: string; lit: boolean }) {
+  const w = AUTO.tower.w - 0.8;
+  const edge = AUTO.tower.w / 2;
+  return (
+    <group position={[0, y, 0]}>
+      <Box size={[w, 0.62, w]} color={lit ? '#f3df9a' : '#5b6068'} />
+      {[-1, -1 / 3, 1 / 3, 1].map((k) => (
+        <group key={k}>
+          <Box size={[0.06, 0.62, 0.06]} at={[(k * w) / 2, 0, w / 2]} color="#dfe5e8" shadow={false} />
+          <Box size={[0.06, 0.62, 0.06]} at={[w / 2, 0, (k * w) / 2]} color="#dfe5e8" shadow={false} />
         </group>
-      )}
+      ))}
+      <Box size={[w + 0.36, 0.12, w + 0.36]} at={[0, 0.62, 0]} color={accent} />
+      <Box size={[w - 0.1, 0.1, w - 0.1]} at={[0, 0.74, 0]} color="#dfe5e8" shadow={false} />
+      <Box size={[edge * 2, 0.05, 0.04]} at={[0, 0.2, edge]} color="#f4f4f2" shadow={false} />
+      <Box size={[0.04, 0.05, edge * 2]} at={[edge, 0.2, 0]} color="#f4f4f2" shadow={false} />
+      {[-1, 0, 1].map((k) => (
+        <group key={k}>
+          <Box size={[0.04, 0.22, 0.04]} at={[k * edge, 0, edge]} color="#f4f4f2" shadow={false} />
+          <Box size={[0.04, 0.22, 0.04]} at={[edge, 0, k * edge]} color="#f4f4f2" shadow={false} />
+        </group>
+      ))}
     </group>
   );
 }
@@ -310,11 +333,11 @@ function PaintShop({ accent }: { accent: string }) {
 
 // ── the assembly line ────────────────────────────────────────────────────────
 
-const LINE_SPOTS = 5;
+const LINE_SPOTS = 6;
 const BARE = '#a9b0b5';
 const BELT_Y = 0.24;
 
-/** Bodies come out of the first booth in bare metal, pass the welding robots, and leave the paint booth in color. */
+/** Bodies come out of the first booth in bare metal, pass the welding robots, leave the paint booth in color and end in the booth at the tower's foot. */
 function AssemblyLine({ accent, makes, max }: { accent: string; makes: Makes; max: number }) {
   const motion = useMotion();
   const { z, w, booths, boothW } = AUTO.line;
@@ -343,15 +366,16 @@ function AssemblyLine({ accent, makes, max }: { accent: string; makes: Makes; ma
         cast={false}
         place={(o, i) => {
           if (i >= agentCount(motion, max, 2)) return null;
-          const lap = motion.t * 0.07 + i / LINE_SPOTS;
+          const lap = motion.t * 0.06 + i / LINE_SPOTS;
           const x = from + (lap % 1) * length;
           o.position.set(x, BELT_Y, z);
           o.scale.setScalar(0.88);
           return x < paint ? BARE : colors[(Math.floor(lap) + i * 2) % colors.length];
         }}
       />
-      <Robot x={5.45} phase={0} />
-      <Robot x={6.55} phase={0.45} />
+      {AUTO.robots.x.map((x, i) => (
+        <Robot key={x} x={x} phase={i * 0.45} />
+      ))}
     </>
   );
 }
@@ -370,7 +394,7 @@ function Robot({ x, phase }: { x: number; phase: number }) {
     if (spark.current) spark.current.scale.setScalar(dip > 0.75 && motion.speed > 0.05 ? 1 + wobble(Math.sin(motion.t * 60)) * 0.4 : 0.0001);
   });
   return (
-    <group position={[x, 0, 2.72]}>
+    <group position={[x, 0, AUTO.robots.z]}>
       <Static>
         <Cyl r={0.17} h={0.35} color="#4c4f56" />
       </Static>
@@ -393,6 +417,45 @@ function Robot({ x, phase }: { x: number; phase: number }) {
 }
 
 // ── the yards, the showroom and the test track ───────────────────────────────
+
+/** What the line is fed with, next to where it starts: stacks of tyres, rolls of sheet steel and crates. Kept low, so the line shows over it. */
+function Parts({ accent, makes }: { accent: string; makes: Makes }) {
+  const { at, w, d } = AUTO.parts;
+  const tyre = makes === 'tractors' ? 0.27 : 0.21;
+  return (
+    <group position={[at[0], 0, at[1]]}>
+      <Static>
+        <Box size={[w, 0.05, d]} color="#b6b4aa" shadow={false} />
+        {[-1.75, -1.2, -0.65].flatMap((x, i) =>
+          [-0.28, 0.28].map((z, k) => (
+            <group key={`${x}${z}`} position={[x, 0.05, z]}>
+              {Array.from({ length: 2 + ((i + k) % 2) }, (_, n) => (
+                <Cyl key={n} r={tyre} h={0.13} at={[0, n * 0.14, 0]} color="#2c2c34" />
+              ))}
+              <Cyl r={tyre * 0.5} h={0.02} at={[0, (2 + ((i + k) % 2)) * 0.14 - 0.01, 0]} color="#8d959b" shadow={false} />
+            </group>
+          )),
+        )}
+        {[0.05, 0.62].map((x) => (
+          <group key={x} position={[x, 0.31, 0]}>
+            <Cyl r={0.26} h={0.72} rot={[Math.PI / 2, 0, 0]} color="#c3cad0" center />
+            <Cyl r={0.1} h={0.74} rot={[Math.PI / 2, 0, 0]} color="#5b6068" center shadow={false} />
+          </group>
+        ))}
+        {[
+          [1.25, -0.26, 0.34],
+          [1.25, 0.28, 0.26],
+          [1.76, 0, 0.42],
+        ].map(([x, z, h], i) => (
+          <group key={i} position={[x, 0.05, z]}>
+            <Box size={[0.44, h, 0.44]} color="#b98a55" />
+            <Box size={[0.46, 0.06, 0.12]} at={[0, h - 0.05, 0]} color={accent} shadow={false} />
+          </group>
+        ))}
+      </Static>
+    </group>
+  );
+}
 
 function YardGround({ index }: { index: number }) {
   const { at, w, d } = AUTO.yards[index];

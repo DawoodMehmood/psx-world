@@ -227,21 +227,29 @@ export function fertilizerFootprints(): Rect[] {
 // ── automobiles ──────────────────────────────────────────────────────────────
 
 export const AUTO = {
-  /** The glass tower the finished vehicles are stored in, square, with its lift in the corner facing the camera. */
-  tower: { at: [2.3, 2.3], w: 2.6 },
-  /** Halls in build order: the assembly hall is there from the start, then slots 0, 1 and 3. */
+  /*
+   * The back of the site follows the work from left to right: parts, body hall,
+   * paint, final assembly, the tower, and then the yard beside the transporters.
+   * Only low things stand in front of the line, so all of it shows.
+   */
+  /** The glass tower the finished vehicles are stored in, square, with its lift in the corner facing the camera. The line ends at its foot. */
+  tower: { at: [9.6, 2.0], w: 2.6 },
+  /** Halls in build order: the body hall is there from the start, then slots 0, 1 and 3. */
   halls: [
-    { at: [6.75, 1.35], w: 5.3, d: 2.1, h: 1.35, teeth: 5 },
-    { at: [8.6, 5.0], w: 4.4, d: 1.4, h: 0.85, teeth: 4 },
+    { at: [2.45, 1.4], w: 3.1, d: 2.1, h: 1.35, teeth: 3 },
+    { at: [6.9, 1.4], w: 2.1, d: 2.1, h: 1.35, teeth: 2 },
     { at: [7.9, 8.3], w: 5.0, d: 1.9, h: 1.1, teeth: 4 },
     { at: [8.4, 11.2], w: 4.6, d: 1.5, h: 1.0, teeth: 4 },
   ],
-  /** The assembly line in front of the first hall: bare bodies come out of one booth, are welded, go through the paint booth and leave through the last. */
-  line: { z: 3.4, w: 0.62, booths: [4.4, 7.7, 10.4], boothW: 0.95 },
-  paintShop: { at: [10.35, 1.35], w: 1.4, d: 2.0 },
+  paintShop: { at: [4.9, 1.4], w: 1.5, d: 2.1 },
+  /** The assembly line, along the front of the halls: bare bodies come out of the first booth, are welded, go through the paint booth, and end in the booth at the tower's foot. */
+  line: { z: 3.76, w: 0.62, booths: [1.45, 4.9, 8.95], boothW: 0.95 },
+  robots: { x: [2.55, 3.65], z: 3.08 },
+  /** Tyres, steel and crates for the start of the line. */
+  parts: { at: [3.1, 5.15], w: 4.2, d: 1.2 },
   /** Rows of new vehicles waiting for a transporter: the first from the start, then slot 5. */
   yards: [
-    { at: [3.2, 5.1], w: 4.6, d: 1.4 },
+    { at: [8.3, 5.15], w: 4.8, d: 1.3 },
     { at: [8.4, 13.05], w: 4.6, d: 1.3 },
   ],
   showroom: { at: [2.7, 8.0], r: 1.55 },
@@ -257,12 +265,13 @@ export function yardSpots(yard: number, bikes: boolean): [number, number][] {
 }
 
 export function autoFootprints(): Rect[] {
-  const { tower, halls, line, paintShop, yards, showroom, track } = AUTO;
+  const { tower, halls, line, robots, parts, paintShop, yards, showroom, track } = AUTO;
   return [
     rect('vehicle tower', tower.at[0], tower.at[1], tower.w, tower.w),
     ...halls.map((p, i) => rect(`hall ${i}`, p.at[0], p.at[1], p.w, p.d)),
-    // the robots stand between the line and the hall behind it
-    { name: 'assembly line', minX: line.booths[0] - line.boothW / 2, maxX: line.booths[2] + line.boothW / 2, minZ: 2.45, maxZ: line.z + 0.45 },
+    { name: 'assembly line', minX: line.booths[0] - line.boothW / 2, maxX: line.booths[2] + line.boothW / 2, minZ: line.z - 0.44, maxZ: line.z + 0.44 },
+    ...robots.x.map((x, i) => rect(`robot ${i}`, x, robots.z, 0.4, 0.4)),
+    rect('parts', parts.at[0], parts.at[1], parts.w, parts.d),
     rect('paint shop', paintShop.at[0], paintShop.at[1], paintShop.w, paintShop.d),
     ...yards.map((p, i) => rect(`yard ${i}`, p.at[0], p.at[1], p.w, p.d)),
     rect('showroom', showroom.at[0], showroom.at[1], showroom.r * 2, showroom.r * 2),

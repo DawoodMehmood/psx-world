@@ -10,7 +10,7 @@ import type { SectorId } from '../config/sectors';
  */
 
 /** Long enough that the uneven details don't become a pattern of their own. */
-const LOOP_SECONDS: Record<SectorId, number> = { banks: 14, oil: 2 * 6.36, cement: 12, tech: 4, power: 13, fertilizer: 15, autos: 16 };
+const LOOP_SECONDS: Record<SectorId, number> = { banks: 14, oil: 2 * 6.36, cement: 12, tech: 4, power: 13, fertilizer: 15, autos: 22 };
 const TAU = Math.PI * 2;
 
 /** Low-passed noise that joins up with its own start, about 0.3 rms whatever the cutoff. */
@@ -235,34 +235,85 @@ function bagging(out: Float32Array, rate: number, seconds: number, random: Rando
 }
 
 /**
- * An assembly hall: soft air, a wrench rattling a wheel nut home in quick dull
- * ticks, a puff of air as it lets go, and now and then a new engine turning
- * over, catching and settling. The engine stays under 200 Hz: any higher and it buzzes.
+ * An engine: one thump for every cylinder that fires, ringing in the exhaust.
+ * `fires` gives the thumps a second and `level` the loudness, over `seconds`.
+ */
+function engine(out: Float32Array, rate: number, at: number, seconds: number, random: Random, fires: (s: number) => number, level: (s: number) => number) {
+  const pipe = [
+    [95, 45, 1],
+    [185, 60, 0.8],
+    [310, 90, 0.35],
+  ].map(([hz, width, gain]) => {
+    const ring = ringing(width, rate);
+    return { a: 2 * ring * Math.cos((TAU * hz) / rate), b: -ring * ring, gain: gain * (hz / rate) * 3.6, y1: 0, y2: 0 };
+  });
+  let turn = 0;
+  strike(out, rate, at, seconds, (s) => {
+    turn += fires(s) / rate;
+    let push = 0;
+    if (turn >= 1) {
+      turn -= 1;
+      // no two thumps are quite alike, or it hums like a motor
+      push = 0.7 + random() * 0.6;
+    }
+    let y = 0;
+    for (const p of pipe) {
+      const v = push * p.gain + p.a * p.y1 + p.b * p.y2;
+      p.y2 = p.y1;
+      p.y1 = v;
+      y += v;
+    }
+    return y * level(s) * Math.min(1, (seconds - s) * 30);
+  });
+}
+
+/**
+ * A car plant, told by single sounds with near silence between them, since a
+ * steady bed of air came out as static: a hand ratchet clicking a nut tight, a
+ * door shutting, an engine started, revved and driven off, and one short
+ * double toot as a horn is tested.
  */
 function assembly(out: Float32Array, rate: number, seconds: number, random: Random) {
-  const air = noise(out.length, rate, 260, random);
-  for (let i = 0; i < out.length; i++) out[i] = air[i] * 0.3;
-  const breath = noise(out.length, rate, 900, random);
-  for (const at of scattered(5, seconds, random)) {
-    let t = at;
-    const ticks = 6 + Math.floor(random() * 6);
-    const size = 0.16 + random() * 0.14;
-    for (let k = 0; k < ticks; k++, t += 0.045 + random() * 0.03) burst(out, rate, t, 0.09, 620 + random() * 260, ringing(480, rate), random, (s) => size * Math.min(1, s * 900) * Math.exp(-s * 60));
-    const from = Math.floor(random() * breath.length);
-    strike(out, rate, t + 0.08, 0.35, (s) => 0.2 * Math.sin(Math.PI * Math.sqrt(s / 0.35)) ** 2 * breath[(from + Math.floor(s * rate)) % breath.length]);
-  }
-  for (const at of scattered(2, seconds, random)) {
-    const long = 3.4;
-    let turn = 0;
-    strike(out, rate, at, long, (s) => {
-      // slow while the starter turns it, a rise as it catches, then a steady idle
-      const hz = between([[0, 14], [0.6, 16], [0.95, 46], [1.5, 30], [long, 28]], s);
-      turn += hz / rate;
-      const level = between([[0, 0], [0.08, 0.5], [0.6, 0.5], [0.95, 1], [1.6, 0.7], [2.5, 0.6], [long, 0]], s);
-      return level * 0.1 * (Math.sin(TAU * turn) + 0.8 * Math.sin(TAU * 2 * turn) + 0.45 * Math.sin(TAU * 3 * turn + 1) + 0.2 * Math.sin(TAU * 4 * turn + 2));
-    });
-  }
+  const ratchet = (at: number) => {
+    const pitch = 2450 + random() * 350;
+    // three or four strokes of the handle, each a quick run of even clicks
+    for (let stroke = 0, t = at; stroke < 3 + Math.floor(random() * 2); stroke++, t += 0.24 + random() * 0.16) {
+      const clicks = 6 + Math.floor(random() * 3);
+      for (let k = 0; k < clicks; k++, t += 0.034) {
+        const size = 0.26 + random() * 0.08;
+        strike(out, rate, t, 0.03, (s) => size * Math.exp(-s * 330) * (Math.sin(TAU * pitch * s) + 0.6 * Math.sin(TAU * pitch * 1.47 * s)));
+      }
+    }
+  };
+  const door = (at: number) => {
+    burst(out, rate, at, 0.35, 105, ringing(70, rate), random, (s) => 1.1 * Math.min(1, s * 500) * Math.exp(-s * 20));
+    // the latch, just before and just after the thud
+    for (const [t, f] of [[0, 1250], [0.045, 900]]) strike(out, rate, at + t, 0.04, (s) => 0.09 * Math.exp(-s * 170) * Math.sin(TAU * f * s));
+  };
+  const drive = (at: number, pitch: number) =>
+    engine(
+      out,
+      rate,
+      at,
+      5.6,
+      random,
+      // the starter turns it over four or five times, it catches, revs, idles, then pulls away
+      (s) => pitch * between([[0, 11], [0.75, 12], [0.85, 48], [1.15, 74], [1.7, 34], [3.0, 28], [3.4, 40], [4.4, 78], [5.6, 62]], s),
+      (s) => between([[0, 0.55], [0.75, 0.6], [0.95, 0.9], [1.2, 1], [1.8, 0.65], [3.0, 0.55], [3.8, 0.85], [4.5, 0.7], [5.6, 0]], s),
+    );
+  ratchet(0.02 * seconds);
+  door(0.12 * seconds);
+  drive(0.15 * seconds, 1);
+  ratchet(0.44 * seconds);
+  ratchet(0.54 * seconds);
+  door(0.63 * seconds);
+  drive(0.66 * seconds, 0.86);
+  for (const t of [0, 0.2])
+    strike(out, rate, HORN * seconds + t, 0.15, (s) => 0.055 * Math.min(1, s * 120, (0.15 - s) * 60) * [420, 525, 840, 1050].reduce((v, f, i) => v + Math.sin(TAU * f * s) / (1 + i * 0.6), 0));
 }
+
+/** Where in the car plant's loop the horn is tested, as a share of it. */
+export const HORN = 0.94;
 
 /** Evens the sites out: the hall is mostly quiet, the factory never is. */
 const LEVEL: Record<SectorId, number> = { banks: 1.6, oil: 1.1, cement: 1, tech: 1, power: 1.1, fertilizer: 1.2, autos: 1.2 };

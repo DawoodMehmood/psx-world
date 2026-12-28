@@ -253,8 +253,8 @@ Level 1 is the core site and always exists. **Footprint** (rows of the 14×14 lo
 
 | Lvl | Type | Adds |
 |---|---|---|
-| 1 | core | vehicle tower with its lift, assembly hall and line, yard of new vehicles |
-| 2 | B | body hall |
+| 1 | core | body hall, assembly line, vehicle tower with its lift, parts, yard of new vehicles |
+| 2 | B | final assembly hall |
 | 3 | U | two more floors on the tower |
 | 4 | B + site | engine hall |
 | 5 | B | round showroom |
@@ -262,7 +262,7 @@ Level 1 is the core site and always exists. **Footprint** (rows of the 14×14 lo
 | 7 | B + site | fourth hall |
 | 8 | B | test track |
 | 9 | B | second yard |
-| 10 | U | giant model turning on the tower |
+| 10 | U | glass lounge and terrace on the tower roof |
 
 ### Adding another sector
 
@@ -504,7 +504,7 @@ Open the **Lab tab of the bottom dock** (next to Player; or press **B**, or "Ope
 - **A city grid with the Exchange in the middle.** The four original districts met at a crossing with the Exchange on it, so any fifth one pushed it off centre. (Power was tried on an island, then behind tech; both changed after review.) Now the Exchange has the block `[0, 0]` and districts take the eight around it: 3×3, always a full square, with free corners as open ground. Blocks are 57 tiles from one avenue to the next: three lots, two streets and a 3.65-tile strip of grass and trees on each side (`STRIP`). The avenues are the streets round a block, with one more round the outside of the city. Each is a double road: two lanes each way, painted like a real undivided one: a double yellow line down the middle, open where streets and other avenues come in, and broken white between lanes (a planted middle, a concrete divider and white edge lines were tried and turned down). Traffic keeps left, as in Pakistan. (Until 29 December 2026 each district had its own ring road and a ten-tile green strip outside it, left over from the four-district crossing; the user asked for it to go. No strip at all was tried and felt too crowded. The city is 180 tiles wide instead of 188.) A sector gives its `cell` and its avenues follow. The layout and sound tests were run with power in each free corner and in three blocks further out, and passed.
 - **The Exchange was rebuilt for its block:** a building about twice the size, seven columns a side, on a paved square with four corner gardens, two fountains, flags and a crowd of up to 36. Same signals as before: dome light and light patch for breadth, crowd (and now fountains) for activity.
 - **The charging bull** (`buildings/Bull.tsx`, 29 December 2026, the user's idea, after the Wall Street one) stands in the front garden, where nothing is between it and the camera. The other three corners each have a large fountain with a row of trees along the hedges. (Flower beds, pools and a bull in every corner were tried and turned down.) It is a landmark, not a signal: it does not change with the market.
-- **Zoom and hearing distance are measured from a fixed 60-tile half-width** (`VIEW_HALF`), so adding blocks changes neither. The widest zoom, the panning limits and the reach of the shadows grow with the land. Close to the Exchange you hear the market's hum, since no district is near. Hearing distance stops shrinking at one lot (17 tiles from its centre, zoom 2.8) and stretches over open ground to the nearest company, so zooming all the way in never goes silent.
+- **Zoom and hearing distance are measured from a fixed 60-tile half-width** (`VIEW_HALF`), so adding blocks changes neither. The widest zoom, the panning limits and the reach of the shadows grow with the land. Close to the Exchange you hear the market's hum, since no district is near. Hearing distance stops shrinking at one lot (17 tiles from its centre, zoom 2.8) and stretches over open ground to the nearest company, so zooming all the way in never goes silent. The closest zoom is 16 times the base view (6 until 29 December 2026, when the user asked for more).
 - **Companies:** ten, with prices and share counts read from dps.psx.com.pk on 28 December 2026. The same licence question as for the other companies' figures applies (§10).
 - **Sound:** mains hum that stops at 200 Hz, a low turbine rumble and an uneven sigh of steam. A test checks that nothing whines above it.
 - **Cost:** 25% more companies on the map for about 13% more draw calls and 14% more triangles in the opening view. Figures are in the skill's 2026-12-28 entry.
@@ -525,10 +525,10 @@ Open the **Lab tab of the bottom dock** (next to Player; or press **B**, or "Ope
 - **Companies:** PSX files ten live companies under *Automobile Assembler*, and all are in the pool, with prices and share counts read from dps.psx.com.pk on 28 December 2026. Pak Suzuki (last traded April 2024) and the old Ghandhara Nissan ticker GHNL (May 2023, now GAL) still have pages there but no longer trade, so they are left out.
 - **Each plant shows what its company makes** (`makes` in `companies.ts`): cars, motorbikes (Atlas Honda), tractors (Millat, Al-Ghazi) or trucks (Hinopak, Ghandhara Industries, Dewan Farooque). A company that makes several things shows one of them. The shapes are in `buildings/products.tsx`: one list per product, drawn as ordinary shapes where they stand still and as instances where they move.
 - **The vehicle tower** is the sector's signature: one floor more for each step of size, a vehicle on each of the two sides the camera sees, and a lift in the front corner. Its floors cast no shadow, or the vehicles under them would be too dark to see.
-- **The line** shows the work: bodies leave the first booth in bare metal, pass the welding robots and leave the paint booth in color.
+- **The site follows the work from left to right** (29 December 2026, after the user's review: the line was hidden behind a shed and led away from the tower): parts, body hall, paint shop, final assembly hall, tower, then the yard beside the transporters. Bodies leave the first booth in bare metal, pass the welding robots, leave the paint booth in color and end at the tower's foot. Only low things stand in front of the line; tests check the order and the view.
 - **Block:** `[1, 1]`, nearest the camera. In the opening view the player bar covers part of it.
 - **Maps saved before the sector existed are kept:** `sanitizeCells` gives a sector that is missing from a saved map its usual block, or a free one if the viewer has moved something there.
-- **Sound:** soft hall air, wrenches rattling wheel nuts home (dull uneven ticks and a puff of air) and now and then an engine turning over and catching, under 200 Hz. Tested for whine and steady beats.
+- **Sound:** single sounds with near silence between them: a hand ratchet, a door shutting, an engine started, revved and driven off, and one soft double toot. A bed of hall air with an air wrench was tried first; the user heard only static. Tested for whine, steady beats and quiet gaps.
 
 ## 12. Items to tune by eye, and open questions
 
