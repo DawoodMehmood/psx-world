@@ -1,4 +1,4 @@
-import { SECTOR_BY_ID, SECTORS, type SectorId } from './sectors';
+import { SECTORS, type SectorId } from './sectors';
 
 /**
  * City layout on a tile grid (1 tile = 1 world unit). Origin is the Exchange.
@@ -35,12 +35,14 @@ export const CARRIAGEWAY_AT = MEDIAN_HALF + CARRIAGEWAY / 2;
 export const LANES_IN = [CARRIAGEWAY / 4, (CARRIAGEWAY * 3) / 4];
 /** Land reserved per company: room for its biggest possible site (SPEC §3). */
 export const LOT_SIZE = 14;
-const STREET_HALF = 0.8;
+/** The streets between the lots inside a district, and the grass left between a street and the lots. */
+const STREET_HALF = 1.2;
+const KERB = 0.2;
 
 /** Width of the green strip with trees between an avenue and the lots beside it: the breathing room between districts. */
 const STRIP = 3.65;
 /** From one lot to the next: the lot and the street between them. */
-const CELL = LOT_SIZE + 2;
+const CELL = LOT_SIZE + (STREET_HALF + KERB) * 2;
 /** Where a district's lots start in (u, v), counted from the middle of the avenue. */
 const FIRST_LOT = AVENUE_HALF + STRIP;
 /** From one avenue to the next: three lots, the two streets between them, and a green strip on each side. */
@@ -49,7 +51,7 @@ export const BLOCK_PITCH = FIRST_LOT * 2 + CELL * 2 + LOT_SIZE;
 const DISTRICT_MIN = AVENUE_HALF;
 const DISTRICT_MAX = BLOCK_PITCH - AVENUE_HALF;
 /** The two streets inside a district, between its 3 × 3 cells. The avenues are the streets round it. */
-const STREET_LINES = [1, 2].map((i) => FIRST_LOT + CELL * i - 1);
+const STREET_LINES = [1, 2].map((i) => FIRST_LOT + CELL * i - STREET_HALF - KERB);
 
 /** From the Exchange to the avenues on each side of its block. */
 const FIRST_AVENUE = BLOCK_PITCH / 2;
@@ -62,11 +64,21 @@ const VERGE = 2.5;
 /** Half-width of the nine middle blocks and the grass at their edge. */
 export const CITY_HALF = OUTER_AVENUE + AVENUE_HALF + VERGE;
 
+/** Which block each sector has. */
+export type Cells = Record<SectorId, [number, number]>;
+export const DEFAULT_CELLS = Object.fromEntries(SECTORS.map((s) => [s.id, s.cell])) as Cells;
+
+let cells = DEFAULT_CELLS;
+/** Moves the sectors to other blocks (the map editor). Everything here follows; whatever is already drawn has to be drawn again. */
+export function setCells(next: Cells) {
+  cells = next;
+}
+
 /** Along one axis: the avenue a block is laid out from, and which way it runs from there. */
 const axis = (cell: number) => (cell < 0 ? { o: -FIRST_AVENUE + (cell + 1) * BLOCK_PITCH, s: -1 } : { o: -FIRST_AVENUE + cell * BLOCK_PITCH, s: 1 });
 
 function frame(sectorId: SectorId) {
-  const [col, row] = SECTOR_BY_ID[sectorId].cell;
+  const [col, row] = cells[sectorId];
   return { x: axis(col), z: axis(row) };
 }
 
@@ -84,18 +96,19 @@ const OUTER = SECTORS.filter((s) => s.cell.some((c) => Math.abs(c) > 1));
  * grid of cells: eight lots and the park in the far corner. Lots 0–2 sit
  * where the original three always did, and the first four make a square.
  */
-const LOT_UV = (
-  [
-    [0, 0],
-    [1, 0],
-    [0, 1],
-    [1, 1],
-    [2, 0],
-    [0, 2],
-    [2, 1],
-    [1, 2],
-  ] as const
-).map(([col, row]) => [FIRST_LOT + CELL * col, FIRST_LOT + CELL * row] as const);
+/** The cell of each lot in a district's 3 × 3 grid, [column, row] counted from the corner nearest the Exchange. The park has the one left over. */
+const LOT_GRID: readonly (readonly [number, number])[] = [
+  [0, 0],
+  [1, 0],
+  [0, 1],
+  [1, 1],
+  [2, 0],
+  [0, 2],
+  [2, 1],
+  [1, 2],
+];
+const PARK_GRID = [2, 2] as const;
+const LOT_UV = LOT_GRID.map(([col, row]) => [FIRST_LOT + CELL * col, FIRST_LOT + CELL * row] as const);
 const PARK_UV = [FIRST_LOT + CELL * 2, FIRST_LOT + CELL * 2] as const;
 
 /** Number of lots a district has room for. */
@@ -228,6 +241,29 @@ export function centerLines(): Rect[] {
     }
     return out;
   });
+}
+
+/** The blocks a sector can stand on in the map editor: the middle nine without the Exchange's. */
+export const BLOCKS: [number, number][] = [-1, 0, 1].flatMap((row) => [-1, 0, 1].filter((col) => col !== 0 || row !== 0).map((col): [number, number] => [col, row]));
+
+/** Where something in a district's own grid stands on the map, [column, row] from the block's back corner. A block left of or behind the Exchange is mirrored. */
+const flip = ([col, row]: readonly [number, number], [c, r]: readonly [number, number]): [number, number] => [c < 0 ? 2 - col : col, r < 0 ? 2 - row : row];
+
+/** A lot's place in its block as seen on a map, [column, row] from the back corner, for a sector on the given block. */
+export const lotOnMap = (cell: readonly [number, number], plot: number) => flip(LOT_GRID[plot], cell);
+
+/**
+ * The lot that keeps a company in the same place on the map when its sector
+ * moves from one block to another. The park is always in the corner furthest
+ * from the Exchange, so it moves too: a company standing there takes the old park's place.
+ */
+export function lotAfterMove(plot: number, from: readonly [number, number], to: readonly [number, number]): number {
+  const find = (at: [number, number]) => {
+    const [col, row] = flip(at, to);
+    return LOT_GRID.findIndex(([c, r]) => c === col && r === row);
+  };
+  const same = find(lotOnMap(from, plot));
+  return same >= 0 ? same : find(flip(PARK_GRID, from));
 }
 
 export const center = (r: Rect): [number, number] => [(r.minX + r.maxX) / 2, (r.minZ + r.maxZ) / 2];

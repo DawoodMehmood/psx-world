@@ -34,7 +34,8 @@ export const earshot = (l: Listener) => Math.max(ONE_LOT, 140 / (l.zoom * l.zoom
 
 /** The same, but far enough to take in the nearest company when the camera is over a park or an empty lot. */
 export function earshotIn(l: Listener, roster: Roster): number {
-  const nearest = Math.min(...SECTORS.flatMap((s) => roster[s.id].map((_, plot) => {
+  const nearest = Math.min(...SECTORS.flatMap((s) => roster[s.id].map((ticker, plot) => {
+    if (!ticker) return Infinity;
     const [x, z] = lotCenter(s.id, plot);
     return Math.hypot(x - l.x, z - l.z);
   })));
@@ -72,6 +73,7 @@ export function sectorMix(l: Listener, roster: Roster, intensity: (ticker: strin
       let busy = 0;
       let pan = 0;
       roster[s.id].forEach((ticker, plot) => {
+        if (!ticker) return;
         const h = hear(l, ...lotCenter(s.id, plot), reach);
         weight += h.gain;
         busy += h.gain * intensity(ticker);

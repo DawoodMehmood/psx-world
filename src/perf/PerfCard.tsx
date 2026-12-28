@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { RootState } from '@react-three/fiber';
 import type { DirectionalLight, Object3D } from 'three';
-import { isDefaultRoster } from '../config/roster';
+import { isDefaultCells, isDefaultRoster } from '../config/roster';
 import { CITY_HALF, lotCenter, VIEW_HALF } from '../config/layout';
 import { TICKS_PER_DAY } from '../engine/types';
 import { useRosterStore } from '../store/useRosterStore';
@@ -56,7 +56,7 @@ function deviceLines(s: RootState): string[] {
     navigator.userAgent,
     `GPU: ${gpu}`,
     `Screen: ${window.innerWidth}×${window.innerHeight} at ${window.devicePixelRatio}× (drawn at ${s.gl.getPixelRatio()}×), ${navigator.hardwareConcurrency ?? '?'} cores`,
-    `Reduced motion: ${isCalm() ? 'on' : 'off'}; companies: ${isDefaultRoster(useRosterStore.getState().roster) ? 'default' : 'swapped'}`,
+    `Reduced motion: ${isCalm() ? 'on' : 'off'}; companies: ${isDefaultRoster(useRosterStore.getState().roster) && isDefaultCells(useRosterStore.getState().cells) ? 'default' : 'swapped'}`,
   ];
 }
 

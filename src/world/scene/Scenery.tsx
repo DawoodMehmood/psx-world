@@ -2,10 +2,10 @@ import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import type { Group } from 'three';
 import { createRng } from '../../engine/rng';
-import { DEFAULT_ROSTER } from '../../config/roster';
+import { useRosterStore } from '../../store/useRosterStore';
 import { avenues, inflate, overlaps, parkRect, lotRect, districtStreets, center, outward, signSpot, LAND, LANES_IN, LOT_SIZE, SQUARE_HALF, type Rect } from '../../config/layout';
 import { PAVED } from '../buildings/Exchange';
-import { SECTORS } from '../../config/sectors';
+import { SECTORS, type SectorId } from '../../config/sectors';
 import { Box, Car, Cyl, Trees, Ball, type Vec3 } from '../kit';
 import { Static } from '../Static';
 import { District } from './District';
@@ -14,9 +14,13 @@ import { ambient } from '../calm';
 
 const TREE_GREENS = ['#4fa83d', '#5cb84a', '#3f9a3a', '#6cc04f'];
 
-function blockedRects(): Rect[] {
+/** `taken` is the lots with a company on them, as "sector plot". */
+function blockedRects(taken: string[]): Rect[] {
   // Occupied lots are left alone: each company draws its own reserved land and trees. The spare lots take scenery like any open ground.
-  const plots = SECTORS.flatMap((s) => DEFAULT_ROSTER[s.id].map((_, i) => lotRect(s.id, i)));
+  const plots = taken.map((lot) => {
+    const [id, plot] = lot.split(' ');
+    return lotRect(id as SectorId, Number(plot));
+  });
   const paved = PAVED / 2;
   const plaza: Rect = { minX: -paved, maxX: paved, minZ: -paved, maxZ: paved };
   const roads = [...avenues(), ...SECTORS.flatMap((s) => districtStreets(s.id))];
@@ -53,10 +57,12 @@ function scatter(land: Rect, count: number, seed: number, blocked: Rect[]) {
 
 /** Scattered trees, plus a small park in each district. */
 export function Scenery() {
+  // the trees are planted again only when a lot fills up or empties, not when two companies trade places
+  const taken = useRosterStore((s) => SECTORS.flatMap(({ id }) => s.roster[id].flatMap((t, plot) => (t ? [`${id} ${plot}`] : []))).join('|'));
   const trees = useMemo(() => {
-    const blocked = blockedRects();
+    const blocked = blockedRects(taken.split('|'));
     return LAND.flatMap((land, i) => scatter(land, i === 0 ? FOREST.middle : FOREST.block, 42 + i, blocked));
-  }, []);
+  }, [taken]);
 
   return (
     <group>

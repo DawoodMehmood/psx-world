@@ -6,7 +6,9 @@ import { AVENUE_HALF, LOT_COUNT, lotCenter, districtRect, districtStreets, avenu
 import { footprintTier, MAX_LEVEL } from '../src/engine/ladder';
 import { shadowRadius } from '../src/world/scene/shadowFit';
 
-const inside = (r: Rect, outer: Rect) => r.minX >= outer.minX && r.maxX <= outer.maxX && r.minZ >= outer.minZ && r.maxZ <= outer.maxZ;
+/** Leaves room for rounding: positions are sums of tenths. */
+const EPS = 1e-9;
+const inside = (r: Rect, outer: Rect) => r.minX >= outer.minX - EPS && r.maxX <= outer.maxX + EPS && r.minZ >= outer.minZ - EPS && r.maxZ <= outer.maxZ + EPS;
 /** Whether a rectangle lies on land, on one piece or across the join of two. */
 const onLand = (r: Rect) => [r.minX, r.maxX, (r.minX + r.maxX) / 2].every((x) => [r.minZ, r.maxZ, (r.minZ + r.maxZ) / 2].every((z) => LAND.some((land) => inside({ minX: x, maxX: x, minZ: z, maxZ: z }, land))));
 const roads = () => [...avenues(), ...SECTORS.flatMap((s) => districtStreets(s.id))];

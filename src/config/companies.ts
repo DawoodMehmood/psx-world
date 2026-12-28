@@ -114,7 +114,7 @@ export interface SiteTier {
 
 /**
  * Site tiers (SPEC §8). Every archetype uses the same plan: the back 6 rows of
- * the lot, then 10, then the whole 14×14 lot, with 1, 2 and 3 expansion slots
+ * the lot (7 for fertilizer), then 10, then the whole 14×14 lot, with 1, 2 and 3 expansion slots
  * (see buildings/shared.tsx). Sites grow toward the camera, so new buildings
  * always appear in front of the old ones.
  */
@@ -130,7 +130,8 @@ export const SITE_TIERS: Record<Archetype, SiteTier[]> = {
   oil: STANDARD_TIERS,
   tech: STANDARD_TIERS,
   power: STANDARD_TIERS,
-  fertilizer: STANDARD_TIERS,
+  // one row deeper from the start: the belt from the tower needs open ground in front of it
+  fertilizer: [{ depth: 7, slots: 1 }, ...STANDARD_TIERS.slice(1)],
 };
 
 export const siteTier = (c: CompanyDefinition, tier: number) => SITE_TIERS[c.archetype][Math.min(tier, SITE_TIERS[c.archetype].length) - 1];

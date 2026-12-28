@@ -13,11 +13,12 @@ npm test         # engine, layout, site-plan and tool tests
 npm run build    # typecheck + production build
 ```
 
-Controls: drag to pan, scroll or pinch to zoom, click a company or a district park to inspect it, Esc to deselect, **L** or the Legend button for the legend, **B** for the lab.
+Controls: drag to pan, scroll or pinch to zoom, click a company or a district park to inspect it, Esc to deselect, **L** or the Legend button for the legend, **B** for the lab, **E** or the Edit map button for the map editor.
 
 The bottom dock has two tabs:
 
 - **Player** plays the scenario (one tick = 45 simulated minutes, 2.5 s at 1×). Step by tick or by day, change speed, scrub, or reset. The caption says what to watch for that day, and a "Sites:" line lists what was started, finished or wound down.
+- **Edit map** shows the city flat from above. Drag a company to another lot of its sector, a sector's name to another block, or a company on or off the map. Save applies it; it is kept in your browser only. *Default city* undoes everything.
 - **Lab** forces any state on the selected company: level 1–10, any building or wind-down stage, health, activity, direction, volatility, a halt and any event. The arrows step through every state of the ladder in order. Playback pauses while it is open.
 
 A company's card also has **Company on this lot** (swap in another company of the sector, saved in your browser only) and **Force state (demo)**. A banner shows while anything is forced.
@@ -47,12 +48,12 @@ Every archetype uses the same site plan (a vehicle strip along the side street, 
 | `src/world/scene/` | Canvas, isometric camera and controls, ground, roads, trees, districts, sky and weather |
 | `src/world/Static.tsx` | Merges parts that never move into a few meshes; the main thing keeping draw calls down |
 | `src/world/labels.tsx` | World-anchored DOM labels |
-| `src/ui/` | Company and district cards, bottom dock (player and lab), legend, labels |
+| `src/ui/` | Company and district cards, bottom dock (player and lab), legend, labels, map editor |
 | `src/engine/` | State engine, pure TypeScript: levels with hysteresis, events, size and the level ladder, construction, sector and market moods, the market runner, and `visual.ts`, the tables that turn states into visual targets |
 | `src/config/thresholds.ts` | Thresholds, margins, cooldowns and size rules (project durations are in `src/engine/construction.ts`) |
 | `src/data/psxSource.ts` | Adapter that turns real daily PSX prices into the engine's input. Tested, not connected; format and licence notes in DESIGN.md §10 |
 | `src/sim/` | Seeded price, volume and market-cap history generators, and scenario scripts (`scenarios/twoMonths.ts`, `scenarios/luckyInFocus.ts`) |
-| `src/store/` | `useSimStore.ts`: playback state (snapshots, current tick, speed, overrides). `useRosterStore.ts`: your lot swaps. `useWorldStore.ts`: selection and open panels |
+| `src/store/` | `useSimStore.ts`: playback state (snapshots, current tick, speed, overrides). `useRosterStore.ts`: your own city (sector blocks and lots). `useWorldStore.ts`: selection and open panels |
 | `src/world/motion.ts` | Per-plot animation state eased toward the company's levels |
 | `src/world/effects/`, `src/world/construction/`, `src/world/agents.tsx` | Event effects, the building-site lifecycle, workers and trucks |
 | `src/sound/` | Optional sound: `spatial.ts` (what is heard from where the camera is), `cues.ts` (which events play), `loops.ts` (each sector's sound), `engine.ts` (Web Audio) and `control.ts` (on/off) |

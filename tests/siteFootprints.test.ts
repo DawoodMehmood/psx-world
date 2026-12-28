@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { SITE_TIERS } from '../src/config/companies';
 import { LOT_SIZE } from '../src/config/layout';
-import { bankFootprints, fertilizerFootprints, oilFootprints, powerFootprints, techFootprints, type Rect } from '../src/world/buildings/siteFootprints';
+import { bankFootprints, FERT, fertilizerFootprints, oilFootprints, powerFootprints, techFootprints, type Rect } from '../src/world/buildings/siteFootprints';
 
 const sites: [string, () => Rect[]][] = [
   ['banks', bankFootprints],
@@ -33,5 +34,11 @@ describe.each(sites)('%s site footprints', (_, footprints) => {
       expect(r.maxX, r.name).toBeLessThanOrEqual(LOT_SIZE);
       expect(r.maxZ, r.name).toBeLessThanOrEqual(LOT_SIZE + 1e-6);
     }
+  });
+});
+
+describe('fertilizer site', () => {
+  it('keeps the fertilizer plant\'s first two halls on its smallest site', () => {
+    for (const [, z] of FERT.halls.slice(0, 2)) expect(z + FERT.hall.d / 2).toBeLessThan(SITE_TIERS.fertilizer[0].depth);
   });
 });

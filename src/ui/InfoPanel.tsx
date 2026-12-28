@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { COMPANY_BY_TICKER, SITE_TIERS } from '../config/companies';
-import { candidatesOf, isDefaultRoster } from '../config/roster';
+import { candidatesOf, isDefaultCells, isDefaultRoster } from '../config/roster';
 import { usePlot, useRosterStore } from '../store/useRosterStore';
 import { SECTOR_BY_ID } from '../config/sectors';
 import { ACTIVITY, DIRECTION, HEALTH, VOLATILITY } from '../engine/types';
@@ -120,7 +120,8 @@ function ChangeCompany({ ticker }: { ticker: string }) {
   const reset = useRosterStore((s) => s.reset);
   const select = useWorldStore((s) => s.select);
   if (plot === null) return null;
-  const custom = !isDefaultRoster(roster);
+  const cells = useRosterStore((s) => s.cells);
+  const custom = !isDefaultRoster(roster) || !isDefaultCells(cells);
   return (
     <div className="force">
       <label className="swap">

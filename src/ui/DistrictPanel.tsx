@@ -29,7 +29,7 @@ function DistrictCard({ id, onClose }: { id: SectorId; onClose: () => void }) {
   const companies = useSimStore((s) => s.snapshots[s.index].companies);
   const select = useWorldStore((s) => s.select);
   const roster = useRosterStore((st) => st.roster);
-  const members = roster[id as keyof typeof roster].map((t) => ({ def: COMPANY_BY_TICKER[t], state: companies[t] }));
+  const members = roster[id].filter((t) => t !== null).map((t) => ({ def: COMPANY_BY_TICKER[t], state: companies[t] }));
   const breadthPct = Math.round(state.breadth * 100);
   const activityIdx = ACTIVITY.indexOf(state.activity);
   return (

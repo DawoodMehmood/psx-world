@@ -43,11 +43,11 @@ const STEEL = '#aeb9bd';
 
 const LANES: Lane[][] = [
   [
-    [11.15, 1.7, 11.15, 5.6],
-    [1.4, 5.88, 10.6, 5.88],
+    [11.15, 1.7, 11.15, 6.5],
+    [3.5, 6.83, 10.6, 6.83],
   ],
   [
-    [11.15, 6.4, 11.15, 9.6],
+    [11.15, 7.3, 11.15, 9.6],
     [3.6, 9.75, 10.4, 9.75],
   ],
   [
@@ -99,7 +99,7 @@ const sphereSlot = (index: number, crane: [number, number]): SlotDesign => {
 };
 
 const SLOTS: SlotDesign[] = [
-  hallSlot(1, [5.3, 5.3]),
+  hallSlot(1, [5.3, 6.15]),
   sphereSlot(0, [3.55, 6.8]),
   hallSlot(2, [5.85, 6.9]),
   hallSlot(3, [5.95, 10.9]),

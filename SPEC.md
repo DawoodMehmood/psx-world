@@ -62,7 +62,7 @@ Rules:
 - Lots are separate from companies: a **roster** says who stands where (§4).
 - Inside its lot, a company occupies a **site** whose depth depends on its **level** (§8). The site spans the lot's full width, starts at the lot's back edge (farthest from the camera) and grows toward the camera, so new buildings always appear in front of old ones. Land it hasn't grown into yet is grass and trees in front of it.
 - **Height rule:** from this camera a tall thing only hides what is behind it, toward the lot's back corner (a point *k* tiles behind at height *y* is hidden by something of height *h* when *k + y < h*). So tall buildings stand along the lot's two back edges, where nothing is behind them, and low buildings fill the middle and front. The same goes for companies in a district: the biggest stand on the lots furthest back, the smallest nearest the camera.
-- Each site depth (**tier** 1–3: 6, 10 or 14 rows) is designed up front, like a building level in a tycoon game:
+- Each site depth (**tier** 1–3: 6, 10 or 14 rows; fertilizer starts at 7) is designed up front, like a building level in a tycoon game:
   - core buildings
   - one **truck bay** (or parking space) per vehicle, so vehicles never share a spot (3, 5 or 7 by tier)
   - **expansion slots**: visible empty pads reserved for specific future buildings
@@ -341,6 +341,7 @@ Days below are when a change shows at that day's close.
 - **Company on this lot** (in the company card): swap in another company of the sector (§4).
 - **Legend toggle** (§7).
 - **Bottom dock**, two tabs. **Player:** scenario picker, play/pause, speed, step tick/day forward and back, scrubber, reset. **Lab** (`B`): force any level, build stage, state or event on the selected company, or step through every state of the ladder; the camera flies to the company and playback pauses while it is open.
+- **Map editor** (`E`, or Edit map): the city flat from above. Move a company to any lot of its sector, take one off the map or put another on (one to six per sector), or move a sector to another block, trading places if one is there. The Exchange stays in the middle. Works by dragging, or by clicking an item and then its new place. Nothing changes until Save; saved in this browser only.
 - **Overrides:** the lab, or Force state in the company card. While anything is forced, a clear "Override active" banner is shown.
 - Sound (`src/sound/`) is off until the player presses Sound or M, and is synthesized, with no audio files. You hear what the camera looks at: zoomed out, a soft city hum that follows market activity with every sector faintly in it; over a district, only its companies; at one company, only that one, panned to its side of the screen. A site's loudness and pace follow its activity, and a halt silences it. Rain sounds in a storm. An event in earshot plays one short cue as it starts (at most three per tick); scrubbing and jumping are silent.
 - Respect `prefers-reduced-motion` (`world/calm.ts`), live: sirens, lamps and searchlights hold still instead of flashing or sweeping, bursts, showers and rain are sparse and slow, people and vehicles move at half speed, and the camera jumps instead of gliding. Counts, light and every event stay readable. In dev, `__calm(true)` in the console forces it.

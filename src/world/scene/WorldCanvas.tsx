@@ -6,7 +6,7 @@ import { MOUSE, TOUCH } from 'three';
 import { COMPANY_BY_TICKER } from '../../config/companies';
 import { LOTS_PER_DISTRICT, plotOf } from '../../config/roster';
 import { SECTORS } from '../../config/sectors';
-import { useRosterStore } from '../../store/useRosterStore';
+import { useCityKey, useRosterStore } from '../../store/useRosterStore';
 import { LAND, lotCenter, OPENING_HALF, VIEW_HALF } from '../../config/layout';
 import { useWorldStore } from '../../store/useWorldStore';
 import { Exchange } from '../buildings/Exchange';
@@ -39,6 +39,7 @@ const widestZoom = (width: number, height: number) => 0.82 * Math.min(width / CI
 export function WorldCanvas() {
   const select = useWorldStore((s) => s.select);
   const selectSector = useWorldStore((s) => s.selectSector);
+  const city = useCityKey();
   return (
     <Canvas shadows="percentage" dpr={[1, 2]} gl={{ antialias: true, alpha: true }} onPointerMissed={() => {
         select(null);
@@ -51,10 +52,10 @@ export function WorldCanvas() {
       <CameraFly />
       <Ears />
       <Weather />
-      <Ground />
+      <Ground key={`ground ${city}`} />
       <Exchange />
-      <Plots />
-      <Scenery />
+      <Plots key={`plots ${city}`} />
+      <Scenery key={`scenery ${city}`} />
       <LabelProjector />
     </Canvas>
   );
@@ -66,7 +67,7 @@ function Plots() {
   return (
     <>
       {SECTORS.flatMap((sector, si) =>
-        roster[sector.id].map((ticker, plot) => <CompanyPlot key={`${sector.id}-${plot}`} company={COMPANY_BY_TICKER[ticker]} plot={plot} index={si * LOTS_PER_DISTRICT + plot} />),
+        roster[sector.id].map((ticker, plot) => ticker && <CompanyPlot key={`${sector.id}-${plot}`} company={COMPANY_BY_TICKER[ticker]} plot={plot} index={si * LOTS_PER_DISTRICT + plot} />),
       )}
     </>
   );
