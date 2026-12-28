@@ -10,7 +10,7 @@ import type { SectorId } from '../config/sectors';
  */
 
 /** Long enough that the uneven details don't become a pattern of their own. */
-const LOOP_SECONDS: Record<SectorId, number> = { banks: 14, oil: 12, cement: 12, tech: 4 };
+const LOOP_SECONDS: Record<SectorId, number> = { banks: 14, oil: 2 * 6.36, cement: 12, tech: 4 };
 const TAU = Math.PI * 2;
 
 /** Low-passed noise that joins up with its own start, about 0.3 rms whatever the cutoff. */
@@ -68,7 +68,7 @@ function bank(out: Float32Array, rate: number, seconds: number, random: Random) 
   strike(out, rate, 0.4 * seconds, 2, (s) => 0.13 * Math.min(1, s * 500) * Math.exp(-s * 2.6) * (Math.sin(TAU * 1568 * s) + 0.35 * Math.sin(TAU * 4233 * s)));
 }
 
-/** Noise struck once through a resonance: a knock, a slam or a puff of air, with no ringing pitch unless `ring` is close to 1. */
+/** Noise struck once through a resonance: a knock, a rattle or a puff of air, with no ringing pitch unless `ring` is close to 1. */
 function burst(out: Float32Array, rate: number, at: number, seconds: number, hz: number, ring: number, random: Random, level: (s: number) => number) {
   const a = 2 * ring * Math.cos((TAU * hz) / rate);
   const b = -ring * ring;
@@ -88,63 +88,98 @@ function burst(out: Float32Array, rate: number, at: number, seconds: number, hz:
 /** A resonance's `ring` for a bandwidth in Hz, the same at any sample rate. */
 const ringing = (width: number, rate: number) => Math.exp((-Math.PI * width) / rate);
 
-/** Rounds off the sharpest instants, as heavy metal and loud air do by themselves. */
-const soften = (out: Float32Array) => out.forEach((v, i) => (out[i] = Math.tanh(v * 1.2) / 1.2));
-
-/** A pumpjack and nothing else: a rusty creak as the beam rises, a clunk at the top, a lower creak on the way down and a heavier clunk, over a low motor. */
-function pumpjack(out: Float32Array, rate: number, seconds: number, random: Random) {
-  for (let i = 0; i < out.length; i++) {
-    const t = i / rate;
-    out[i] = 0.05 * Math.sin(TAU * 75 * t) + 0.035 * Math.sin(TAU * 150 * t) + 0.012 * Math.sin(TAU * 225 * t);
-  }
-  /**
-   * Rusty metal sticks and slips: a stream of tiny uneven knocks, tens of times
-   * a second, each ringing the steel for a moment. Speeding them up is what
-   * makes a creak rise.
-   */
-  const creak = (at: number, length: number, from: number, to: number, level: number) => {
-    for (let s = 0; s < length; ) {
-      const p = s / length;
-      const loud = level * Math.sin(Math.PI * Math.min(1, p * 1.02)) ** 0.7 * (0.7 + random() * 0.6);
-      const bend = 1 + 0.35 * p;
-      strike(out, rate, at + s, 0.03, (u) => loud * Math.min(1, u * 4000) * Math.exp(-u * 170) * (Math.sin(TAU * 520 * bend * u) + 0.8 * Math.sin(TAU * 1130 * bend * u) + 0.45 * Math.sin(TAU * 2070 * bend * u)));
-      s += (1 / (from + (to - from) * p)) * (0.85 + random() * 0.3);
-    }
-  };
-  const clunk = (at: number, level: number) => {
-    strike(out, rate, at, 0.4, (s) => level * Math.min(1, s * 400) * Math.exp(-s * 16) * (Math.sin(TAU * 85 * s) + 0.5 * Math.sin(TAU * 170 * s)));
-    burst(out, rate, at, 0.12, 380, ringing(260, rate), random, (s) => level * 2.6 * Math.exp(-s * 40));
-  };
-  const STROKE = 4;
-  for (let at = 0; at < seconds; at += STROKE) {
-    creak(at + 0.15, 1.45, 38, 105, 0.34);
-    clunk(at + 1.75, 0.3);
-    creak(at + 2.15, 1.25, 80, 34, 0.26);
-    clunk(at + 3.6, 0.45);
-  }
-  soften(out);
+/** Straight lines between [time, value] points. */
+function between(points: readonly (readonly number[])[], t: number, column = 1): number {
+  let i = 1;
+  while (i < points.length - 1 && points[i][0] < t) i++;
+  const [a, b] = [points[i - 1], points[i]];
+  const p = Math.max(0, Math.min(1, (t - a[0]) / (b[0] - a[0])));
+  return a[column] + (b[column] - a[column]) * p;
 }
 
-/** A factory floor: big motors droning, a press that slams down every few seconds, and the hiss of compressed air as it lifts. */
+/*
+ * A pumpjack's turn, measured from a real one (freesound.org/s/203990, CC0; only
+ * these numbers are used, not the recording). Its voice is singing metal, not
+ * thumps: a motor whine that sags as it takes the load, a long squeal on one
+ * half of the turn and a shorter, higher one on the other.
+ */
+const TURN = 6.36;
+/** Motor pitch through a turn: seconds, Hz. */
+const MOTOR = [[0, 690], [0.6, 670], [1, 643], [1.6, 615], [2.2, 650], [2.8, 672], [3.6, 688], [4.6, 694], [5.4, 703], [TURN, 690]];
+/** The squeals: seconds, pitch in Hz, then the loudness in dB of the pitch and its next four overtones. */
+const DOWNSTROKE = [
+  [0, 552, -50, -65, -65, -68, -72], [0.1, 560, -14, -32, -39, -38, -55], [0.2, 558, -11, -36, -46, -46, -54], [0.3, 577, -14, -24, -34, -45, -56],
+  [0.4, 590, -7, -16, -25, -44, -48], [0.5, 592, -10, -17, -30, -36, -40], [0.6, 609, -6, -19, -24, -35, -41], [0.7, 616, -9, -21, -34, -30, -46],
+  [0.8, 616, -9, -32, -42, -41, -46], [0.9, 618, -13, -37, -46, -53, -55], [1, 622, -21, -48, -58, -62, -67], [1.2, 640, -36, -60, -68, -70, -73], [1.35, 650, -60, -80, -80, -80, -80],
+];
+const UPSTROKE = [
+  [0, 672, -50, -63, -66, -68, -76], [0.12, 675, -21, -39, -55, -57, -65], [0.22, 677, -15, -34, -45, -53, -50], [0.4, 678, -16, -32, -44, -48, -46],
+  [0.5, 698, -11, -29, -31, -45, -42], [0.6, 700, -7, -24, -29, -34, -40], [0.7, 702, -6, -31, -32, -32, -50], [0.8, 703, -10, -38, -43, -46, -58],
+  [0.9, 705, -16, -55, -53, -60, -66], [1.05, 705, -27, -62, -66, -72, -78], [1.3, 705, -60, -80, -80, -80, -80],
+];
+
+function pumpjack(out: Float32Array, rate: number, _seconds: number, random: Random) {
+  const n = out.length;
+  // the motor's pitch is nudged so that it completes whole cycles over the loop
+  let cycles = 0;
+  for (let i = 0; i < n; i++) cycles += between(MOTOR, (i / rate) % TURN) / rate;
+  const nudge = Math.round(cycles) / cycles;
+  let phase = 0;
+  for (let i = 0; i < n; i++) {
+    phase += (between(MOTOR, (i / rate) % TURN) / rate) * nudge;
+    out[i] = 0.04 * Math.sin(TAU * phase) + 0.012 * Math.sin(TAU * 2 * phase) + 0.035 * Math.sin((TAU * Math.round((155 * n) / rate) * i) / n);
+  }
+  const squeal = (at: number, shape: number[][], detune: number, level: number) => {
+    const length = shape[shape.length - 1][0];
+    // metal never holds a note: the loudness and pitch shiver a little, unevenly
+    let shiver = 0;
+    let aim = 0;
+    let turn = 0;
+    let count = 0;
+    strike(out, rate, at, length, (s) => {
+      if (count++ % Math.round(rate / 28) === 0) aim = random() * 2 - 1;
+      shiver += (aim - shiver) * (90 / rate);
+      turn += (between(shape, s) * detune * (1 + shiver * 0.013)) / rate;
+      let v = 0;
+      let loudest = 0;
+      for (let h = 1; h <= 5; h++) {
+        const a = 10 ** (between(shape, s, h + 1) / 20);
+        v += a * Math.sin(TAU * h * turn);
+        loudest = Math.max(loudest, a);
+      }
+      return level * (1 + shiver * 0.45) * (v + loudest * 0.05 * (random() * 2 - 1));
+    });
+  };
+  const turns = Math.round(n / rate / TURN);
+  for (let k = 0; k < turns; k++) {
+    const at = k * TURN;
+    // a thin chirp gives the long squeal away just before it comes
+    strike(out, rate, at + 0.55, 0.4, (s) => (k % 2 ? 0.03 : 0.07) * Math.sin((Math.PI * s) / 0.4) ** 2 * Math.sin(TAU * 1973 * s));
+    squeal(at + 1, DOWNSTROKE, 1 + (random() - 0.5) * 0.02, 0.9);
+    squeal(at + 4.45, UPSTROKE, 1 + (random() - 0.5) * 0.02, 0.75);
+  }
+}
+
+/**
+ * A factory floor: motors droning at the pitches measured in a real one
+ * (freesound.org/s/176797, CC0; numbers only), the air of a big hall, and now
+ * and then something knocked in the distance.
+ */
 function factory(out: Float32Array, rate: number, seconds: number, random: Random) {
-  const belts = noise(out.length, rate, 380, random);
+  const hall = noise(out.length, rate, 600, random);
+  const MOTORS = [[69, 0.11], [86, 0.02], [100, 0.06], [138, 0.08], [189, 0.07], [300, 0.06], [378, 0.04]];
   for (let i = 0; i < out.length; i++) {
     const t = i / rate;
-    // two machines not quite in tune, rich in overtones so small speakers carry them too
-    let drone = 0;
-    for (let h = 1; h <= 10; h++) drone += (Math.sin(TAU * 50 * h * t) + 0.7 * Math.sin(TAU * 58.25 * h * t + h)) / h ** 0.85;
-    out[i] = drone * 0.075 + belts[i] * 0.2;
+    let v = hall[i] * 0.28;
+    // each motor swells and sinks slowly, at its own time
+    MOTORS.forEach(([hz, level], m) => (v += level * (1 + 0.3 * Math.sin((TAU * ((m % 3) + 1) * t) / seconds + m * 2)) * Math.sin(TAU * hz * t + m)));
+    out[i] = v;
   }
-  for (let at = 0.4; at < seconds; at += 3) {
-    // the slam: weight, then steel on steel, with a smaller rebound
-    for (const [later, size] of [[0, 1], [0.13, 0.3]]) {
-      strike(out, rate, at + later, 0.5, (s) => 0.6 * size * Math.min(1, s * 500) * Math.exp(-s * 11) * Math.sin(TAU * (48 * s + 3 * (1 - Math.exp(-s * 25)))));
-      burst(out, rate, at + later, 0.3, 260, ringing(300, rate), random, (s) => 1.7 * size * Math.exp(-s * 18));
-      burst(out, rate, at + later, 0.18, 1150, ringing(900, rate), random, (s) => 1.1 * size * Math.exp(-s * 26));
-    }
-    burst(out, rate, at + 1.15, 0.8, 3600, ringing(3800, rate), random, (s) => 0.42 * Math.min(1, s * 35) * Math.exp(-s * 5));
+  for (const at of scattered(5, seconds, random)) {
+    const size = 0.35 + random() * 0.65;
+    // a dull knock, then its echo dying away in the hall
+    burst(out, rate, at, 1.1, 420 + random() * 350, ringing(600, rate), random, (s) => size * Math.min(1, s * 250) * (0.6 * Math.exp(-s * 16) + 0.3 * Math.exp(-s * 3.5)));
   }
-  soften(out);
 }
 
 /** Servers: fans, a mains hum and sparse soft blips. */
@@ -162,7 +197,7 @@ function servers(out: Float32Array, rate: number, seconds: number, random: Rando
 }
 
 /** Evens the sites out: the hall is mostly quiet, the factory never is. */
-const LEVEL: Record<SectorId, number> = { banks: 1.6, oil: 1.2, cement: 1, tech: 1 };
+const LEVEL: Record<SectorId, number> = { banks: 1.6, oil: 0.9, cement: 1, tech: 1 };
 
 const SITES: Record<SectorId, typeof bank> = { banks: bank, oil: pumpjack, cement: factory, tech: servers };
 
