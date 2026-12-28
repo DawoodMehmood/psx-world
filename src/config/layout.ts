@@ -25,7 +25,7 @@ export interface Rect {
 export const VIEW_HALF = 60;
 /** Half-width of the ground the opening view shows. */
 export const OPENING_HALF = 56;
-/** An avenue is a double road: a carriageway each way, two lanes wide, with a thin concrete divider between them. */
+/** An avenue is a double road: a carriageway each way, two lanes wide, with a double yellow line between them. */
 const MEDIAN_HALF = 0.15;
 const CARRIAGEWAY = 1.7;
 export const AVENUE_HALF = MEDIAN_HALF + CARRIAGEWAY;
@@ -205,28 +205,37 @@ export function avenues(): Rect[] {
 
 export const alongX = (r: Rect) => r.maxX - r.minX > r.maxZ - r.minZ;
 
-/** The dividers down the middle of the avenues, open where another avenue crosses or a district's street meets it. */
-export function medians(): Rect[] {
+/** A strip along an avenue, `at` tiles to one side of its middle, cut where another avenue crosses it or a street comes in on it. */
+function lines(at: number, half: number): Rect[] {
   const roads = avenues();
   const streets = SECTORS.flatMap((s) => districtStreets(s.id));
-  const m = MEDIAN_HALF;
   return roads.flatMap((avenue) => {
     const flat = alongX(avenue);
     const [from, to] = flat ? [avenue.minX, avenue.maxX] : [avenue.minZ, avenue.maxZ];
     const [cx, cz] = center(avenue);
-    const gaps = [...roads, ...streets]
-      .filter((r) => alongX(r) !== flat && overlaps(inflate(r, 0.3), avenue))
-      .map((r) => (flat ? [r.minX - 0.4, r.maxX + 0.4] : [r.minZ - 0.4, r.maxZ + 0.4]))
+    const piece = (a: number, b: number): Rect =>
+      flat ? { minX: a, maxX: b, minZ: cz + at - half, maxZ: cz + at + half } : { minX: cx + at - half, maxX: cx + at + half, minZ: a, maxZ: b };
+    const whole = piece(from, to);
+    // a street stops at the avenue's edge, so stretch it to the line it meets
+    const reach = at === 0 ? AVENUE_HALF : AVENUE_HALF - Math.abs(at);
+    const gaps = [...roads, ...streets.map((s) => inflate(s, reach + 0.01))]
+      .filter((r) => overlaps(r, whole) && alongX(r) !== flat)
+      .map((r) => (flat ? [r.minX, r.maxX] : [r.minZ, r.maxZ]))
       .sort((a, b) => a[0] - b[0]);
     const out: Rect[] = [];
     let start = from;
     for (const [open, close] of [...gaps, [to, to]]) {
-      if (open - start > 1) out.push(flat ? { minX: start, maxX: open, minZ: cz - m, maxZ: cz + m } : { minX: cx - m, maxX: cx + m, minZ: start, maxZ: open });
+      if (open - start > 1) out.push(piece(start, open));
       start = Math.max(start, close);
     }
     return out;
   });
 }
+
+/** Where the double yellow line runs down the middle of the avenues; both lines fit inside. */
+export const centerLines = () => lines(0, MEDIAN_HALF);
+/** The solid white line along each side of the avenues. */
+export const edgeLines = () => [-1, 1].flatMap((side) => lines(side * (AVENUE_HALF - 0.15), 0.05));
 
 export const center = (r: Rect): [number, number] => [(r.minX + r.maxX) / 2, (r.minZ + r.maxZ) / 2];
 

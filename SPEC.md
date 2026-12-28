@@ -50,7 +50,7 @@ Rules:
 ## 3. World layout
 
 - A tile grid (1 tile = 1 world unit). Everything is placed on tile coordinates.
-- The city is a grid of blocks with an avenue between neighbours: a double road, two lanes each way with a low divider. The **PSX Exchange** has the middle block to itself: a domed building on a square with gardens and fountains, and a bronze charging bull in the front garden.
+- The city is a grid of blocks with an avenue between neighbours: a double road, two lanes each way with painted lines. The **PSX Exchange** has the middle block to itself: a domed building on a square with gardens and fountains, and a bronze charging bull in the front garden.
 - The **districts** take the blocks around it, one each. Banks, tech, oil and cement have the four sides power and fertilizer a corner each; the other two corners are open ground for the next sectors, and further blocks can be added outside:
   - Commercial Banks: tidy downtown, glass towers, plazas
   - Oil & Gas Exploration: dusty industrial yard, rigs, tanks, pipelines

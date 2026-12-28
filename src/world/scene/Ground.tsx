@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { alongX, avenues, CARRIAGEWAY_AT, districtRect, districtStreets, center, LAND, medians, overlaps, type Rect } from '../../config/layout';
+import { alongX, avenues, CARRIAGEWAY_AT, centerLines, districtRect, districtStreets, center, edgeLines, LAND, overlaps, type Rect } from '../../config/layout';
 import { SECTORS } from '../../config/sectors';
 import { Box } from '../kit';
 import { Static, StaticScope } from '../Static';
@@ -38,17 +38,33 @@ export function Ground() {
       {roads.map((r, i) => (
         <Slab key={i} rect={r} y={0.01} h={0.05} color="#8e8b88" />
       ))}
-      {/* a low concrete divider down the middle of the avenues */}
-      {medians().map((r, i) => (
-        <Slab key={i} rect={r} y={0.05} h={0.16} color="#d9d2c0" />
-      ))}
-      <LaneDashes />
+      <AvenueLines />
     </Static>
     </StaticScope>
   );
 }
 
-/** Cream dashes between the two lanes of each carriageway, left out where two avenues cross. */
+const YELLOW = '#f5b82e';
+const WHITE = '#f7f3e8';
+
+/** Paint on the avenues, as on a real undivided double road: a double yellow line down the middle, broken white between lanes, solid white at the sides. */
+function AvenueLines() {
+  return (
+    <>
+      {centerLines().map((r, i) => {
+        const w = 0.1;
+        const pair: Rect[] = alongX(r) ? [{ ...r, maxZ: r.minZ + w }, { ...r, minZ: r.maxZ - w }] : [{ ...r, maxX: r.minX + w }, { ...r, minX: r.maxX - w }];
+        return pair.map((line, j) => <Slab key={`${i}-${j}`} rect={line} y={0.06} h={0.02} color={YELLOW} />);
+      })}
+      {edgeLines().map((r, i) => (
+        <Slab key={`e${i}`} rect={r} y={0.06} h={0.02} color={WHITE} />
+      ))}
+      <LaneDashes />
+    </>
+  );
+}
+
+/** White dashes between the two lanes of each carriageway, left out where two avenues cross. */
 function LaneDashes() {
   const roads = avenues();
   const dashes: ReactNode[] = [];
@@ -65,7 +81,7 @@ function LaneDashes() {
       if (roads.some((r) => overlaps(r, spot) && alongX(r) !== flat)) continue;
       for (const side of [-CARRIAGEWAY_AT, CARRIAGEWAY_AT]) {
         const [x, z] = flat ? [mid, cz + side] : [cx + side, mid];
-        dashes.push(<Box key={`${a}-${d}-${side}`} size={flat ? [1, 0.02, 0.1] : [0.1, 0.02, 1]} at={[x, 0.06, z]} color="#f3ead2" shadow={false} />);
+        dashes.push(<Box key={`${a}-${d}-${side}`} size={flat ? [1, 0.02, 0.1] : [0.1, 0.02, 1]} at={[x, 0.06, z]} color={WHITE} shadow={false} />);
       }
     }
   });
