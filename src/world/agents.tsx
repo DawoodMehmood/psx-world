@@ -8,7 +8,7 @@ import { Static } from './Static';
 import { agentCount, useMotion } from './motion';
 import { wobble } from './calm';
 import { useDraft } from './editDraft';
-import { RollPrint } from './buildings/prints';
+import { RollPrint, SPOOL_R } from './buildings/prints';
 
 const HELMETS = ['#ffcf3a', '#ffffff', '#ff8a2a'];
 
@@ -329,36 +329,58 @@ export function Transporter(props: { cab: string; makes: Makes; paint: string[];
   );
 }
 
-/** Flatbed truck, nose along +x, stacked with rolls of cloth. */
+/** Where the rolls lie on a cloth truck, [z, y]: two on the bearers, the third in the dip between them. */
+const BED_Y = 0.5;
+const LOAD: [number, number][] = [
+  [-SPOOL_R, BED_Y + 0.04 + SPOOL_R],
+  [SPOOL_R, BED_Y + 0.04 + SPOOL_R],
+  [0, BED_Y + 0.04 + SPOOL_R * (1 + Math.sqrt(3))],
+];
+/** A strap pulled tight over that load, [z, y] from one side of the bed to the other: up past the lower roll, straight to the top one and over it. */
+const STRAP: [number, number][] = (() => {
+  const r = SPOOL_R + 0.012;
+  const on = ([z, y]: [number, number], deg: number): [number, number] => [z + Math.sin((deg * Math.PI) / 180) * r, y + Math.cos((deg * Math.PI) / 180) * r];
+  const half: [number, number][] = [[2 * SPOOL_R + 0.012, BED_Y - 0.14], on(LOAD[1], 90), on(LOAD[1], 75), on(LOAD[1], 60), on(LOAD[2], 60), on(LOAD[2], 36), on(LOAD[2], 12)];
+  return [...half, ...half.map(([z, y]): [number, number] => [-z, y]).reverse()];
+})();
+
+/** Flatbed truck, nose along +x, with three rolls of cloth strapped down on it. */
 export function ClothTruck(props: { cab: string; rolls: string[]; __src?: string }) {
   const { cab, rolls, __src } = useDraft(props);
-  const stack: [number, number][] = [
-    [-0.24, 0.62],
-    [0, 0.62],
-    [0.24, 0.62],
-    [-0.12, 0.83],
-    [0.12, 0.83],
-  ];
   return (
     <group userData={__src ? { src: __src } : undefined}>
       <Static moving single>
         <Box size={[2.2, 0.3, 0.8]} at={[0, 0.2, 0]} color="#5a544d" />
         <Box size={[0.6, 0.75, 0.8]} at={[0.85, 0.45, 0]} color={cab} rounded={0.08} />
         <Box size={[0.08, 0.3, 0.6]} at={[1.16, 0.8, 0]} color="#cfe9f7" shadow={false} />
-        {stack.map(([z, y], i) => (
-          <group key={i} position={[-0.35, y, z]}>
-            <Cyl r={0.118} h={1.4} rot={[0, 0, Math.PI / 2]} color={rolls[i % rolls.length]} low center />
-            {/* the rolls that can be seen from above are printed, as on the racks */}
-            {i > 1 && (
-              <group rotation={[0, Math.PI / 2, 0]}>
-                <RollPrint kind={i === 4 ? 'diamonds' : 'flowers'} r={0.118} length={1.4} on={rolls[i % rolls.length]} accent={cab} shift={i} />
+        {/* the board behind the cab, and the bearers under the rolls */}
+        <Box size={[0.05, 0.62, 0.8]} at={[0.5, BED_Y, 0]} color="#9a6b40" shadow={false} />
+        {[-0.85, -0.3, 0.25].map((x) => (
+          <Box key={x} size={[0.1, 0.04, 0.78]} at={[x, BED_Y, 0]} color="#9a6b40" shadow={false} />
+        ))}
+        {LOAD.map(([z, y], i) => (
+          <group key={i} position={[-0.32, y, z]}>
+            <Cyl r={SPOOL_R} h={1.4} rot={[0, 0, Math.PI / 2]} color={rolls[i % rolls.length]} center />
+            <Cyl r={SPOOL_R * 0.36} h={1.5} rot={[0, 0, Math.PI / 2]} color="#e9d9b8" low center shadow={false} />
+            {/* the print on the lower two is turned to the side, where it shows */}
+            <group rotation={[0, Math.PI / 2, 0]}>
+              <group rotation={[0, 0, [-0.65, 0.65, 0][i]]}>
+                <RollPrint kind={rolls[i % rolls.length] === '#e87fa3' ? 'diamonds' : 'flowers'} r={SPOOL_R} length={1.4} on={rolls[i % rolls.length]} accent={cab} shift={i} />
               </group>
-            )}
-            <Cyl r={0.045} h={1.48} rot={[0, 0, Math.PI / 2]} color="#e9d9b8" low center shadow={false} />
+            </group>
           </group>
         ))}
-        {[-0.85, 0.15].map((x) => (
-          <Box key={x} size={[0.06, 0.5, 0.8]} at={[x, 0.5, 0]} color={cab} shadow={false} />
+        {[-0.75, 0.1].map((x) => (
+          <group key={x}>
+            {STRAP.slice(1).map(([z, y], i) => {
+              const [z0, y0] = STRAP[i];
+              return <Box key={i} size={[0.07, 0.018, Math.hypot(z - z0, y - y0) + 0.012]} at={[x, (y + y0) / 2 - 0.009, (z + z0) / 2]} rot={[-Math.atan2(y - y0, z - z0), 0, 0]} color="#3f3a40" shadow={false} />;
+            })}
+            {/* the buckles that pull it tight */}
+            {[-1, 1].map((side) => (
+              <Box key={side} size={[0.11, 0.1, 0.04]} at={[x, BED_Y - 0.1, side * 0.42]} color="#d9dde0" shadow={false} />
+            ))}
+          </group>
         ))}
         {[-0.7, 0.85].map((x) => (
           <Cyl key={x} r={0.2} h={0.9} at={[x, 0.2, 0]} rot={[Math.PI / 2, 0, 0]} color="#2c2c34" low center shadow={false} />

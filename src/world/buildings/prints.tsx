@@ -8,6 +8,8 @@ import { mat } from '../kit';
  * that what comes off the line can be found around the site.
  */
 export type Print = 'flowers' | 'diamonds';
+/** A finished roll of cloth is as thick on a truck as it is in the racks. */
+export const SPOOL_R = 0.2;
 
 /** Triangles lying flat, facing up, in one shade. */
 function flat(corners: number[][], shade: [number, number, number]): BufferGeometry {

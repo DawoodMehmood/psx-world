@@ -5,7 +5,7 @@ import { SITE_TIERS } from '../../config/companies';
 import { HEALTH, type SlotState } from '../../engine/types';
 import { crewMax } from '../../engine/visual';
 import { ClothTruck, Workers, type Lane } from '../agents';
-import { DIAMOND, FLOWER, RollPrint, type Print } from './prints';
+import { DIAMOND, FLOWER, RollPrint, SPOOL_R, type Print } from './prints';
 import { wobble } from '../calm';
 import { UpgradeSite } from '../construction/UpgradeSite';
 import { Ball, Box, Cone, Cyl, GEO, mat, Roof, Rope } from '../kit';
@@ -53,10 +53,10 @@ const RAW = '#f6f1e2';
 /** The cloth a mill makes: its own color, and six that go with any. */
 export const cloths = (accent: string) => [accent, '#f2b632', '#e0564a', '#2f9a8f', '#f3e9d2', '#7d5bbe', '#e87fa3'];
 
-/** The rolls on a truck, bottom three then top two: what the line prints rides on top. */
-const truckload = (accent: string) => {
+/** The rolls on a truck: the two on the bed, then the one on top. What the line prints is always on it. */
+const truckload = (accent: string, truck: number) => {
   const c = cloths(accent);
-  return [c[5], c[1], c[3], accent, c[6]];
+  return truck % 2 ? [c[5], accent, c[6]] : [c[6], c[3], accent];
 };
 
 const LANES: Lane[][] = [
@@ -177,7 +177,7 @@ export function TextileMill(props: ArchetypeProps) {
           {!open.includes(z) && <ClosedBay z={z} />}
         </Static>
       ))}
-      <BayVehicles bays={open} vehicle={(i) => <ClothTruck cab={i % 2 === 0 ? accent : '#f4f4f2'} rolls={truckload(accent)} />} />
+      <BayVehicles bays={open} vehicle={(i) => <ClothTruck cab={i % 2 === 0 ? accent : '#f4f4f2'} rolls={truckload(accent, i)} />} />
 
       <Slots designs={SLOTS} props={props} />
 
@@ -790,8 +790,8 @@ function Rack({ index, accent, seed, health }: ArchetypeProps & { index: number 
                 const y = r + row * r * 1.74;
                 return (
                   <group key={`${row}${i}`} position={[px, y, 0]}>
-                    <Cyl r={r * 0.97} h={d - 0.26} rot={[Math.PI / 2, 0, 0]} color={c} center />
-                    {kind && <RollPrint kind={kind} r={r * 0.97} length={d - 0.26} on={c} accent={accent} shift={i + row * 2} />}
+                    <Cyl r={SPOOL_R} h={d - 0.26} rot={[Math.PI / 2, 0, 0]} color={c} center />
+                    {kind && <RollPrint kind={kind} r={SPOOL_R} length={d - 0.26} on={c} accent={accent} shift={i + row * 2} />}
                     <Cyl r={r * 0.36} h={d - 0.16} rot={[Math.PI / 2, 0, 0]} color="#e9d9b8" low center shadow={false} />
                   </group>
                 );
