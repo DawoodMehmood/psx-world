@@ -1,13 +1,13 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Color, Object3D, type Group, type InstancedMesh } from 'three';
+import { Color, DoubleSide, MeshStandardMaterial, Object3D, type Group, type InstancedMesh } from 'three';
 import { SITE_TIERS } from '../../config/companies';
 import { HEALTH, type SlotState } from '../../engine/types';
 import { crewMax } from '../../engine/visual';
 import { ClothTruck, Workers, type Lane } from '../agents';
 import { wobble } from '../calm';
 import { UpgradeSite } from '../construction/UpgradeSite';
-import { Ball, Box, Cone, Cyl, GEO, mat, Roof, Rope, type Vec3 } from '../kit';
+import { Ball, Box, Cone, Cyl, GEO, mat, Roof, Rope } from '../kit';
 import { agentCount, useMotion } from '../motion';
 import { Static } from '../Static';
 import { ActivityWindows, BAY_Z, BayLines, BayVehicles, ClosedBay, isBuilt, openBays, runningCount, Slots, TIER_BAYS, upgradeDone, Weeds, type SlotDesign } from './shared';
@@ -393,9 +393,16 @@ const STRIPS = 3;
 const PIECE = 0.3;
 
 /** How far a strip of cloth hangs out from the tower's side at height `y`, as the wind bends it: pinned at the top, free below. */
-export const clothSway = (t: number, y: number, top: number, strip: number) => 0.09 + wobble(Math.sin(t * 1.5 - y * 1.5 + strip * 1.3)) * 0.1 * Math.min(1, (top - y) / 1.5);
+const clothSway = (t: number, y: number, top: number, strip: number) => 0.09 + wobble(Math.sin(t * 1.5 - y * 1.5 + strip * 1.3)) * 0.1 * Math.min(1, (top - y) / 1.5);
 
-/** An open tower with long lengths of cloth hanging down the two sides the camera sees, stirring in the wind. The first one comes up from the line's last roller. */
+/**
+ * Where each strip rips on a big drop: how far up the tower, and whether the
+ * loose end stays on by a corner and streams in the wind. The first strip holds.
+ * The wind blows toward the camera's left.
+ */
+const TEARS: ({ cut: number; streams: boolean } | null)[] = [null, { cut: 0.52, streams: false }, { cut: 0.74, streams: true }, { cut: 0.46, streams: false }, { cut: 0.8, streams: true }, { cut: 0.6, streams: false }];
+
+/** An open tower with long lengths of cloth hanging down the two sides the camera sees, stirring in the wind. */
 function DryingTower({ height, accent, seed, faded, studio }: { height: number; accent: string; seed: number; faded: boolean; studio: boolean }) {
   const motion = useMotion();
   const mesh = useRef<InstancedMesh>(null);
@@ -411,7 +418,8 @@ function DryingTower({ height, accent, seed, faded, studio }: { height: number; 
         const first = strip === 0;
         const base = first ? accent : colors[(strip + seed) % 7];
         const trim = base === '#f3e9d2' ? accent : '#fff3cf';
-        const low = first ? 0.75 : 0.45 + ((strip * 5 + seed) % 4) * 0.2;
+        // the first ends above the line's last roller
+        const low = (first ? 0.85 : 0.45) + ((strip * 5 + seed) % 4) * 0.2;
         const n = Math.floor((top - low) / PIECE);
         for (let i = 0; i < n; i++) {
           // plain, banded or striped, by strip
@@ -431,14 +439,48 @@ function DryingTower({ height, accent, seed, faded, studio }: { height: number; 
     if (!m) return;
     // the wind blows whatever the market does, but not on a halted plot
     const t = motion.halted ? 0 : clock.elapsedTime;
+    // where the last piece of a streaming length ended
+    let [endU, endY] = [0, 0];
     pieces.forEach(({ side, u, y, strip }, i) => {
-      const drop = (top - y) / top;
       const bend = (k: number) => clothSway(t, k, top, strip);
       const out = HALF + bend(y);
       const lean = Math.atan2(bend(y - PIECE / 2) - bend(y + PIECE / 2), PIECE);
       dummy.rotation.set(side ? 0 : -lean, 0, side ? lean : 0);
-      dummy.position.set(side ? out : u, y, side ? -u : out + (strip === 0 ? drop * drop * 0.22 : 0));
+      dummy.position.set(side ? out : u, y, side ? -u : out);
       dummy.scale.set(side ? 0.035 : 0.7, PIECE * 1.06, side ? 0.7 : 0.035);
+      const tear = motion.torn > 0 ? TEARS[strip] : null;
+      if (tear) {
+        const cut = top * tear.cut;
+        const below = cut - y;
+        if (below > 0 && tear.streams) {
+          // swings out sideways and streams, each piece hung from the end of the one above; pieces come from the top down
+          if (below <= PIECE) [endU, endY] = [u, y + PIECE / 2];
+          const swing = motion.torn * (0.95 * Math.min(1, below / 0.7) + wobble(Math.sin(t * 2.1 + strip)) * 0.14 + wobble(Math.sin(t * 4.4 - below * 2.2 + strip)) * 0.3 * Math.min(1, below));
+          const along = endU - (Math.sin(swing) * PIECE) / 2;
+          const down = endY - (Math.cos(swing) * PIECE) / 2;
+          endU -= Math.sin(swing) * PIECE;
+          endY -= Math.cos(swing) * PIECE;
+          const clear = HALF + 0.16 + below * 0.12 * motion.torn;
+          dummy.position.set(side ? clear : along, down, side ? -along : clear);
+          dummy.rotation.set(side ? -swing : 0, 0, side ? 0 : -swing);
+          const wide = 0.7 * Math.max(0.3, 1 - below * 0.16 * motion.torn);
+          dummy.scale.set(side ? 0.035 : wide, PIECE * 1.3, side ? wide : 0.035);
+        } else if (below > 0) {
+          // blown clean away, from the bottom up
+          if (y < cut * motion.torn) dummy.scale.setScalar(0.0001);
+        } else if (!tear.streams && below > -PIECE * 3) {
+          // a ragged edge: the last pieces narrow to a point at one side or the other
+          const wide = 0.7 * (1 - motion.torn * (1 - (0.22 - (below / (PIECE * 3)) * 0.7)));
+          const shift = ((0.7 - wide) / 2) * (strip % 2 ? 1 : -1);
+          if (side) {
+            dummy.scale.z = wide;
+            dummy.position.z -= shift;
+          } else {
+            dummy.scale.x = wide;
+            dummy.position.x += shift;
+          }
+        }
+      }
       dummy.updateMatrix();
       m.setMatrixAt(i, dummy.matrix);
     });
@@ -469,24 +511,13 @@ function DryingTower({ height, accent, seed, faded, studio }: { height: number; 
         <Box size={[TEX.tower.w + 0.4, 0.09, TEX.tower.w + 0.4]} at={[0, height + 0.02, 0]} color={accent} shadow={false} />
         {studio ? <Studio y={height + 0.14} accent={accent} lit={!faded} /> : <Roof w={1.5} d={1.5} h={0.55} at={[0, height + 0.14, 0]} color={BRICK_DARK} />}
       </Static>
-      {/* the cloth climbing from the last roller to the foot of the first strip */}
-      {!faded && <Climb accent={accent} />}
       <instancedMesh key={pieces.length} ref={mesh} args={[GEO.box, mat('#ffffff'), pieces.length]} frustumCulled={false} castShadow receiveShadow />
     </group>
   );
 }
 
-function Climb({ accent }: { accent: string }) {
-  // in the tower's own coordinates: the roller's top, and the lowest piece of the first strip
-  const from: Vec3 = [TEX.line.end - TEX.tower.at[0], CLOTH_Y + 0.17, TEX.line.z - TEX.tower.at[1] - 0.05];
-  const to: Vec3 = [-0.82, 0.95, HALF + 0.24];
-  const [dy, dz] = [to[1] - from[1], to[2] - from[2]];
-  return (
-    <Static>
-      <Box size={[0.7, 0.035, Math.hypot(dy, dz) + 0.06]} at={[(from[0] + to[0]) / 2, (from[1] + to[1]) / 2 - 0.018, (from[2] + to[2]) / 2]} rot={[-Math.atan2(dy, dz), 0, 0]} color={accent} />
-    </Static>
-  );
-}
+/** Loose cloth drawn as a strip of flat folds, seen from both sides. */
+export const RIBBON = new MeshStandardMaterial({ vertexColors: true, flatShading: true, side: DoubleSide, roughness: 0.9 });
 
 /** The level-10 upgrade: the designers' studio on top of the tower, glass all round under a striped awning. */
 function Studio({ y, accent, lit }: { y: number; accent: string; lit: boolean }) {

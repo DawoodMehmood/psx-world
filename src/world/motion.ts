@@ -23,11 +23,13 @@ export interface PlotMotion {
   heat: number;
   /** 0–1: how much of a plot's window lighting is knocked out while a big move down lasts (tech, power). */
   blackout: number;
+  /** 0–1: how far the cloth on the drying tower has ripped while a big move down lasts (textiles). */
+  torn: number;
   halted: boolean;
 }
 
 export function createMotion(): PlotMotion {
-  return { t: 0, intensity: 0.42, speed: 1, jitter: 0, pool: 0, heat: 0, blackout: 0, halted: false };
+  return { t: 0, intensity: 0.42, speed: 1, jitter: 0, pool: 0, heat: 0, blackout: 0, torn: 0, halted: false };
 }
 
 const fallback = createMotion();

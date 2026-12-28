@@ -238,7 +238,7 @@ Each event has: `id`, `target` (company / sector / market), `type`, `startTick`,
 |---|---|---|
 | Volume spike | activity hits FRENZY | two searchlights sweep the sky |
 | Big move up | direction UP_HARD and magnitude above threshold | by sector: gold confetti (banks), a gusher (oil), confetti and hot kilns (cement), a drone light show (tech), arcs of electricity over the plant (power), a beanstalk up the prilling tower (fertilizer), a race round a loop of road in the sky (automobiles), patterned carpets flying round with riders (textiles) |
-| Big move down | direction DOWN_HARD and magnitude above threshold | a siren, plus by sector: a rain cloud over the plaza (banks), a black smoke column (oil), a dust cloud (cement), a rain cloud and part of the windows dark (tech), a power cut: steam and sparks stop, windows dark (power), a cloud of leaking gas (fertilizer), the new vehicles in the yard breaking down in steam, hazard lights blinking (automobiles), moths eating holes in the cloth (textiles) |
+| Big move down | direction DOWN_HARD and magnitude above threshold | a siren, plus by sector: a rain cloud over the plaza (banks), a black smoke column (oil), a dust cloud (cement), a rain cloud and part of the windows dark (tech), a power cut: steam and sparks stop, windows dark (power), a cloud of leaking gas (fertilizer), the new vehicles in the yard breaking down in steam, hazard lights blinking (automobiles), the cloth on the tower ripping and blowing away (textiles) |
 | New 20-day high | close more than 1% above the 20-day high | a pillar of gold light and a golden ring over the plot for a day |
 | New 20-day low | close more than 1% below the 20-day low | a small rain cloud over the plot for a day |
 | Trading halt | scripted | that plot freezes, barrier tape appears; nothing else stops |
@@ -336,7 +336,7 @@ Days below are when a change shows at that day's close.
 | 16–40 | MARI climbs steadily | Builds from level 7 to its ceiling, level 9 (day 38) |
 | 26–40 | FCCL recovers; the rest edge up | FCCL turns strong (day 33) and builds back to level 2 (day 39) |
 | 26–40 | HUBC climbs while K-Electric slides | HUBC builds from level 7 to 9 (day 39); K-Electric turns weak (day 30) and struggling (day 37), its generators shutting down |
-| 21–37 | ILP jumps, NML pays a dividend, SAPT crashes, then the mills open higher together for three days | Carpets fly over ILP (day 21); coins over NML (day 28); moths at SAPT's cloth (day 32); the textile district rallies (days 35–37) |
+| 21–37 | ILP jumps, NML pays a dividend, SAPT crashes, then the mills open higher together for three days | Carpets fly over ILP (day 21); coins over NML (day 28); SAPT's cloth rips (day 32); the textile district rallies (days 35–37) |
 | 28–30 | The automobile companies open higher together for three days | The automobile district rallies |
 | 34–39 | INDU pays a dividend, SAZEW jumps, HCAR crashes | Coins over INDU (day 34); cars race round a loop of road in the sky over SAZEW (day 38); HCAR's yard breaks down in steam (day 39) |
 | 26–40 | EFERT climbs; FATIMA crashes on day 33 | EFERT builds from level 5 to 7 (day 38) and pays a dividend (day 36); gas leaks over FATIMA (day 33), which ends the story struggling |

@@ -1,16 +1,15 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { mergeBufferGeometries } from 'three-stdlib';
-import { AdditiveBlending, BoxGeometry, BufferAttribute, Color, CylinderGeometry, ExtrudeGeometry, Matrix4, MeshBasicMaterial, MeshStandardMaterial, Object3D, RingGeometry, Shape, SphereGeometry, TorusGeometry, Vector3, type BufferGeometry, type Group, type InstancedMesh, type Material, type Mesh } from 'three';
+import { AdditiveBlending, BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, CylinderGeometry, MeshBasicMaterial, MeshStandardMaterial, Object3D, RingGeometry, TorusGeometry, TubeGeometry, Vector3, type Group, type InstancedMesh, type Material, type Mesh } from 'three';
 import type { Archetype, Makes } from '../../config/companies';
 import { createRng } from '../../engine/rng';
 import type { EventType, MarketEvent } from '../../engine/types';
 import { LOT_SIZE } from '../../config/layout';
-import { Ball, Box, Cyl, GEO, mat } from '../kit';
+import { Ball, Box, Cyl, GEO, mat, type Vec3 } from '../kit';
 import { useMotion } from '../motion';
 import { blink, effectTime, isCalm, particles, useCalm, wobble } from '../calm';
 import { Fleet, paints, type ProductKind } from '../buildings/products';
-import { cloths, clothSway } from '../buildings/TextileMill';
+import { cloths, RIBBON } from '../buildings/TextileMill';
 import { BANK, FERT, OIL, POWER, TECH, TEX, yardSpots } from '../buildings/siteFootprints';
 import { PYLON_H } from '../buildings/sitePlan';
 import { eventPosts, postOffset, POST_BASE_R } from './posts';
@@ -39,7 +38,7 @@ const SECTOR_EFFECTS: Partial<Record<Archetype, Partial<Record<EventType, (p: Ef
   power: { BIG_UP: Surge, BIG_DOWN: PowerCut },
   fertilizer: { BIG_UP: Beanstalk, BIG_DOWN: GasLeak },
   auto: { BIG_UP: SkyLoop, BIG_DOWN: Breakdown },
-  textile: { BIG_UP: FlyingCarpets, BIG_DOWN: Moths },
+  textile: { BIG_UP: FlyingCarpets, BIG_DOWN: TornCloth },
 };
 
 /**
@@ -865,143 +864,122 @@ function FlyingCarpets(p: EffectProps) {
   );
 }
 
-const HOLES = 12;
+const FOLDS = 14;
+/** Where loose thread ends up in a tangle: between the bales and the rolls, on the bales, on the rolls. */
+const TANGLES: Vec3[] = [
+  [5.55, 0.2, 5.0],
+  [3.4, 0.62, 5.1],
+  [7.6, 0.95, 5.2],
+];
 
-/** Paints a shape one color, for merging into a geometry that is drawn in one go. */
-function painted(geo: BufferGeometry, color: string): BufferGeometry {
-  const g = geo.index ? geo.toNonIndexed() : geo;
-  g.deleteAttribute('uv');
-  const c = new Color(color);
-  const n = g.attributes.position.count;
-  g.setAttribute('color', new BufferAttribute(new Float32Array(Array.from({ length: n }, () => [c.r, c.g, c.b]).flat()), 3));
-  return g;
+/** A thread that blows off the tower and ends in a scribble of loops. */
+function looseThread([x, y, z]: Vec3, from: Vec3, rng: () => number): TubeGeometry {
+  const points = [new Vector3(...from)];
+  for (const k of [0.3, 0.6, 0.85]) points.push(new Vector3(from[0] + (x - from[0]) * k, from[1] + (y - from[1]) * k ** 0.6 + (rng() - 0.5) * 0.5, from[2] + (z - from[2]) * k + (rng() - 0.5) * 0.5));
+  for (let i = 0; i < 26; i++) {
+    const [a, r] = [i * 1.25 + rng() * 0.7, 0.2 + rng() * 0.32];
+    points.push(new Vector3(x + Math.cos(a) * r, y + rng() * 0.22, z + Math.sin(a) * r));
+  }
+  return new TubeGeometry(new CatmullRomCurve3(points), 150, 0.026, 4);
 }
 
-/** A flat shape lying down, from [x, z] corners; the moth's head points along +z. */
-function flat(corners: [number, number][], thick: number): BufferGeometry {
-  const s = new Shape();
-  corners.forEach(([x, z], i) => (i ? s.lineTo(x, z) : s.moveTo(x, z)));
-  s.closePath();
-  return new ExtrudeGeometry(s, { depth: thick, bevelEnabled: false }).rotateX(Math.PI / 2).translate(0, thick / 2, 0);
-}
-
-/** One swept-back wing, a long triangle in dull grey-brown with a darker band and a pale edge. `side` is 1 or -1. */
-const mothWing = (side: number) => {
-  const at = (corners: [number, number][]) => corners.map(([x, z]): [number, number] => [x * side, z]);
-  return mergeBufferGeometries([
-    painted(flat(at([[0.02, 0.15], [0.4, -0.3], [0.3, -0.42], [0.02, -0.32]]), 0.02), '#8b7d6d'),
-    painted(flat(at([[0.13, 0.02], [0.2, -0.06], [0.13, -0.36], [0.06, -0.34]]), 0.03), '#5d5145'),
-    painted(flat(at([[0.4, -0.3], [0.3, -0.42], [0.25, -0.4], [0.35, -0.24]]), 0.03), '#c4b59c'),
-  ])!;
-};
-
-/** A fat furry body, a small dark head and two feathered antennae. */
-const mothBody = () =>
-  mergeBufferGeometries([
-    painted(new SphereGeometry(1, 9, 6).scale(0.1, 0.1, 0.15).translate(0, 0.03, 0.06), '#cbb791'),
-    painted(new SphereGeometry(1, 9, 6).scale(0.085, 0.08, 0.2).translate(0, 0.01, -0.16), '#a08a6a'),
-    painted(new SphereGeometry(1, 8, 5).scale(0.065, 0.06, 0.06).translate(0, 0.03, 0.22), '#4b3f34'),
-    ...[-1, 1].map((s) => painted(new BoxGeometry(0.05, 0.015, 0.2).rotateY(s * 0.6).translate(s * 0.1, 0.05, 0.33), '#5d5145')),
-  ])!;
-
-const MOTH_PAINT = new MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95 });
-
-/** Textiles, big move down: the sirens, and moths jitter round the drying tower and settle on the cloth, eating holes in it. */
-function Moths(p: EffectProps) {
-  const { depth, magnitude, seed } = p;
-  const n = particles(Math.round(14 + magnitude * 10), useCalm());
-  const body = useRef<InstancedMesh>(null);
-  const left = useRef<InstancedMesh>(null);
-  const right = useRef<InstancedMesh>(null);
-  const holes = useRef<InstancedMesh>(null);
-  const geo = useMemo(() => ({ body: mothBody(), left: mothWing(-1), right: mothWing(1) }), []);
-  useEffect(() => () => Object.values(geo).forEach((g) => g.dispose()), [geo]);
-  const [cx, cz] = postOffset([TEX.tower.at[0], TEX.tower.at[1]], depth);
-  const half = TEX.tower.w / 2;
-  const bites = useMemo(() => {
+/** Textiles, big move down: the sirens, and the cloth on the drying tower rips. Lengths of it blow away over the yard and loose thread tangles below. */
+function TornCloth(p: EffectProps) {
+  const { depth, magnitude, seed, accent, top } = p;
+  const motion = useMotion();
+  const n = particles(Math.round(4 + magnitude * 4), useCalm());
+  const [ox, oz] = postOffset([0, 0], depth);
+  const colors = useMemo(() => cloths(accent), [accent]);
+  const threads = useMemo(() => {
     const rng = createRng(seed + 29);
-    return Array.from({ length: HOLES }, (_, i) => {
-      const [side, s] = [i % 2, (i >> 1) % 3];
-      return { side, strip: side * 3 + s, u: (s - 1) * 0.82 + (rng() - 0.5) * 0.3, y: 1.3 + rng() * 1.9, r: 0.12 + rng() * 0.1 };
-    });
+    const edge = TEX.tower.at[1] + TEX.tower.w / 2 + 0.1;
+    return TANGLES.map((to, i) => looseThread(to, [TEX.tower.at[0] - 1.1, 1.5 + i * 0.5, edge], rng));
   }, [seed]);
-  const moths = useMemo(() => {
+  useEffect(() => () => threads.forEach((g) => g.dispose()), [threads]);
+  const lengths = useMemo(() => {
     const rng = createRng(seed + 83);
     return Array.from({ length: n }, (_, i) => ({
-      a: rng() * Math.PI * 2,
-      r: 1.9 + rng() * 1.1,
-      y: 1.4 + rng() * 3,
-      speed: (0.35 + rng() * 0.35) * (i % 2 ? 1 : -1),
+      start: i / n,
+      far: 7 + rng() * 3,
+      toward: 0.8 + rng() * 3.2,
+      high: 0.55 + rng() * 0.3,
+      wide: 0.5 + rng() * 0.2,
       k: rng() * 10,
-      size: 0.75 + rng() * 0.35,
-      // every third one sits by a hole, head up, a little askew
-      hole: i % 3 === 0 ? (i / 3) % HOLES : -1,
-      tilt: (rng() - 0.5) * 1.2,
+      turn: rng() * 0.8 - 0.4,
     }));
   }, [n, seed]);
+  // one ribbon of flat folds per length, four corners to a fold so that each can have its own color
+  const ribbon = useMemo(() => {
+    const g = new BufferGeometry();
+    const paint: number[] = [];
+    const index: number[] = [];
+    const c = new Color();
+    lengths.forEach((_, i) => {
+      for (let f = 0; f < FOLDS; f++) {
+        c.set(i % 2 && f % 4 > 1 ? '#fff3cf' : colors[(i * 2 + 1) % 7]);
+        for (let k = 0; k < 4; k++) paint.push(c.r, c.g, c.b);
+        const v = (i * FOLDS + f) * 4;
+        index.push(v, v + 1, v + 2, v + 2, v + 1, v + 3);
+      }
+    });
+    g.setAttribute('position', new BufferAttribute(new Float32Array(paint.length), 3));
+    g.setAttribute('color', new BufferAttribute(new Float32Array(paint), 3));
+    g.setIndex(index);
+    return g;
+  }, [lengths, colors]);
+  useEffect(() => () => ribbon.dispose(), [ribbon]);
+  useEffect(
+    () => () => {
+      motion.torn = 0;
+    },
+    [motion],
+  );
   const age = useAge();
   useFrame(({ clock }) => {
-    const t = effectTime(clock.elapsedTime);
-    const eaten = isCalm() ? 1 : Math.min(1, age(clock.elapsedTime) / 4);
-    // the cloth moves by the clock, so what is on it does too; the first strip hangs out further, toward the line's roller
-    const cloth = (y: number, strip: number) => half + clothSway(clock.elapsedTime, y, y + 2, strip) + (strip === 0 ? 0.1 : 0.02);
-    moths.forEach((m, i) => {
-      let flap: number;
-      if (m.hole >= 0) {
-        const { side, strip, u, y, r } = bites[m.hole];
-        const [mu, my] = [u + r + 0.1, y + 0.1];
-        const out = cloth(my, strip) + 0.06;
-        // back to the camera, head up the cloth
-        if (side) BASIS.makeBasis(Z_AXIS, X_AXIS, Y_AXIS);
-        else BASIS.makeBasis(MINUS_X, Z_AXIS, Y_AXIS);
-        BASIS.multiply(TURN.makeRotationY(m.tilt)).scale(SIZE.setScalar(m.size));
-        BASIS.setPosition(cx + (side ? out : mu), my, cz + (side ? -mu : out));
-        flap = 0.1 + Math.max(0, wobble(Math.sin(t * 1.3 + m.k)) - 0.8) * 1.5;
-      } else {
-        // never a smooth glide: small quick jerks on top of the circling
-        const jerk = wobble(Math.sin(t * 5.3 + m.k) + Math.sin(t * 8.7 + m.k * 3) * 0.6);
-        const a = m.a + t * m.speed + jerk * 0.05;
-        const r = m.r + jerk * 0.16;
-        dummy.position.set(cx + Math.cos(a) * r, m.y + wobble(Math.sin(t * 1.9 + m.k) * 0.4 + Math.sin(t * 7.1 + m.k * 2) * 0.12), cz + Math.sin(a) * r);
-        dummy.rotation.order = 'YXZ';
-        dummy.rotation.set(-0.35, -a + (m.speed > 0 ? 0 : Math.PI) + jerk * 0.35, jerk * 0.2);
-        dummy.scale.setScalar(m.size);
-        dummy.updateMatrix();
-        BASIS.copy(dummy.matrix);
-        flap = 0.3 + wobble(Math.sin(t * 24 + m.k * 5)) * 0.55;
+    const since = age(clock.elapsedTime);
+    motion.torn = isCalm() ? 1 : Math.min(1, since / 1.2);
+    const t = effectTime(since);
+    const at = ribbon.attributes.position as BufferAttribute;
+    lengths.forEach((l, i) => {
+      // one after another as the tower rips, then round again; in calm mode all are already on their way
+      const life = t / 6 + (isCalm() ? l.start : -l.start);
+      const q = Math.max(0, life) % 1;
+      const grow = Math.min(1, q * 8) * Math.min(1, (1 - q) * 6);
+      // the front leads, the rest follows along the same path in ripples
+      const edge = (f: number): [Vec3, Vec3] => {
+        const back = f / FOLDS;
+        const s = Math.max(0, q - back * 0.3 * grow);
+        const x = TEX.tower.at[0] - 0.6 - l.far * s;
+        const y = Math.max(0.5, top * l.high * (1 - s * s * 0.55) + wobble(Math.sin(t * 1.7 + l.k)) * 0.3 + wobble(Math.sin(t * 4.5 - back * 7 + l.k)) * 0.24);
+        const z = TEX.tower.at[1] + TEX.tower.w / 2 + 0.4 + l.toward * s + wobble(Math.sin(t * 2.3 - back * 3 + l.k)) * 0.3;
+        // it lies across the wind, twisting along its length, and is ragged at the torn end
+        const roll = 0.45 + l.turn + wobble(Math.sin(t * 2 - back * 2.6 + l.k)) * 0.6;
+        const half = (l.wide / 2) * grow * (f === 0 ? 0.25 : f === 1 ? 0.75 : f === FOLDS ? 0.6 : 1);
+        const [dy, dz] = [Math.sin(roll) * half, Math.cos(roll) * half];
+        return [[x, y + dy, z - dz], [x, y - dy, z + dz]];
+      };
+      let [a, b] = edge(0);
+      for (let f = 0; f < FOLDS; f++) {
+        const [c, d] = edge(f + 1);
+        const v = (i * FOLDS + f) * 4;
+        at.setXYZ(v, ...a);
+        at.setXYZ(v + 1, ...b);
+        at.setXYZ(v + 2, ...c);
+        at.setXYZ(v + 3, ...d);
+        [a, b] = [c, d];
       }
-      body.current?.setMatrixAt(i, BASIS);
-      right.current?.setMatrixAt(i, WING.multiplyMatrices(BASIS, TURN.makeRotationZ(flap)));
-      left.current?.setMatrixAt(i, WING.multiplyMatrices(BASIS, TURN.makeRotationZ(-flap)));
     });
-    dummy.rotation.order = 'XYZ';
-    dummy.rotation.set(0, 0, 0);
-    bites.forEach(({ side, strip, u, y, r }, i) => {
-      const s = r * Math.max(0.001, Math.min(1, eaten * 1.5 - (i / HOLES) * 0.5));
-      const out = cloth(y, strip);
-      dummy.position.set(cx + (side ? out : u), y, cz + (side ? -u : out));
-      dummy.scale.set(side ? 0.05 : s, s * 1.2, side ? s : 0.05);
-      dummy.updateMatrix();
-      holes.current?.setMatrixAt(i, dummy.matrix);
-    });
-    for (const m of [body.current, left.current, right.current, holes.current]) if (m) m.instanceMatrix.needsUpdate = true;
+    at.needsUpdate = true;
   });
   return (
     <>
       <Alarm {...p} smoke={false} />
-      <instancedMesh key={`b${n}`} ref={body} args={[geo.body, MOTH_PAINT, n]} frustumCulled={false} />
-      <instancedMesh key={`l${n}`} ref={left} args={[geo.left, MOTH_PAINT, n]} frustumCulled={false} />
-      <instancedMesh key={`r${n}`} ref={right} args={[geo.right, MOTH_PAINT, n]} frustumCulled={false} />
-      <instancedMesh ref={holes} args={[GEO.ball, mat('#4a3a30'), HOLES]} frustumCulled={false} />
+      <group position={[ox, 0, oz]}>
+        <mesh geometry={ribbon} material={RIBBON} frustumCulled={false} castShadow />
+        {threads.map((g, i) => (
+          <mesh key={i} geometry={g} material={mat(colors[[0, 2, 5][i]])} />
+        ))}
+      </group>
     </>
   );
 }
-
-const X_AXIS = new Vector3(1, 0, 0);
-const Y_AXIS = new Vector3(0, 1, 0);
-const Z_AXIS = new Vector3(0, 0, 1);
-const MINUS_X = new Vector3(-1, 0, 0);
-const BASIS = new Matrix4();
-const WING = new Matrix4();
-const TURN = new Matrix4();
-const SIZE = new Vector3();

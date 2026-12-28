@@ -25,7 +25,7 @@ function Row({ icon, title, children }: { icon: ReactNode; title: string; childr
 
 const EVENTS: [string, string][] = [
   ['Confetti, gusher, drones, arcs, a beanstalk, a road in the sky or flying carpets', 'big jump up, by sector'],
-  ['Siren with rain, smoke, dust, gas, a power cut, breakdowns or moths', 'big drop, by sector'],
+  ['Siren with rain, smoke, dust, gas, a power cut, breakdowns or torn cloth', 'big drop, by sector'],
   ['Searchlights', 'volume spike'],
   ['Gold beam and ring', 'new 20-day high'],
   ['Rain cloud, no siren', 'new 20-day low'],

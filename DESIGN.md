@@ -360,7 +360,7 @@ All archetypes also cone off bays and reduce the crew in proportion.
 | **Power** | arcs of electricity from the pylon to the transformer | power cut: windows dark, steam and sparks stop |
 | **Fertilizer** | a beanstalk up the prilling tower, green and gold confetti | a cloud of yellow-green gas over the yard |
 | **Automobiles** | the new vehicles race round a loop of road in the sky, chequered-flag confetti | the vehicles in the yard break down: steam, hazard lights |
-| **Textiles** | patterned carpets fly round over the mill, rippling, each with a rider; confetti | moths jitter round the drying tower and settle on the cloth, and holes open in it |
+| **Textiles** | patterned carpets fly round over the mill, rippling, each with a rider; confetti | the cloth on the drying tower rips: some lengths stream by a corner, others blow away over the yard, and loose thread tangles below |
 
 ## 7. Timescales and late joiners
 
@@ -551,7 +551,7 @@ Open the **Lab tab of the bottom dock** (next to Player; or press **B**, or "Ope
 ### An eighth sector: textiles (built)
 
 - **Companies:** the ten largest under PSX's *Textile Composite* that we found, with prices and share counts read from dps.psx.com.pk on 28 December 2026. Spinning, weaving, synthetic fibre (Ibrahim Fibres) and apparel (Masood) are separate PSX sectors, so they are not here.
-- **The site follows the work from left to right**, as at the car plant: bales, brick mill, thread cones, loom, printer, then up onto the drying tower, with finished rolls beside the trucks. The cloth is white until the printer and patterned after it. Tests check the order and that nothing tall stands in front.
+- **The site follows the work from left to right**, as at the car plant: bales, brick mill, thread cones, loom, printer, then the drying tower, with finished rolls beside the trucks. The cloth is white until the printer and patterned after it. The line ends at its last roller; the lengths on the tower hang free and are not joined to it. Tests check the order and that nothing tall stands in front.
 - **The drying tower** is the sector's signature: lengths of cloth in the company's color and six others, stirring in the wind. Its height, and the mill's floors, show size.
 - **Block:** `[-1, -1]`, the back corner. With it the eight blocks round the Exchange are full; the next sector needs a block further out.
 - **Sound:** a low drone of machines, a wooden shuttle knocking in uneven pairs, and cloth flapping. No loom clatter or sewing machine: an even beat is heard as a train and fast clicks as a frog. The drone's notes are not whole hertz, or they line up once a second as a faint beat.

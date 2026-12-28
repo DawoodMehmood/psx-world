@@ -300,7 +300,7 @@ export const TEX = {
   ],
   /** The drying tower, square, hung with cloth on the two sides that face the camera. */
   tower: { at: [9.6, 2.0], w: 2.6 },
-  /** The line along the front of the halls: thread cones, the loom, the cloth on its rollers, the printer, and the last roller, from which the cloth climbs the tower. */
+  /** The line along the front of the halls: thread cones, the loom, the cloth on its rollers, the printer, and the last roller, at the foot of the tower. */
   line: { z: 3.76, cones: [1.1, 1.68, 2.26, 2.84], loom: 3.95, printer: 6.35, end: 8.75, w: 0.74 },
   bales: { at: [3.1, 5.15], w: 4.2, d: 1.2 },
   /** Racks of finished cloth: the first from the start, then slot 5. */
