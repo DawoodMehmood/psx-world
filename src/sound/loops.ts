@@ -321,9 +321,10 @@ export const HORN = 0.94;
 
 /**
  * A textile mill: the low drone of its machines, a sewing machine that runs in
- * bursts, and long cloth flapping in the wind. The sewing machine is a soft
- * purr: its motor speeds up, runs and slows down, and the stitches are a
- * swelling of a low note rather than clicks, as fast runs of clicks are a frog.
+ * bursts, and long cloth flapping in the wind. Each stitch is two sounds, the
+ * needle's dull thunk going down and a lighter tick as the arm comes back up,
+ * with a clank of loose metal on them.
+ * It must not be one low note that flutters: that is a person blowing "brrr".
  */
 function weaving(out: Float32Array, rate: number, seconds: number, random: Random) {
   const hall = noise(out.length, rate, 160, random);
@@ -335,20 +336,36 @@ function weaving(out: Float32Array, rate: number, seconds: number, random: Rando
     MACHINES.forEach(([hz, level], m) => (v += level * (1 + 0.3 * Math.sin((TAU * ((m % 3) + 2) * t) / seconds + m * 1.7)) * Math.sin(TAU * hz * t + m)));
     out[i] = v;
   }
+  // loose metal parts knocking together: pitches that don't agree with each other, gone too fast to ring like a chime
+  const clank = (at: number, size: number) => {
+    const loose = 0.97 + random() * 0.06;
+    strike(out, rate, at, 0.12, (s) =>
+      size * Math.min(1, s * 1200) * [[587, 1, 38], [941, 0.9, 45], [1530, 0.7, 55], [2270, 0.45, 70], [3190, 0.25, 90]].reduce((v, [hz, level, fade], p) => v + level * Math.exp(-s * fade) * Math.sin(TAU * hz * loose * s + p * 1.3), 0),
+    );
+  };
   // four seams, of uneven length, with a pause after each
   for (let k = 0; k < 4; k++) {
-    const length = 1.3 + random() * 1.6;
-    const top = 15 + random() * 3;
-    let stitches = 0;
-    const rub = noise(Math.ceil(length * rate), rate, 500, random);
-    strike(out, rate, ((k + random() * 0.3) / 4) * seconds, length, (s) => {
-      // stitches a second: the foot goes down, wavers a little, and lets go
-      const speed = Math.min(1, s / 0.45) ** 0.7 * Math.min(1, (length - s) / 0.6) ** 0.8;
-      stitches += (top * (0.25 + 0.75 * speed) * (1 + 0.04 * Math.sin(s * 5.3 + k))) / rate;
-      const stitch = (0.5 + 0.5 * Math.cos(TAU * stitches)) ** 2;
-      const motor = Math.sin(TAU * stitches * 10) + 0.45 * Math.sin(TAU * stitches * 20 + 1) + 0.12 * Math.sin(TAU * stitches * 30 + 2);
-      const level = Math.min(1, s * 12, (length - s) * 6) * (0.45 + 0.55 * speed);
-      return level * (0.16 * motor * (0.45 + 0.75 * stitch) + 0.3 * stitch * (rub[Math.floor(s * rate)] ?? 0));
+    const from = ((k + random() * 0.3) / 4) * seconds;
+    const length = 1.6 + random() * 1.4;
+    const top = 7.4 + random() * 1.6;
+    for (let t = 0; t < length; ) {
+      // stitches a second: the foot goes down, wavers, and lets go
+      const speed = Math.min(1, 0.4 + t / 0.7, 0.35 + (length - t) / 0.7);
+      const gap = 1 / (top * speed * (1 + 0.08 * Math.sin(t * 4.1 + k)) * (0.96 + random() * 0.08));
+      const size = (0.75 + 0.25 * speed) * (0.85 + random() * 0.3);
+      burst(out, rate, from + t, 0.07, 380 + random() * 40, ringing(320, rate), random, (s) => 0.8 * size * Math.min(1, s * 500) * Math.exp(-s * 55));
+      burst(out, rate, from + t + gap * 0.46, 0.035, 1500 + random() * 200, ringing(900, rate), random, (s) => 0.3 * size * Math.min(1, s * 900) * Math.exp(-s * 120));
+      // clanky, but not the same every time: some stitches rattle harder, and some rattle again on the way up
+      clank(from + t + 0.006, size * (random() < 0.25 ? 0.17 : 0.1));
+      if (random() < 0.4) clank(from + t + gap * 0.46, size * 0.06);
+      t += gap;
+    }
+    // the motor: a faint even hum that rises and falls with the speed
+    let turn = 0;
+    strike(out, rate, from, length, (s) => {
+      const speed = Math.min(1, 0.4 + s / 0.7, 0.35 + (length - s) / 0.7);
+      turn += (150 * speed) / rate;
+      return 0.035 * Math.min(1, s * 8, (length - s) * 5) * (Math.sin(TAU * turn) + 0.4 * Math.sin(TAU * turn * 2 + 1));
     });
   }
   for (const at of scattered(3, seconds, random)) {
