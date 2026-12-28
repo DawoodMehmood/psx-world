@@ -38,6 +38,12 @@ Merging is done (`Static`, `StaticScope`); triangles are now the number furthest
 
 Reference run, 2026-12-28, production build, headless Chrome on an M2 Max, 375×667 drawn at 2×: 60 fps (the display cap) in seven of eight views, close-up 56 with 2 hitches (one run, cause not known). Averaged calls: opening ~1,000, storm on day 15 ~1,880 (the heaviest), day 40 ~1,240. A Mac says nothing about phone speed; compare calls and triangles only.
 
+Phone stand-ins, 2026-12-28 (neither is a phone; the Mac was heavily loaded, so treat both as rough):
+
+- iPhone 16e simulator, iOS 26.3 Safari, live site: 59–60 fps in all eight views, no hitches, lowest 46 in the storm. It draws with the Mac's GPU, so this shows compatibility, not speed.
+- Headless Chrome with the CPU slowed (`Emulation.setCPUThrottlingRate`; it does not slow the GPU). 4×: 43–60 fps, worst Day 40. 6×: 19–33 fps, worst the storm (19 fps, 25 hitches), then Day 40 (23). Lowering the resolution did not help and removing shadows helped little, so CPU time per draw call is the likely limit on a slow phone.
+- **The simulator draws the city dark, with no sun or cast shadows.** Its WebGL returns 0 for every `sampler2DShadow` comparison (checked on a bare page without three.js; Chrome on the same Mac is correct), so everything counts as shaded. Probably a simulator limitation; not checked on a real iPhone. Don't judge lighting there.
+
 ## How to measure
 Dev server exposes `window.__psx` (the R3F state). In the browser console or via the browser tool:
 - `__psx.gl.info.render.calls` / `.triangles` (set `gl.info.autoReset = false` and call `gl.info.reset()` to average over many frames).
