@@ -1,9 +1,9 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { BufferGeometry, Float32BufferAttribute, LatheGeometry, Vector2, type Group } from 'three';
+import { BufferGeometry, Float32BufferAttribute, LatheGeometry, Matrix4, Vector2, type Group, type InstancedMesh } from 'three';
 import type { Makes } from '../config/companies';
 import { Product } from './buildings/products';
-import { Ball, Blob, Box, Cyl, Dome, mat } from './kit';
+import { Ball, Blob, Box, Cyl, Dome, GEO, mat } from './kit';
 import { Static } from './Static';
 import { agentCount, useMotion } from './motion';
 import { wobble } from './calm';
@@ -11,22 +11,27 @@ import { useDraft } from './editDraft';
 
 const HELMETS = ['#ffcf3a', '#ffffff', '#ff8a2a'];
 
-/** Two legs side by side, with a gap between them that shows from the front. */
+/** Legs: how far each sits from the middle, how thick and long it is, and how far it swings (radians) in a stride. */
+const LEG = { x: 0.065, r: 0.045, h: 0.28, swing: 0.5 };
+const WORKER_LEGS = '#3c4a66';
+const OFFICE_LEGS = '#2f3440';
+
+/** Two legs side by side, standing still, with a gap between them that shows from the front. */
 function Legs({ color }: { color: string }) {
   return (
     <>
-      {[-0.065, 0.065].map((x) => (
-        <Cyl key={x} r={0.045} h={0.28} at={[x, 0, 0]} color={color} low shadow={false} />
+      {[-LEG.x, LEG.x].map((x) => (
+        <Cyl key={x} r={LEG.r} h={LEG.h} at={[x, 0, 0]} color={color} low shadow={false} />
       ))}
     </>
   );
 }
 
 /** A little worker in a hi-vis vest and hard hat, about 0.8 units tall. */
-export function Worker({ helmet = '#ffcf3a' }: { helmet?: string }) {
+export function Worker({ helmet = '#ffcf3a', legs = true }: { helmet?: string; legs?: boolean }) {
   return (
     <Static moving single cast={false}>
-      <Legs color="#3c4a66" />
+      {legs && <Legs color={WORKER_LEGS} />}
       <Cyl r={0.13} h={0.3} at={[0, 0.26, 0]} color="#ff7a1a" low />
       <Ball r={0.11} at={[0, 0.68, 0]} color="#c98d62" shadow={false} />
       <Dome r={0.12} at={[0, 0.72, 0]} color={helmet} />
@@ -37,10 +42,10 @@ export function Worker({ helmet = '#ffcf3a' }: { helmet?: string }) {
 const SHIRTS = ['#4f7fd1', '#e8e3d6', '#d65a5a', '#3f9a7a', '#f0b84a', '#8a6ad1'];
 
 /** Someone in office clothes, about 0.8 units tall. */
-export function OfficeWorker({ shirt = '#4f7fd1', hair = '#3a2a20' }: { shirt?: string; hair?: string }) {
+export function OfficeWorker({ shirt = '#4f7fd1', hair = '#3a2a20', legs = true }: { shirt?: string; hair?: string; legs?: boolean }) {
   return (
     <Static moving single cast={false}>
-      <Legs color="#2f3440" />
+      {legs && <Legs color={OFFICE_LEGS} />}
       <Cyl r={0.13} h={0.3} at={[0, 0.26, 0]} color={shirt} low />
       <Ball r={0.11} at={[0, 0.68, 0]} color="#c98d62" shadow={false} />
       <Dome r={0.115} at={[0, 0.7, 0]} color={hair} />
@@ -51,15 +56,23 @@ export function OfficeWorker({ shirt = '#4f7fd1', hair = '#3a2a20' }: { shirt?: 
 /** A lane people walk back and forth along: [x1, z1, x2, z2] in plot coordinates. */
 export type Lane = [number, number, number, number];
 
+const BODY = new Matrix4();
+const HIP = new Matrix4();
+const SHIN = new Matrix4();
+
 /**
  * Up to `max` workers pacing along lanes. How many are out follows Activity;
- * how fast they walk follows the plot's motion clock.
+ * how fast they walk follows the plot's motion clock. Their legs swing from the
+ * hip as they go: all the legs of one group are a single instanced mesh, so
+ * walking costs one draw call per group, not two per person.
  */
 export function Workers({ lanes, max, min = 0, office = false }: { lanes: Lane[]; max: number; min?: number; office?: boolean }) {
   const motion = useMotion();
   const refs = useRef<(Group | null)[]>([]);
+  const legs = useRef<InstancedMesh>(null);
   useFrame(() => {
     const count = agentCount(motion, max, min);
+    let drawn = 0;
     refs.current.forEach((g, i) => {
       if (!g) return;
       g.visible = i < count;
@@ -68,11 +81,25 @@ export function Workers({ lanes, max, min = 0, office = false }: { lanes: Lane[]
       const raw = motion.t * (0.09 + (i % 3) * 0.025) + i * 0.37;
       const f = raw - Math.floor(raw);
       const s = f < 0.5 ? f * 2 : 2 - f * 2;
-      g.position.set(x1 + (x2 - x1) * s, Math.abs(wobble(Math.sin(motion.t * 7 + i))) * 0.04, z1 + (z2 - z1) * s);
+      const stride = motion.t * 7 + i;
+      g.position.set(x1 + (x2 - x1) * s, Math.abs(wobble(Math.sin(stride))) * 0.04, z1 + (z2 - z1) * s);
       const dx = (x2 - x1) * (f < 0.5 ? 1 : -1);
       const dz = (z2 - z1) * (f < 0.5 ? 1 : -1);
       g.rotation.y = Math.atan2(dx, dz);
+      if (!legs.current) return;
+      // the body is highest with the legs together and lowest at full stride
+      const swing = wobble(Math.cos(stride)) * LEG.swing;
+      BODY.makeRotationY(g.rotation.y).setPosition(g.position);
+      for (const side of [-1, 1]) {
+        HIP.makeRotationX(swing * side).setPosition(LEG.x * side, LEG.h, 0);
+        SHIN.makeScale(LEG.r, LEG.h, LEG.r).setPosition(0, -LEG.h / 2, 0);
+        legs.current.setMatrixAt(drawn++, HIP.premultiply(BODY).multiply(SHIN));
+      }
     });
+    if (legs.current) {
+      legs.current.count = drawn;
+      legs.current.instanceMatrix.needsUpdate = true;
+    }
   });
   return (
     <>
@@ -83,9 +110,11 @@ export function Workers({ lanes, max, min = 0, office = false }: { lanes: Lane[]
             refs.current[i] = el;
           }}
         >
-          {office ? <OfficeWorker shirt={SHIRTS[i % SHIRTS.length]} hair={i % 3 === 0 ? '#6b4a2a' : '#2a211c'} /> : <Worker helmet={HELMETS[i % HELMETS.length]} />}
+          {office ? <OfficeWorker legs={false} shirt={SHIRTS[i % SHIRTS.length]} hair={i % 3 === 0 ? '#6b4a2a' : '#2a211c'} /> : <Worker legs={false} helmet={HELMETS[i % HELMETS.length]} />}
         </group>
       ))}
+      {/* never culled: the legs are spread over the whole plot, and they start out with no one drawn */}
+      <instancedMesh key={max} ref={legs} args={[GEO.cylLow, mat(office ? OFFICE_LEGS : WORKER_LEGS), max * 2]} count={0} frustumCulled={false} receiveShadow />
     </>
   );
 }
