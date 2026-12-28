@@ -176,7 +176,7 @@ export const twoMonths: Scenario = {
     29: "HBL and OGDC are struggling: only HBL's HQ stays open, and OGDC's flare is out.",
     30: 'Autos: every company has opened higher for three days, and the district rallies.',
     31: "Cement: FCCL's health is back to steady.",
-    32: 'Textiles: SAPT drops hard on heavy selling, and giant moths eat its cloth. HBL and OGDC sink to new lows.',
+    32: 'Textiles: SAPT drops hard on heavy selling, and moths eat its cloth. HBL and OGDC sink to new lows.',
     33: 'Fertilizer: FATIMA drops hard on heavy selling, and gas leaks across its yard.',
     34: 'Autos: INDU announces a dividend. In tech, SYS keeps growing.',
     35: 'Power: HUBC keeps climbing while K-Electric slides, its newest generator shut down.',

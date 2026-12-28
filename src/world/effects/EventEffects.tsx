@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { AdditiveBlending, Color, CylinderGeometry, MeshBasicMaterial, MeshStandardMaterial, Object3D, RingGeometry, TorusGeometry, Vector3, type Group, type InstancedMesh, type Material, type Mesh } from 'three';
+import { mergeBufferGeometries } from 'three-stdlib';
+import { AdditiveBlending, BoxGeometry, BufferAttribute, Color, CylinderGeometry, ExtrudeGeometry, Matrix4, MeshBasicMaterial, MeshStandardMaterial, Object3D, RingGeometry, Shape, SphereGeometry, TorusGeometry, Vector3, type BufferGeometry, type Group, type InstancedMesh, type Material, type Mesh } from 'three';
 import type { Archetype, Makes } from '../../config/companies';
 import { createRng } from '../../engine/rng';
 import type { EventType, MarketEvent } from '../../engine/types';
@@ -866,19 +867,57 @@ function FlyingCarpets(p: EffectProps) {
 
 const HOLES = 12;
 
-/** Textiles, big move down: the sirens, and giant moths flutter round the drying tower, eating holes in the cloth. */
+/** Paints a shape one color, for merging into a geometry that is drawn in one go. */
+function painted(geo: BufferGeometry, color: string): BufferGeometry {
+  const g = geo.index ? geo.toNonIndexed() : geo;
+  g.deleteAttribute('uv');
+  const c = new Color(color);
+  const n = g.attributes.position.count;
+  g.setAttribute('color', new BufferAttribute(new Float32Array(Array.from({ length: n }, () => [c.r, c.g, c.b]).flat()), 3));
+  return g;
+}
+
+/** A flat shape lying down, from [x, z] corners; the moth's head points along +z. */
+function flat(corners: [number, number][], thick: number): BufferGeometry {
+  const s = new Shape();
+  corners.forEach(([x, z], i) => (i ? s.lineTo(x, z) : s.moveTo(x, z)));
+  s.closePath();
+  return new ExtrudeGeometry(s, { depth: thick, bevelEnabled: false }).rotateX(Math.PI / 2).translate(0, thick / 2, 0);
+}
+
+/** One swept-back wing, a long triangle in dull grey-brown with a darker band and a pale edge. `side` is 1 or -1. */
+const mothWing = (side: number) => {
+  const at = (corners: [number, number][]) => corners.map(([x, z]): [number, number] => [x * side, z]);
+  return mergeBufferGeometries([
+    painted(flat(at([[0.02, 0.15], [0.4, -0.3], [0.3, -0.42], [0.02, -0.32]]), 0.02), '#8b7d6d'),
+    painted(flat(at([[0.13, 0.02], [0.2, -0.06], [0.13, -0.36], [0.06, -0.34]]), 0.03), '#5d5145'),
+    painted(flat(at([[0.4, -0.3], [0.3, -0.42], [0.25, -0.4], [0.35, -0.24]]), 0.03), '#c4b59c'),
+  ])!;
+};
+
+/** A fat furry body, a small dark head and two feathered antennae. */
+const mothBody = () =>
+  mergeBufferGeometries([
+    painted(new SphereGeometry(1, 9, 6).scale(0.1, 0.1, 0.15).translate(0, 0.03, 0.06), '#cbb791'),
+    painted(new SphereGeometry(1, 9, 6).scale(0.085, 0.08, 0.2).translate(0, 0.01, -0.16), '#a08a6a'),
+    painted(new SphereGeometry(1, 8, 5).scale(0.065, 0.06, 0.06).translate(0, 0.03, 0.22), '#4b3f34'),
+    ...[-1, 1].map((s) => painted(new BoxGeometry(0.05, 0.015, 0.2).rotateY(s * 0.6).translate(s * 0.1, 0.05, 0.33), '#5d5145')),
+  ])!;
+
+const MOTH_PAINT = new MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95 });
+
+/** Textiles, big move down: the sirens, and moths jitter round the drying tower and settle on the cloth, eating holes in it. */
 function Moths(p: EffectProps) {
   const { depth, magnitude, seed } = p;
-  const n = particles(Math.round(10 + magnitude * 8), useCalm());
-  const bodies = useRef<InstancedMesh>(null);
-  const wings = useRef<InstancedMesh>(null);
+  const n = particles(Math.round(14 + magnitude * 10), useCalm());
+  const body = useRef<InstancedMesh>(null);
+  const left = useRef<InstancedMesh>(null);
+  const right = useRef<InstancedMesh>(null);
   const holes = useRef<InstancedMesh>(null);
+  const geo = useMemo(() => ({ body: mothBody(), left: mothWing(-1), right: mothWing(1) }), []);
+  useEffect(() => () => Object.values(geo).forEach((g) => g.dispose()), [geo]);
   const [cx, cz] = postOffset([TEX.tower.at[0], TEX.tower.at[1]], depth);
   const half = TEX.tower.w / 2;
-  const paths = useMemo(() => {
-    const rng = createRng(seed + 83);
-    return Array.from({ length: n }, () => ({ a: rng() * Math.PI * 2, r: 2.1 + rng() * 1.5, y: 1.2 + rng() * 3.6, s: 0.5 + rng() * 0.5, k: rng() * 10, big: 0.8 + rng() * 0.5 }));
-  }, [n, seed]);
   const bites = useMemo(() => {
     const rng = createRng(seed + 29);
     return Array.from({ length: HOLES }, (_, i) => {
@@ -886,55 +925,73 @@ function Moths(p: EffectProps) {
       return { side, strip: side * 3 + s, u: (s - 1) * 0.82 + (rng() - 0.5) * 0.3, y: 1.3 + rng() * 1.9, r: 0.12 + rng() * 0.1 };
     });
   }, [seed]);
+  const moths = useMemo(() => {
+    const rng = createRng(seed + 83);
+    return Array.from({ length: n }, (_, i) => ({
+      a: rng() * Math.PI * 2,
+      r: 1.9 + rng() * 1.1,
+      y: 1.4 + rng() * 3,
+      speed: (0.35 + rng() * 0.35) * (i % 2 ? 1 : -1),
+      k: rng() * 10,
+      size: 0.75 + rng() * 0.35,
+      // every third one sits by a hole, head up, a little askew
+      hole: i % 3 === 0 ? (i / 3) % HOLES : -1,
+      tilt: (rng() - 0.5) * 1.2,
+    }));
+  }, [n, seed]);
   const age = useAge();
   useFrame(({ clock }) => {
     const t = effectTime(clock.elapsedTime);
     const eaten = isCalm() ? 1 : Math.min(1, age(clock.elapsedTime) / 4);
-    dummy.rotation.order = 'YXZ';
-    paths.forEach((m, i) => {
-      const a = m.a + t * m.s * (i % 2 ? 1 : -1);
-      const r = m.r + wobble(Math.sin(t * 1.7 + m.k)) * 0.5;
-      const x = cx + Math.cos(a) * r;
-      const y = m.y + wobble(Math.sin(t * 2.6 + m.k * 2)) * 0.45;
-      const z = cz + Math.sin(a) * r;
-      const yaw = -a + (i % 2 ? 0 : Math.PI);
-      dummy.rotation.set(0.5, yaw, 0);
-      dummy.position.set(x, y, z);
-      dummy.scale.set(0.08 * m.big, 0.09 * m.big, 0.24 * m.big);
-      dummy.updateMatrix();
-      bodies.current?.setMatrixAt(i, dummy.matrix);
-      const flap = 0.25 + wobble(Math.sin(t * 13 + m.k)) * 0.75;
-      for (const side of [0, 1]) {
-        const s = side ? 1 : -1;
-        const w = 0.42 * m.big;
-        dummy.rotation.set(0.5, yaw, s * flap);
-        dummy.position.set((s * Math.cos(flap) * w) / 2, (Math.sin(flap) * w) / 2, 0).applyAxisAngle(X_AXIS, 0.5).applyAxisAngle(Y_AXIS, yaw);
-        dummy.position.x += x;
-        dummy.position.y += y;
-        dummy.position.z += z;
-        dummy.scale.set(w, 0.03, 0.4 * m.big);
+    // the cloth moves by the clock, so what is on it does too; the first strip hangs out further, toward the line's roller
+    const cloth = (y: number, strip: number) => half + clothSway(clock.elapsedTime, y, y + 2, strip) + (strip === 0 ? 0.1 : 0.02);
+    moths.forEach((m, i) => {
+      let flap: number;
+      if (m.hole >= 0) {
+        const { side, strip, u, y, r } = bites[m.hole];
+        const [mu, my] = [u + r + 0.1, y + 0.1];
+        const out = cloth(my, strip) + 0.06;
+        // back to the camera, head up the cloth
+        if (side) BASIS.makeBasis(Z_AXIS, X_AXIS, Y_AXIS);
+        else BASIS.makeBasis(MINUS_X, Z_AXIS, Y_AXIS);
+        BASIS.multiply(TURN.makeRotationY(m.tilt)).scale(SIZE.setScalar(m.size));
+        BASIS.setPosition(cx + (side ? out : mu), my, cz + (side ? -mu : out));
+        flap = 0.1 + Math.max(0, wobble(Math.sin(t * 1.3 + m.k)) - 0.8) * 1.5;
+      } else {
+        // never a smooth glide: small quick jerks on top of the circling
+        const jerk = wobble(Math.sin(t * 5.3 + m.k) + Math.sin(t * 8.7 + m.k * 3) * 0.6);
+        const a = m.a + t * m.speed + jerk * 0.05;
+        const r = m.r + jerk * 0.16;
+        dummy.position.set(cx + Math.cos(a) * r, m.y + wobble(Math.sin(t * 1.9 + m.k) * 0.4 + Math.sin(t * 7.1 + m.k * 2) * 0.12), cz + Math.sin(a) * r);
+        dummy.rotation.order = 'YXZ';
+        dummy.rotation.set(-0.35, -a + (m.speed > 0 ? 0 : Math.PI) + jerk * 0.35, jerk * 0.2);
+        dummy.scale.setScalar(m.size);
         dummy.updateMatrix();
-        wings.current?.setMatrixAt(i * 2 + side, dummy.matrix);
+        BASIS.copy(dummy.matrix);
+        flap = 0.3 + wobble(Math.sin(t * 24 + m.k * 5)) * 0.55;
       }
+      body.current?.setMatrixAt(i, BASIS);
+      right.current?.setMatrixAt(i, WING.multiplyMatrices(BASIS, TURN.makeRotationZ(flap)));
+      left.current?.setMatrixAt(i, WING.multiplyMatrices(BASIS, TURN.makeRotationZ(-flap)));
     });
     dummy.rotation.order = 'XYZ';
     dummy.rotation.set(0, 0, 0);
     bites.forEach(({ side, strip, u, y, r }, i) => {
       const s = r * Math.max(0.001, Math.min(1, eaten * 1.5 - (i / HOLES) * 0.5));
-      // flat on the cloth, and moving with it; the first strip hangs out a little further, toward the line's roller
-      const out = half + clothSway(clock.elapsedTime, y, y + 2, strip) + (strip === 0 ? 0.1 : 0.02);
+      const out = cloth(y, strip);
       dummy.position.set(cx + (side ? out : u), y, cz + (side ? -u : out));
       dummy.scale.set(side ? 0.05 : s, s * 1.2, side ? s : 0.05);
       dummy.updateMatrix();
       holes.current?.setMatrixAt(i, dummy.matrix);
     });
-    for (const m of [bodies.current, wings.current, holes.current]) if (m) m.instanceMatrix.needsUpdate = true;
+    for (const m of [body.current, left.current, right.current, holes.current]) if (m) m.instanceMatrix.needsUpdate = true;
   });
   return (
     <>
       <Alarm {...p} smoke={false} />
-      <instancedMesh key={`b${n}`} ref={bodies} args={[GEO.ball, mat('#5c4632'), n]} frustumCulled={false} />
-      <instancedMesh key={`w${n}`} ref={wings} args={[GEO.box, mat('#c9a876'), n * 2]} frustumCulled={false} castShadow />
+      <instancedMesh key={`b${n}`} ref={body} args={[geo.body, MOTH_PAINT, n]} frustumCulled={false} />
+      <instancedMesh key={`l${n}`} ref={left} args={[geo.left, MOTH_PAINT, n]} frustumCulled={false} />
+      <instancedMesh key={`r${n}`} ref={right} args={[geo.right, MOTH_PAINT, n]} frustumCulled={false} />
       <instancedMesh ref={holes} args={[GEO.ball, mat('#4a3a30'), HOLES]} frustumCulled={false} />
     </>
   );
@@ -942,3 +999,9 @@ function Moths(p: EffectProps) {
 
 const X_AXIS = new Vector3(1, 0, 0);
 const Y_AXIS = new Vector3(0, 1, 0);
+const Z_AXIS = new Vector3(0, 0, 1);
+const MINUS_X = new Vector3(-1, 0, 0);
+const BASIS = new Matrix4();
+const WING = new Matrix4();
+const TURN = new Matrix4();
+const SIZE = new Vector3();

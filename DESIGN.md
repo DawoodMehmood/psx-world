@@ -360,7 +360,7 @@ All archetypes also cone off bays and reduce the crew in proportion.
 | **Power** | arcs of electricity from the pylon to the transformer | power cut: windows dark, steam and sparks stop |
 | **Fertilizer** | a beanstalk up the prilling tower, green and gold confetti | a cloud of yellow-green gas over the yard |
 | **Automobiles** | the new vehicles race round a loop of road in the sky, chequered-flag confetti | the vehicles in the yard break down: steam, hazard lights |
-| **Textiles** | patterned carpets fly round over the mill, rippling, each with a rider; confetti | giant moths flutter round the drying tower, and holes open in the cloth |
+| **Textiles** | patterned carpets fly round over the mill, rippling, each with a rider; confetti | moths jitter round the drying tower and settle on the cloth, and holes open in it |
 
 ## 7. Timescales and late joiners
 
