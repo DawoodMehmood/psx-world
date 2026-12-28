@@ -48,7 +48,7 @@ describe('size shows in the number of bands', () => {
 });
 
 describe('event poles', () => {
-  const archetypes = ['cement', 'bank', 'oil', 'tech'] as const;
+  const archetypes = ['cement', 'bank', 'oil', 'tech', 'power'] as const;
 
   it.each(archetypes.flatMap((a) => [6, 10, 14].map((d) => [a, d] as const)))('%s at depth %d: three distinct poles, each inside the pad and clear of every part', (archetype, depth) => {
     const { lightA, lightB, siren } = eventPosts(archetype, depth);

@@ -6,6 +6,7 @@ import type { SectorDefinition, SectorId } from '../../config/sectors';
 import type { SectorMood } from '../../engine/types';
 import { useSectorVisual } from '../../store/useSimStore';
 import { useWorldStore } from '../../store/useWorldStore';
+import { WindTurbine } from '../buildings/PowerPlant';
 import { Antenna } from '../buildings/TechCampus';
 import { Box, Car, Cone, Cyl, GEO, mat, Rope, type Vec3 } from '../kit';
 import { Static, StaticScope } from '../Static';
@@ -115,6 +116,8 @@ function Landmark({ id, color }: { id: SectorId; color: string }) {
           <Antenna at={[0, 0]} />
         </group>
       );
+    case 'power':
+      return <WindTurbine at={[0, 0]} height={6.4} blade={2.6} accent={color} />;
   }
 }
 

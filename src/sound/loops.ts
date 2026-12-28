@@ -10,7 +10,7 @@ import type { SectorId } from '../config/sectors';
  */
 
 /** Long enough that the uneven details don't become a pattern of their own. */
-const LOOP_SECONDS: Record<SectorId, number> = { banks: 14, oil: 2 * 6.36, cement: 12, tech: 4 };
+const LOOP_SECONDS: Record<SectorId, number> = { banks: 14, oil: 2 * 6.36, cement: 12, tech: 4, power: 13 };
 const TAU = Math.PI * 2;
 
 /** Low-passed noise that joins up with its own start, about 0.3 rms whatever the cutoff. */
@@ -190,10 +190,31 @@ function servers(out: Float32Array, rate: number, seconds: number, random: Rando
   }
 }
 
-/** Evens the sites out: the hall is mostly quiet, the factory never is. */
-const LEVEL: Record<SectorId, number> = { banks: 1.6, oil: 1.1, cement: 1, tech: 1 };
+/**
+ * A power station: the deep hum of transformers on 50 Hz mains, the rumble of a
+ * turbine hall and, now and then, a sigh of steam. The hum stops at 200 Hz: any
+ * higher and it buzzes.
+ */
+function station(out: Float32Array, rate: number, seconds: number, random: Random) {
+  const hall = noise(out.length, rate, 210, random);
+  for (let i = 0; i < out.length; i++) {
+    const t = i / rate;
+    const swell = 1 + 0.15 * Math.sin((TAU * 2 * t) / seconds);
+    out[i] = hall[i] * 0.34 + swell * (0.07 * Math.sin(TAU * 50 * t) + 0.13 * Math.sin(TAU * 100 * t + 1) + 0.025 * Math.sin(TAU * 200 * t + 2));
+  }
+  const steam = noise(out.length, rate, 1500, random);
+  for (const at of scattered(3, seconds, random)) {
+    const long = 1.6 + random() * 1.2;
+    const level = 0.16 + random() * 0.12;
+    const from = Math.floor(random() * steam.length);
+    strike(out, rate, at, long, (s) => level * Math.sin(Math.PI * Math.sqrt(s / long)) ** 2 * steam[(from + Math.floor(s * rate)) % steam.length]);
+  }
+}
 
-const SITES: Record<SectorId, typeof bank> = { banks: bank, oil: pumpjack, cement: factory, tech: servers };
+/** Evens the sites out: the hall is mostly quiet, the factory never is. */
+const LEVEL: Record<SectorId, number> = { banks: 1.6, oil: 1.1, cement: 1, tech: 1, power: 1.1 };
+
+const SITES: Record<SectorId, typeof bank> = { banks: bank, oil: pumpjack, cement: factory, tech: servers, power: station };
 
 export function sectorLoop(id: SectorId, rate: number, random: Random = Math.random): Float32Array {
   const out = new Float32Array(Math.round(rate * LOOP_SECONDS[id]));

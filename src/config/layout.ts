@@ -4,8 +4,10 @@ import { SECTOR_BY_ID, type SectorId } from './sectors';
  * City layout on a tile grid (1 tile = 1 world unit). Origin is the Exchange.
  * x grows to the screen's lower-right, z to the screen's lower-left.
  *
- * Each district fills one quadrant. Inside a quadrant we use (u, v) = distance
- * from the center along x and z, so the same layout works for every quadrant.
+ * Four districts fill the island's quadrants. Inside a district we use (u, v) =
+ * distance along x and z from the district's origin (the Exchange for those
+ * four), so the same layout works for every one. A fifth stands on its own
+ * island at the end of the back avenue; the other three avenue ends are free.
  */
 
 export interface Rect {
@@ -15,7 +17,18 @@ export interface Rect {
   maxZ: number;
 }
 
+/** Half-width of the main island. Zoom levels and hearing distance are measured from it, so new land doesn't change them. */
 export const WORLD_HALF = 60;
+/** The second island: a district wide, with a strip of grass round it. The gap is what keeps neighbouring districts out of each other's earshot. */
+const SECOND_ISLAND: Rect = { minX: -26, maxX: 26, minZ: -119, maxZ: -67 };
+/** All the land there is: the two islands and the causeway the back avenue crosses between them. */
+export const LAND: Rect[] = [
+  { minX: -WORLD_HALF, maxX: WORLD_HALF, minZ: -WORLD_HALF, maxZ: WORLD_HALF },
+  SECOND_ISLAND,
+  { minX: -2.5, maxX: 2.5, minZ: SECOND_ISLAND.maxZ, maxZ: -WORLD_HALF },
+];
+/** How far the back avenue runs: to the first street on the second island. */
+export const BACK_AVENUE_END = 68.2;
 export const PLAZA_HALF = 7;
 export const RING_OUTER = 9;
 export const AVENUE_HALF = 1;
@@ -49,9 +62,9 @@ const PARK_UV: [number, number] = [43, 43];
 export const LOT_COUNT = LOT_UV.length;
 
 function uvRect(sectorId: SectorId, u0: number, v0: number, u1: number, v1: number): Rect {
-  const [sx, sz] = SECTOR_BY_ID[sectorId].quadrant;
-  const xs = [sx * u0, sx * u1];
-  const zs = [sz * v0, sz * v1];
+  const { quadrant: [sx, sz], origin: [ox, oz] = [0, 0] } = SECTOR_BY_ID[sectorId];
+  const xs = [ox + sx * u0, ox + sx * u1];
+  const zs = [oz + sz * v0, oz + sz * v1];
   return { minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) };
 }
 
@@ -95,9 +108,9 @@ export function parkRect(sectorId: SectorId): Rect {
  * between the sign and the camera.
  */
 export function signSpot(sectorId: SectorId): [number, number] {
-  const [sx, sz] = SECTOR_BY_ID[sectorId].quadrant;
+  const { quadrant: [sx, sz], origin: [ox, oz] = [0, 0] } = SECTOR_BY_ID[sectorId];
   const uv = PARK_UV[0] + LOT_SIZE - 2.5;
-  return [sx * uv, sz * uv];
+  return [ox + sx * uv, oz + sz * uv];
 }
 
 export function districtRect(sectorId: SectorId): Rect {
@@ -125,7 +138,7 @@ export function mainRoads(): Rect[] {
     { minX: -r, maxX: r, minZ: p, maxZ: r },
     { minX: -r, maxX: -p, minZ: -p, maxZ: p },
     { minX: p, maxX: r, minZ: -p, maxZ: p },
-    { minX: -a, maxX: a, minZ: -w, maxZ: -r },
+    { minX: -a, maxX: a, minZ: -BACK_AVENUE_END, maxZ: -r },
     { minX: -a, maxX: a, minZ: r, maxZ: w },
     { minX: -w, maxX: -r, minZ: -a, maxZ: a },
     { minX: r, maxX: w, minZ: -a, maxZ: a },

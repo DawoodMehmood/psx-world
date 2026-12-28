@@ -144,3 +144,13 @@ export const derrickHeight = (scale: number, upgraded: boolean) => 5 + scale * 2
 export const derrickBands = (scale: number) => 1 + Math.round(scale * 6);
 /** The flare stack's height; the level-6 upgrade lifts it and gives it a bigger burner. */
 export const flareHeight = (upgraded: boolean) => (upgraded ? 6.2 : 4.4);
+
+// ── power ────────────────────────────────────────────────────────────────────
+
+/** Cooling towers: taller, with more bands, for a bigger company. The later two are a little smaller than the first. */
+export const coolingTowerHeight = (scale: number) => 4 + scale * 1.8;
+export const coolingTowerBands = (scale: number) => 1 + Math.round(scale * 4);
+/** The boiler house's stack; the level-3 upgrade makes it a good deal taller. */
+export const stackHeight = (scale: number, upgraded: boolean) => 4.6 + scale * 1.4 + (upgraded ? 1.7 : 0);
+/** Where the wires hang on a pylon. */
+export const PYLON_H = 4.4;

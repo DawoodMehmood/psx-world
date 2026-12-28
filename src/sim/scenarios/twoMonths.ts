@@ -16,13 +16,15 @@ const without = (xs: string[], drop: string[]) => xs.filter((t) => !drop.include
 /**
  * Every company the city can show has a part in the story. The three the story
  * is about keep their own beats; the rest of their sector follows a quieter
- * leader (UBL, PPL, DGKC and TRG), so district moods read with a full roster.
+ * leader (UBL, PPL, DGKC and TRG; the power followers share one), so district moods read with a full roster.
  */
 const OIL = inSector('oil');
 const CEMENT = inSector('cement');
 const BANK_FOLLOWERS = without(inSector('banks'), ['MEBL', 'HBL', 'UBL']);
 const OIL_FOLLOWERS = without(inSector('oil'), ['OGDC', 'PPL', 'MARI']);
 const CEMENT_FOLLOWERS = without(inSector('cement'), ['LUCK', 'DGKC', 'FCCL']);
+const POWER = inSector('power');
+const POWER_FOLLOWERS = without(POWER, ['HUBC', 'KEL']);
 const TECH_FOLLOWERS = without(inSector('tech'), ['SYS', 'TRG', 'AVN']);
 
 const SEGMENTS: Segment[] = [
@@ -35,6 +37,9 @@ const SEGMENTS: Segment[] = [
   [['HBL'], 5, 8, { gap: 0.9, drift: 0.5, volume: 1.8 }],
   [['UBL', ...BANK_FOLLOWERS], 5, 8, { gap: 0.9, drift: 0.4, volume: 1.6 }],
   [['OGDC'], 6, 6, { volume: 4.2, zigzag: 0.6 }],
+
+  // K-Electric jumps on heavy trading
+  [['KEL'], 7, 7, { drift: 4.5, volume: 4.5 }],
 
   // 9–13: cement weakens broadly; a DGKC halt; AVN swings wildly
   [CEMENT, 9, 11, { drift: -1.5, volume: 0.45 }],
@@ -59,6 +64,10 @@ const SEGMENTS: Segment[] = [
   [OIL, 16, 25, { drift: 0.3 }],
   [CEMENT, 16, 25, { drift: 0.1, volume: 0.7 }],
   [['LUCK'], 18, 18, { drift: 0.6, dividendTick: 3 }],
+  // power opens higher together for three days, and HUBC pays a dividend at the end of it
+  [POWER, 16, 25, { drift: 0.4, volume: 1.1 }],
+  [POWER, 20, 22, { gap: 1, drift: 0.5, volume: 1.7 }],
+  [['HUBC'], 22, 22, { gap: 1, drift: 0.5, volume: 1.7, dividendTick: 3 }],
   // a relief rally: nearly everything jumps for a day
   ['*', 17, 17, { gap: 1.2, drift: 0.6, volume: 1.6 }],
   [['MARI'], 16, 40, { drift: 1.1, volume: 1.3 }],
@@ -73,6 +82,9 @@ const SEGMENTS: Segment[] = [
   [['PPL', ...OIL_FOLLOWERS], 26, 40, { drift: 0.1 }],
   [['FCCL'], 26, 40, { drift: 1.1, volume: 1.4 }],
   [['LUCK', 'DGKC', ...CEMENT_FOLLOWERS], 26, 40, { drift: 0.2 }],
+  [['HUBC'], 26, 40, { drift: 0.7, volume: 1.2 }],
+  [['KEL'], 28, 40, { drift: -1.1, volume: 0.8 }],
+  [POWER_FOLLOWERS, 26, 40, { drift: 0.1 }],
 ];
 
 function plan(ticker: string, day: number): DayPlan | undefined {
@@ -98,7 +110,7 @@ export const twoMonths: Scenario = {
     4: 'SYS keeps climbing; everyone else has an ordinary day.',
     5: 'Banks: they all open higher together, and the district rallies.',
     6: 'Oil: OGDC frenzy, yet its plot stays in plain daylight: busy is not up.',
-    7: 'The bank rally holds.',
+    7: 'Power: K-Electric jumps on heavy trading, and arcs leap over its plant. The bank rally holds.',
     8: 'The banks rally for a fourth day.',
     9: 'Cement weakens: fewer trucks, slower conveyors.',
     10: 'Cement: DGKC is halted mid-day; only its plot freezes.',
@@ -111,9 +123,9 @@ export const twoMonths: Scenario = {
     17: 'A relief rally: almost everything opens higher, and the sky clears.',
     18: 'LUCK announces a dividend, but cement still lags.',
     19: 'Sizes follow market cap, which moves slowly: the selloff is still working its way through the sites.',
-    20: 'Banks and tech keep recovering; cement lags.',
+    20: 'Power: every company opens higher together, and the district rallies.',
     21: 'The recovery runs on in banks and tech.',
-    22: 'Banks and tech keep recovering.',
+    22: 'Power rallies for a third day, and HUBC announces a dividend.',
     23: 'Oil: MARI has climbed steadily since the selloff.',
     24: 'HBL has started to slide.',
     25: 'The recovery runs on in banks and tech.',
@@ -126,7 +138,7 @@ export const twoMonths: Scenario = {
     32: 'MEBL edges up, while HBL and OGDC sink to new lows.',
     33: 'Cement: FCCL keeps recovering; LUCK and DGKC barely move.',
     34: 'Tech: SYS keeps growing.',
-    35: 'Cement: FCCL keeps recovering.',
+    35: 'Power: HUBC keeps climbing while K-Electric slides, its newest generator shut down.',
     36: 'MEBL and SYS keep climbing.',
     37: 'Banks hold their gains; HBL and OGDC keep sliding.',
     38: 'PPL and TRG edge up.',

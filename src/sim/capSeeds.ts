@@ -15,6 +15,7 @@ const CYCLES: Record<string, number> = { MEBL: 0.85, HBL: 0.55, UBL: 0.9, OGDC: 
   POL: 0.55, PSO: 0.8, SNGP: 0.3, ATRL: 0.45, APL: 0.6, SSGC: 0.15,
   BWCL: 0.7, MLCF: 0.5, CHCC: 0.85, KOHC: 0.4, PIOC: 0.55, ACPL: 0.2,
   PTC: 0.65, AIRLINK: 0.9, NETSOL: 0.3, WTL: 0.2, TELE: 0.1,
+  HUBC: 0.8, KEL: 0.6, KAPCO: 0.7, NPL: 0.45, NCPL: 0.55, PKGP: 0.9, EPQL: 0.3, LPL: 0.4, SPWL: 0.2, KOHE: 0.5,
 };
 
 export const CAP_SEEDS: Record<string, CapSeed> = Object.fromEntries(COMPANIES.map((c) => [c.ticker, { cap: c.marketCap, cycle: CYCLES[c.ticker] }]));

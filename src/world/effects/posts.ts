@@ -1,12 +1,12 @@
 import type { Archetype } from '../../config/companies';
 import { LOT_SIZE } from '../../config/layout';
-import { bankFootprints, oilFootprints, techFootprints, type Rect } from '../buildings/siteFootprints';
+import { bankFootprints, oilFootprints, powerFootprints, techFootprints, type Rect } from '../buildings/siteFootprints';
 import { cementFootprints } from '../buildings/sitePlan';
 
 /**
  * Where an event's poles stand (two searchlights, the crash siren): on the
  * very corners of the site pad, just inside its curb, whenever a corner is free.
- * Every site's footprints are known (a test checks all four sectors at every
+ * Every site's footprints are known (a test checks every sector at every
  * tier), so where a part occupies a corner the pole takes the nearest free spot
  * along the pad's edge instead. It is never out on the street, where the cars are.
  */
@@ -36,7 +36,7 @@ export function cornerOffset(corner: Corner, depth: number): Spot {
 /** Any site position, relative to the centre of the site. */
 export const postOffset = ([x, z]: Spot, depth: number): Spot => [x - LOT_SIZE / 2, z - depth / 2];
 
-const FOOTPRINTS: Record<Archetype, () => Rect[]> = { cement: cementFootprints, bank: bankFootprints, oil: oilFootprints, tech: techFootprints };
+const FOOTPRINTS: Record<Archetype, () => Rect[]> = { cement: cementFootprints, bank: bankFootprints, oil: oilFootprints, tech: techFootprints, power: powerFootprints };
 
 /** Whether a pole at `spot` keeps clear of every part that exists at this depth. */
 export function spotIsFree(archetype: Archetype, depth: number, [x, z]: Spot): boolean {

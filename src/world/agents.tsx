@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { BufferGeometry, Float32BufferAttribute, LatheGeometry, Vector2, type Group } from 'three';
-import { Ball, Box, Cyl, Dome, mat } from './kit';
+import { Ball, Blob, Box, Cyl, Dome, mat } from './kit';
 import { Static } from './Static';
 import { agentCount, useMotion } from './motion';
 import { wobble } from './calm';
@@ -213,6 +213,25 @@ export function Tanker(props: { cab: string; __src?: string }) {
         <Box size={[0.08, 0.3, 0.6]} at={[1.16, 0.8, 0]} color="#cfe9f7" shadow={false} />
         <Cyl r={0.4} h={1.45} at={[-0.35, 0.92, 0]} rot={[0, 0, Math.PI / 2]} color="#e8e6e1" center />
         <Cyl r={0.41} h={0.12} at={[-0.35, 0.92, 0]} rot={[0, 0, Math.PI / 2]} color={cab} center shadow={false} />
+        {[-0.7, 0.85].map((x) => (
+          <Cyl key={x} r={0.2} h={0.9} at={[x, 0.2, 0]} rot={[Math.PI / 2, 0, 0]} color="#2c2c34" low center shadow={false} />
+        ))}
+      </Static>
+    </group>
+  );
+}
+
+/** Open coal truck, nose along +x, heaped full. */
+export function CoalTruck(props: { cab: string; __src?: string }) {
+  const { cab, __src } = useDraft(props);
+  return (
+    <group userData={__src ? { src: __src } : undefined}>
+      <Static moving single>
+        <Box size={[2.2, 0.3, 0.8]} at={[0, 0.2, 0]} color="#5a544d" />
+        <Box size={[0.6, 0.75, 0.8]} at={[0.85, 0.45, 0]} color={cab} rounded={0.08} />
+        <Box size={[0.08, 0.3, 0.6]} at={[1.16, 0.8, 0]} color="#cfe9f7" shadow={false} />
+        <Box size={[1.5, 0.5, 0.84]} at={[-0.35, 0.5, 0]} color="#8f979c" />
+        <Blob size={[0.62, 0.32, 0.36]} at={[-0.35, 1.0, 0]} color="#33302e" />
         {[-0.7, 0.85].map((x) => (
           <Cyl key={x} r={0.2} h={0.9} at={[x, 0.2, 0]} rot={[Math.PI / 2, 0, 0]} color="#2c2c34" low center shadow={false} />
         ))}

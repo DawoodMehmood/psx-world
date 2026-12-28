@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import type { Group } from 'three';
 import { createRng } from '../../engine/rng';
 import { ROSTER_SIZE } from '../../config/roster';
-import { inflate, mainRoads, overlaps, parkRect, lotRect, districtStreets, center, signSpot, LOT_SIZE, PLAZA_HALF, WORLD_HALF, type Rect } from '../../config/layout';
+import { inflate, mainRoads, overlaps, parkRect, lotRect, districtStreets, center, signSpot, LAND, LOT_SIZE, PLAZA_HALF, type Rect } from '../../config/layout';
 import { SECTORS } from '../../config/sectors';
 import { Box, Car, Cyl, Trees, Ball, type Vec3 } from '../kit';
 import { Static } from '../Static';
@@ -30,23 +30,30 @@ function blockedRects(): Rect[] {
   return [...plots, plaza, ...roads, ...signs, ...landmarks].map((r) => inflate(r, 0.7));
 }
 
-/** Seeded trees scattered on free grass, plus a small park in each district. */
+/** Trees on each piece of land in LAND. */
+const FOREST = [280, 60, 0];
+
+/** Seeded trees on the free grass of one piece of land. */
+function scatter(land: Rect, count: number, seed: number, blocked: Rect[]) {
+  const rng = createRng(seed);
+  const [cx, cz] = center(land);
+  const out: { at: Vec3; size: number; color: string }[] = [];
+  for (let tries = 0; out.length < count && tries < 12000; tries++) {
+    const x = cx + (rng() * 2 - 1) * ((land.maxX - land.minX) / 2 - 1);
+    const z = cz + (rng() * 2 - 1) * ((land.maxZ - land.minZ) / 2 - 1);
+    const spot: Rect = { minX: x - 0.6, maxX: x + 0.6, minZ: z - 0.6, maxZ: z + 0.6 };
+    if (blocked.some((b) => overlaps(b, spot))) continue;
+    if (out.some((t) => Math.hypot(t.at[0] - x, t.at[2] - z) < 1.5)) continue;
+    out.push({ at: [x, 0, z], size: 0.75 + rng() * 0.5, color: TREE_GREENS[Math.floor(rng() * TREE_GREENS.length)] });
+  }
+  return out;
+}
+
+/** Scattered trees, plus a small park in each district. */
 export function Scenery() {
   const trees = useMemo(() => {
-    const rng = createRng(42);
     const blocked = blockedRects();
-    const out: { at: Vec3; size: number; color: string }[] = [];
-    let tries = 0;
-    while (out.length < 280 && tries < 12000) {
-      tries++;
-      const x = (rng() * 2 - 1) * (WORLD_HALF - 1);
-      const z = (rng() * 2 - 1) * (WORLD_HALF - 1);
-      const spot: Rect = { minX: x - 0.6, maxX: x + 0.6, minZ: z - 0.6, maxZ: z + 0.6 };
-      if (blocked.some((b) => overlaps(b, spot))) continue;
-      if (out.some((t) => Math.hypot(t.at[0] - x, t.at[2] - z) < 1.5)) continue;
-      out.push({ at: [x, 0, z], size: 0.75 + rng() * 0.5, color: TREE_GREENS[Math.floor(rng() * TREE_GREENS.length)] });
-    }
-    return out;
+    return LAND.flatMap((land, i) => scatter(land, FOREST[i], 42 + i, blocked));
   }, []);
 
   return (

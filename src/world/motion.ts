@@ -21,7 +21,7 @@ export interface PlotMotion {
   pool: number;
   /** 0–1: extra kiln glow while a big move up is celebrated (cement). */
   heat: number;
-  /** 0–1: how much of a plot's window lighting is knocked out while a big move down lasts (tech). */
+  /** 0–1: how much of a plot's window lighting is knocked out while a big move down lasts (tech, power). */
   blackout: number;
   halted: boolean;
 }

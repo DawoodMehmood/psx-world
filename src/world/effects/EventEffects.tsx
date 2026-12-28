@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { AdditiveBlending, Color, CylinderGeometry, MeshBasicMaterial, MeshStandardMaterial, Object3D, RingGeometry, TorusGeometry, type Group, type InstancedMesh, type Mesh } from 'three';
+import { AdditiveBlending, Color, CylinderGeometry, MeshBasicMaterial, MeshStandardMaterial, Object3D, RingGeometry, TorusGeometry, Vector3, type Group, type InstancedMesh, type Mesh } from 'three';
 import type { Archetype } from '../../config/companies';
 import { createRng } from '../../engine/rng';
 import type { EventType, MarketEvent } from '../../engine/types';
@@ -8,7 +8,8 @@ import { LOT_SIZE } from '../../config/layout';
 import { Ball, Box, Cyl, GEO, mat } from '../kit';
 import { useMotion } from '../motion';
 import { blink, effectTime, isCalm, particles, useCalm, wobble } from '../calm';
-import { BANK, OIL, TECH } from '../buildings/siteFootprints';
+import { BANK, OIL, POWER, TECH } from '../buildings/siteFootprints';
+import { PYLON_H } from '../buildings/sitePlan';
 import { eventPosts, postOffset, POST_BASE_R } from './posts';
 
 /** Effects are placed in coordinates centered on the site; `size` is the site's side. */
@@ -32,6 +33,7 @@ const SECTOR_EFFECTS: Partial<Record<Archetype, Partial<Record<EventType, (p: Ef
   bank: { BIG_UP: GoldConfetti, BIG_DOWN: PlazaRain },
   oil: { BIG_UP: Gusher, BIG_DOWN: SmokeColumn },
   tech: { BIG_UP: DroneShow, BIG_DOWN: CampusStorm },
+  power: { BIG_UP: Surge, BIG_DOWN: PowerCut },
 };
 
 /**
@@ -486,8 +488,8 @@ function DroneShow({ top, accent, depth }: EffectProps) {
   );
 }
 
-/** Tech, big move down: the sirens, a rain cloud over the campus, and part of the windows go dark while it lasts. */
-function CampusStorm(p: EffectProps) {
+/** Knocks out part of the plot's lighting for as long as the effect lasts. */
+function useBlackout() {
   const motion = useMotion();
   useFrame((_, dt) => {
     motion.blackout += (1 - motion.blackout) * Math.min(1, dt * 3);
@@ -498,10 +500,71 @@ function CampusStorm(p: EffectProps) {
     },
     [motion],
   );
+}
+
+/** Tech, big move down: the sirens, a rain cloud over the campus, and part of the windows go dark while it lasts. */
+function CampusStorm(p: EffectProps) {
+  useBlackout();
   return (
     <>
       <Alarm {...p} smoke={false} />
       <RainCloud {...p} />
+    </>
+  );
+}
+
+/** Power, big move down: the sirens and a power cut. The windows go dark, the steam stops and nothing runs on the lines. */
+function PowerCut(p: EffectProps) {
+  useBlackout();
+  return <Alarm {...p} smoke={false} />;
+}
+
+const ARC_STEPS = 12;
+const ARC_COLORS = ['#fff3a0', '#9fe4ff', '#ffffff'];
+
+/** Power, big move up: arcs of electricity leap from the pylon over the plant to the first cooling tower, in a shower of sparks. */
+function Surge(p: EffectProps) {
+  const { magnitude, top, depth, seed } = p;
+  const arcs = 2 + Math.round(magnitude);
+  const mesh = useRef<InstancedMesh>(null);
+  const material = useMemo(() => new MeshBasicMaterial({ color: '#c9f1ff', toneMapped: false }), []);
+  const points = useMemo(() => Array.from({ length: ARC_STEPS + 1 }, () => new Vector3()), []);
+  const [ax, az] = postOffset([POWER.pylons[0][0], POWER.pylons[0][1]], depth);
+  const [bx, bz] = postOffset([POWER.towers[0].at[0], POWER.towers[0].at[1]], depth);
+  useFrame(({ clock }) => {
+    const m = mesh.current;
+    if (!m) return;
+    // the arcs take a new jagged path a few times a second; when calm they hold one
+    const shape = isCalm() ? 0 : Math.floor(clock.elapsedTime * 6);
+    for (let a = 0; a < arcs; a++) {
+      const jag = (i: number, axis: number) => {
+        const s = Math.sin((seed + shape * 7 + a * 31 + i * 13 + axis * 57) * 12.9898) * 43758.5453;
+        return (s - Math.floor(s) - 0.5) * 0.9;
+      };
+      points.forEach((v, i) => {
+        const f = i / ARC_STEPS;
+        const free = i === 0 || i === ARC_STEPS ? 0 : 1;
+        const rise = Math.sin(Math.PI * f) * (1 + a * 0.8);
+        v.set(ax + (bx - ax) * f + jag(i, 0) * free, PYLON_H + (top - 2.4 - PYLON_H) * f + rise + jag(i, 1) * free, az + (bz - az) * f + jag(i, 2) * free);
+      });
+      for (let i = 0; i < ARC_STEPS; i++) {
+        const [from, to] = [points[i], points[i + 1]];
+        dummy.position.lerpVectors(from, to, 0.5);
+        dummy.up.set(0, 1, 0);
+        dummy.rotation.set(0, Math.atan2(to.x - from.x, to.z - from.z), 0, 'YXZ');
+        dummy.rotation.x = -Math.atan2(to.y - from.y, Math.hypot(to.x - from.x, to.z - from.z));
+        dummy.scale.set(0.09, 0.09, from.distanceTo(to) + 0.05);
+        dummy.updateMatrix();
+        m.setMatrixAt(a * ARC_STEPS + i, dummy.matrix);
+      }
+    }
+    dummy.rotation.order = 'XYZ'; // the other effects share this object
+    m.instanceMatrix.needsUpdate = true;
+  });
+  return (
+    <>
+      <instancedMesh ref={mesh} args={[GEO.box, material, arcs * ARC_STEPS]} frustumCulled={false} />
+      <Fireworks {...p} palette={ARC_COLORS} />
     </>
   );
 }

@@ -7,7 +7,7 @@ import { COMPANY_BY_TICKER } from '../../config/companies';
 import { LOTS_PER_DISTRICT, plotOf } from '../../config/roster';
 import { SECTORS } from '../../config/sectors';
 import { useRosterStore } from '../../store/useRosterStore';
-import { lotCenter, WORLD_HALF } from '../../config/layout';
+import { LAND, lotCenter, WORLD_HALF } from '../../config/layout';
 import { useWorldStore } from '../../store/useWorldStore';
 import { Exchange } from '../buildings/Exchange';
 import { CompanyPlot } from '../CompanyPlot';
@@ -21,9 +21,15 @@ import { LabelProjector } from '../labels';
 
 /** Camera sits on the (1, 1, 1) diagonal: a true isometric view. */
 const CAM_DIST = 100;
-const PAN_LIMIT = WORLD_HALF - 6;
+/** How far the middle of the view can go: a little inside the land's outer edges. */
+const PAN = {
+  minX: Math.min(...LAND.map((r) => r.minX)) + 6,
+  maxX: Math.max(...LAND.map((r) => r.maxX)) - 6,
+  minZ: Math.min(...LAND.map((r) => r.minZ)) + 6,
+  maxZ: Math.max(...LAND.map((r) => r.maxZ)) - 6,
+};
 
-/** Zoom at which the whole island fits. At this angle its screen footprint is about 2.9 × 1.85 world-half-widths. */
+/** Zoom at which the main island fits; the measure for every other zoom, so it leaves the second island out (minZoom shows everything). At this angle its screen footprint is about 2.9 × 1.85 world-half-widths. */
 export const fitZoom = (width: number, height: number) => Math.min(width / (WORLD_HALF * 2.9), height / (WORLD_HALF * 1.85));
 
 export function WorldCanvas() {
@@ -102,9 +108,9 @@ function IsoControls() {
         const t = c.target;
         // The pan limit grows with zoom: fully zoomed out the city stays near the middle, closer in you can pan to any edge.
         const zoomed = ((c.object as { zoom: number }).zoom / fit - 0.8) / 0.7;
-        const limit = PAN_LIMIT * (0.25 + 0.75 * Math.max(0, Math.min(1, zoomed)));
-        const cx = Math.max(-limit, Math.min(limit, t.x));
-        const cz = Math.max(-limit, Math.min(limit, t.z));
+        const share = (0.25 + 0.75 * Math.max(0, Math.min(1, zoomed)));
+        const cx = Math.max(PAN.minX * share, Math.min(PAN.maxX * share, t.x));
+        const cz = Math.max(PAN.minZ * share, Math.min(PAN.maxZ * share, t.z));
         t.set(cx, 0, cz);
         // Keep the camera at its fixed isometric offset. Zoom-to-cursor also nudges an orthographic
         // camera's position, and over many zooms that drift carried the city past the far plane.

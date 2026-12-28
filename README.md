@@ -2,7 +2,7 @@
 
 A cartoon isometric city that visualizes the Pakistan Stock Exchange. See [SPEC.md](SPEC.md) for the full design and [DESIGN.md](DESIGN.md) for the data rules behind it (sizes, the level ladder, construction) and build notes.
 
-**Status: M3 done (full city), M4 polish under way.** The city has 24 companies on the map, six per district, picked from a pool of 36; you can swap any lot for another company of its sector. Each site climbs a 10-level ladder that follows the company's market cap, with its own art per sector (cement, banks, oil and gas, tech), and winds down again when the cap falls. The default scenario, *Two months on the Exchange* (40 days), has rallies, a halt, a market-wide selloff, an uneven recovery, companies that grow and companies that wind down. *Lucky Cement in focus* (39 days) is in the scenario picker. Districts and the whole market react too: park landmarks, lamps, bunting and traffic follow each sector; the Exchange's dome light and plaza crowd follow the market; the sky clouds over in a selloff and rains when the market is stormy. Company names, share counts and starting market caps are real; every price, volume and event is simulated.
+**Status: M3 done (full city), M4 polish under way.** The city has 30 companies on the map, six per district, picked from a pool of 46; you can swap any lot for another company of its sector. Each site climbs a 10-level ladder that follows the company's market cap, with its own art per sector (cement, banks, oil and gas, tech, power), and winds down again when the cap falls. The default scenario, *Two months on the Exchange* (40 days), has rallies, a halt, a market-wide selloff, an uneven recovery, companies that grow and companies that wind down. *Lucky Cement in focus* (39 days) is in the scenario picker. Districts and the whole market react too: park landmarks, lamps, bunting and traffic follow each sector; the Exchange's dome light and plaza crowd follow the market; the sky clouds over in a selloff and rains when the market is stormy. Company names, share counts and starting market caps are real; every price, volume and event is simulated.
 
 ## Run
 
@@ -27,13 +27,13 @@ A company's card also has **Company on this lot** (swap in another company of th
 | State | How it shows |
 |---|---|
 | Today's direction | Light on the ground: a warm sunlit patch over the plot when up, a cloud shadow when down, plain daylight when flat |
-| Activity (volume vs normal) | Cement: trucks, conveyor, smoke, kiln glow. Banks: people, cars, lit windows. Oil: pumpjack pace, flare size, tankers. Tech: data pulses, server lights, lit windows, drones |
+| Activity (volume vs normal) | Cement: trucks, conveyor, smoke, kiln glow. Banks: people, cars, lit windows. Oil: pumpjack pace, flare size, tankers. Tech: data pulses, server lights, lit windows, drones. Power: steam, generator fans, sparks on the lines, coal trucks |
 | Volatility | Style of movement: people, vehicles and machines stroll when calm and run when the price is wild |
-| Health (20-day) | Decline idles existing capacity: kiln lines mothballed, pumpjacks shut in, buildings closed with TO LET boards, bays coned off, crews cut; struggling adds weeds and neglect. Health never builds or removes anything |
+| Health (20-day) | Decline idles existing capacity: kiln lines mothballed, pumpjacks shut in, generators shut down, buildings closed with TO LET boards, bays coned off, crews cut; struggling adds weeds and neglect. Health never builds or removes anything |
 | Size and growth | Market cap sets a level from 1 to 10. Going up adds a building or an upgrade, one project at a time, and levels 4 and 7 enlarge the site (6 → 10 → 14 rows of its 14×14 lot, toward the camera). A falling cap winds levels down under tarps |
 | District (park) | Landmark works harder when the sector is busy; lamps shine bright when most companies are up and dim when most are down; sunlit or shaded park; bunting when the whole sector rallies; cars on the district streets |
 | Whole market | Exchange dome light and the light on its plaza = breadth, plaza crowd = activity; sky warm in a broad rally, overcast in a broad selloff, rain when stormy |
-| Events | Big jump: gold confetti (banks), a gusher (oil), confetti and hot kilns (cement), a drone show (tech). Big drop: a siren, with a rain cloud (banks, tech), a smoke column (oil) or a dust cloud (cement). Also searchlights (volume spike), a gold beam and ring (new high), a rain cloud (new low), barrier tape (halt), a green pulse (resume), a coin shower (dividend) |
+| Events | Big jump: gold confetti (banks), a gusher (oil), confetti and hot kilns (cement), a drone show (tech), arcs of electricity (power). Big drop: a siren, with a rain cloud (banks, tech), a smoke column (oil), a dust cloud (cement) or a power cut (power). Also searchlights (volume spike), a gold beam and ring (new high), a rain cloud (new low), barrier tape (halt), a green pulse (resume), a coin shower (dividend) |
 
 Every archetype uses the same site plan (a vehicle strip along the side street, tall buildings on the back edges, low ones in front, a strip of land added at the front each time the site grows); it is described at the top of `src/world/buildings/shared.tsx`.
 
@@ -43,7 +43,7 @@ Every archetype uses the same site plan (a vehicle strip along the side street, 
 |---|---|
 | `src/config/` | Sectors, the pool of companies, the roster (who stands on which lot) and the city layout (tile grid, lots, roads) |
 | `src/world/kit.tsx` | Low-poly building kit: shared geometries and flat-color materials |
-| `src/world/buildings/` | The Exchange and one recipe per archetype (bank, oil, cement, tech), plus the site geometry as plain numbers (`sitePlan.ts`, `siteFootprints.ts`) that the tests check for overlaps |
+| `src/world/buildings/` | The Exchange and one recipe per archetype (bank, oil, cement, tech, power), plus the site geometry as plain numbers (`sitePlan.ts`, `siteFootprints.ts`) that the tests check for overlaps |
 | `src/world/scene/` | Canvas, isometric camera and controls, ground, roads, trees, districts, sky and weather |
 | `src/world/Static.tsx` | Merges parts that never move into a few meshes; the main thing keeping draw calls down |
 | `src/world/labels.tsx` | World-anchored DOM labels |
@@ -68,6 +68,16 @@ Every archetype uses the same site plan (a vehicle strip along the side street, 
 Each district has eight lots and uses six; the count is `ROSTER_SIZE`. The level ladder is in `src/engine/ladder.ts`, and each archetype's art and decline are in its file in `src/world/buildings/`.
 
 Building height comes from company size (market cap, which moves slowly) and finished upgrades. A day's price move never changes height (SPEC §7).
+
+## Add a sector
+
+Power, the fifth, is the example to follow; TypeScript points out most of the places that need an entry.
+
+1. **Land:** add the sector to `src/config/sectors.ts`, last, with an `origin`. Three avenue ends are still free: give the new island a rectangle in `LAND` (`src/config/layout.ts`) and run that avenue out to it, as `BACK_AVENUE_END` does. Leave the gap: the sound test fails when districts are close enough to hear each other.
+2. **Companies:** at least six in `companies.ts`, plus `ARCHETYPE_OF`, `SITE_TIERS`, the default roster and `CYCLES`.
+3. **Art:** a file in `src/world/buildings/` with all ten levels and the decline, its footprints in `siteFootprints.ts` (and `FOOTPRINTS` in `effects/posts.ts`), its vehicle in `agents.tsx`, and the park landmark in `scene/District.tsx`.
+4. **Events, sound, words:** `SECTOR_EFFECTS` in `EventEffects.tsx`, a loop in `src/sound/loops.ts`, `src/ui/explain.ts`, the legend, and a gallery entry.
+5. **Story and tests:** a part in `twoMonths.ts`, and the sector in the footprint, site-plan, sound and engine tests.
 
 ## Write a scenario
 

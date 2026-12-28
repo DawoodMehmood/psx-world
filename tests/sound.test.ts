@@ -125,11 +125,11 @@ describe('proximity', () => {
     }
   });
 
-  it('leaves only a low motor between the pumpjack squeals, with no whine', () => {
+  /** The loudest single tone from 400 to 2,200 Hz in half a second of a sector's loop. */
+  const loudestIn = (id: 'oil' | 'power') => {
     const rate = 8000;
     let seed = 1;
-    const loop = sectorLoop('oil', rate, () => (seed = (seed * 16807) % 2147483647) / 2147483647);
-    // half a second from the pause after each squeal, and one from the middle of a squeal
+    const loop = sectorLoop(id, rate, () => (seed = (seed * 16807) % 2147483647) / 2147483647);
     const strength = (from: number, hz: number) => {
       let re = 0;
       let im = 0;
@@ -139,14 +139,24 @@ describe('proximity', () => {
       }
       return (Math.hypot(re, im) * 4) / rate;
     };
-    const loudest = (from: number) => Math.max(...Array.from({ length: 900 }, (_, k) => strength(from, 400 + k * 2)));
+    return (from: number) => Math.max(...Array.from({ length: 900 }, (_, k) => strength(from, 400 + k * 2)));
+  };
+
+  it('leaves only a low motor between the pumpjack squeals, with no whine', () => {
+    // the pause after each squeal, then the middle of a squeal
+    const loudest = loudestIn('oil');
     expect(loudest(3)).toBeLessThan(0.01);
     expect(loudest(6)).toBeLessThan(0.01);
     expect(loudest(1.5)).toBeGreaterThan(0.05);
   });
 
+  it('hums low at the power station, with no whine or buzz at any moment', () => {
+    const loudest = loudestIn('power');
+    for (let from = 0; from < 12; from += 1) expect(loudest(from), `${from} s`).toBeLessThan(0.02);
+  });
+
   it('has no steady beat in the sites that once sounded like a train', () => {
-    for (const id of ['banks', 'oil', 'cement'] as const)
+    for (const id of ['banks', 'oil', 'cement', 'power'] as const)
       for (const start of [1, 77, 4242]) {
         let seed = start;
         expect(beat(sectorLoop(id, 8000, () => (seed = (seed * 16807) % 2147483647) / 2147483647), 8000), `${id} ${start}`).toBeLessThan(0.35);

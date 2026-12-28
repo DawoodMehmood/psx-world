@@ -1,7 +1,7 @@
 import { BAY_Z } from './sitePlan';
 
 /*
- * Ground footprints of everything that can stand on a bank, oil or tech site
+ * Ground footprints of everything that can stand on a bank, oil, tech or power site
  * (every tier, every upgrade), as plain rectangles in site coordinates, so
  * tests can check that nothing overlaps, nothing crowds the pad's edge and the
  * corners stay free for the event poles. Keep them in step with the site code:
@@ -120,6 +120,53 @@ export function techFootprints(): Rect[] {
     rect('tree a', 3.6, 9.9, 0.8, 0.8),
     rect('tree b', 4.4, 10.6, 0.8, 0.8),
     rect('tree c', 9.2, 10.6, 0.8, 0.8),
+    ...bays(),
+  ];
+}
+
+// ── power ────────────────────────────────────────────────────────────────────
+
+export const POWER = {
+  /** Cooling towers in build order: the first is there from the start, then slots 1 and 4. `r` is the base radius. */
+  towers: [
+    { at: [2.2, 2.2], r: 1.6 },
+    { at: [2.1, 8.1], r: 1.45 },
+    { at: [2.1, 12.1], r: 1.45 },
+  ],
+  /** Generator halls in build order: the first is there from the start, then slots 0, 2 and 3. */
+  halls: [
+    [3.4, 4.9],
+    [7.6, 4.9],
+    [8.0, 8.2],
+    [8.0, 12.2],
+  ],
+  hall: { w: 3.6, d: 1.6, h: 1.3 },
+  boiler: { at: [5.4, 1.5], w: 2.2, d: 2.0 },
+  stack: { at: [7.4, 1.1] },
+  /** The wind turbine the last upgrade adds. */
+  turbine: { at: [8.8, 0.8] },
+  switchyard: { at: [9.4, 2.7], w: 2.8, d: 1.5 },
+  /** The first pylon, and the one across the yard that the level-6 upgrade adds. */
+  pylons: [
+    [10.5, 0.95],
+    [0.8, 6.05],
+  ],
+  coal: { at: [4.9, 8.1], r: 0.95 },
+  solar: { at: [4.8, 12.1], w: 2.0, d: 3.2 },
+} as const;
+
+export function powerFootprints(): Rect[] {
+  const { boiler, switchyard, coal, solar, hall } = POWER;
+  return [
+    ...POWER.towers.map((t, i) => rect(`cooling tower ${i}`, t.at[0], t.at[1], t.r * 2, t.r * 2)),
+    ...POWER.halls.map((p, i) => rect(`generator hall ${i}`, p[0], p[1], hall.w, hall.d)),
+    rect('boiler house', boiler.at[0], boiler.at[1], boiler.w, boiler.d),
+    rect('stack', POWER.stack.at[0], POWER.stack.at[1], 0.9, 0.9),
+    rect('wind turbine', POWER.turbine.at[0], POWER.turbine.at[1], 0.6, 0.6),
+    rect('switchyard', switchyard.at[0], switchyard.at[1], switchyard.w, switchyard.d),
+    ...POWER.pylons.map((p, i) => rect(`pylon ${i}`, p[0], p[1], 0.8, 0.8)),
+    rect('coal heap', coal.at[0], coal.at[1], coal.r * 2, coal.r * 2),
+    rect('solar field', solar.at[0], solar.at[1], solar.w, solar.d),
     ...bays(),
   ];
 }

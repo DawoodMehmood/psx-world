@@ -38,6 +38,12 @@ const ACTIVITY_LOOK: Record<Archetype, Record<Activity, string>> = {
     BUSY: 'rapid pulses, blinking servers, drones out',
     FRENZY: 'pulses racing, every window lit, a swarm of drones',
   },
+  power: {
+    QUIET: 'thin steam, few lit windows, a rare spark on the lines',
+    NORMAL: 'steady steam and generators turning',
+    BUSY: 'thick steam, generators speed up, more coal trucks',
+    FRENZY: 'steam billowing, every window lit, sparks racing down the lines',
+  },
 };
 
 /** What weak and struggling health look like on each kind of site (SPEC §8, decline). */
@@ -57,6 +63,10 @@ const DECLINE_LOOK: Record<Archetype, Partial<Record<Health, string>>> = {
   tech: {
     WEAK: 'the front-most building has gone dark with a TO LET board, a courier bay is coned off and fewer people are around',
     STRUGGLING: 'only the HQ stays open, the data centers are dark, the café is shut and the lawn is overgrown',
+  },
+  power: {
+    WEAK: 'the newest generator hall is shut down, a cooling tower has gone cold, a truck bay is closed and the crew is cut back',
+    STRUGGLING: 'only the first generator and its cooling tower run, most truck bays are closed and weeds grow in the yard',
   },
 };
 

@@ -1,7 +1,7 @@
 import { logPosition } from '../engine/size';
 import { SECTOR_BY_ID, type SectorId } from './sectors';
 
-export type Archetype = 'bank' | 'oil' | 'cement' | 'tech';
+export type Archetype = 'bank' | 'oil' | 'cement' | 'tech' | 'power';
 
 export interface CompanyDefinition {
   ticker: string;
@@ -27,7 +27,7 @@ export function accentFor(ticker: string): string {
   return `hsl(${hue} 62% 46%)`;
 }
 
-const ARCHETYPE_OF: Record<SectorId, Archetype> = { banks: 'bank', oil: 'oil', cement: 'cement', tech: 'tech' };
+const ARCHETYPE_OF: Record<SectorId, Archetype> = { banks: 'bank', oil: 'oil', cement: 'cement', tech: 'tech', power: 'power' };
 
 /**
  * Every company the city can show: the candidates for each district's lots.
@@ -77,6 +77,18 @@ const RAW_COMPANIES: RawCompany[] = [
   { ticker: 'NETSOL', name: 'NetSol Technologies', sectorId: 'tech', marketCap: 10.4, sharesOutstanding: 89836923 },
   { ticker: 'WTL', name: 'Worldcall Telecom', sectorId: 'tech', marketCap: 6.7, sharesOutstanding: 4982289186 },
   { ticker: 'TELE', name: 'Telecard', sectorId: 'tech', marketCap: 2.5, sharesOutstanding: 338625000 },
+
+  // power generation and distribution (price × shares, dps.psx.com.pk, 28 Dec 2026)
+  { ticker: 'HUBC', name: 'Hub Power Company', sectorId: 'power', marketCap: 271.2, accent: '#e2552f', sharesOutstanding: 1297154400 },
+  { ticker: 'KEL', name: 'K-Electric', sectorId: 'power', marketCap: 148, accent: '#2468b8', sharesOutstanding: 27615194245 },
+  { ticker: 'KAPCO', name: 'Kot Addu Power', sectorId: 'power', marketCap: 22.8, accent: '#2f9e6a', sharesOutstanding: 880253228 },
+  { ticker: 'NPL', name: 'Nishat Power', sectorId: 'power', marketCap: 15.8, accent: '#8a4fc4', sharesOutstanding: 354088500 },
+  { ticker: 'NCPL', name: 'Nishat Chunian Power', sectorId: 'power', marketCap: 14.5, accent: '#d4a017', sharesOutstanding: 367346939 },
+  { ticker: 'PKGP', name: 'Pakgen Power', sectorId: 'power', marketCap: 11.1, accent: '#c93f73', sharesOutstanding: 372081591 },
+  { ticker: 'EPQL', name: 'Engro Powergen Qadirpur', sectorId: 'power', marketCap: 7.9, accent: '#e09a24', sharesOutstanding: 323800000 },
+  { ticker: 'LPL', name: 'Lalpir Power', sectorId: 'power', marketCap: 4.9, accent: '#3f8f9e', sharesOutstanding: 279838732 },
+  { ticker: 'SPWL', name: 'Saif Power', sectorId: 'power', marketCap: 2.9, accent: '#5a6fd0', sharesOutstanding: 386471779 },
+  { ticker: 'KOHE', name: 'Kohinoor Energy', sectorId: 'power', marketCap: 2.5, accent: '#8f6b3e', sharesOutstanding: 169458614 },
 ];
 
 /** Scale is each company's place in its sector's cap range, so UBL (Rs 1,026B) reads bigger than MEBL (Rs 955B), and TRG far smaller than a placeholder would have said. */
@@ -114,6 +126,7 @@ export const SITE_TIERS: Record<Archetype, SiteTier[]> = {
   bank: STANDARD_TIERS,
   oil: STANDARD_TIERS,
   tech: STANDARD_TIERS,
+  power: STANDARD_TIERS,
 };
 
 export const siteTier = (c: CompanyDefinition, tier: number) => SITE_TIERS[c.archetype][Math.min(tier, SITE_TIERS[c.archetype].length) - 1];

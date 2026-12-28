@@ -219,9 +219,24 @@ Level 1 is the core site and always exists. **Footprint** (rows of the 14×14 lo
 | 9 | B | dish farm |
 | 10 | U | sky bridge from HQ to office block; rooftop crown |
 
-### Adding a fifth sector
+### Power (power station)
 
-A sector is complete when it defines: **the 10-level ladder, its closure order (§6), its activity actors, its hard-up effect, its hard-down effect, and its district landmark.** Everything else is shared.
+| Lvl | Type | Adds |
+|---|---|---|
+| 1 | core | cooling tower, boiler house and stack, generator hall, switchyard, pylon |
+| 2 | B | second generator hall |
+| 3 | U | taller stack |
+| 4 | B + site | second cooling tower (and the coal heap) |
+| 5 | B | third generator hall |
+| 6 | U | two more transformers; second pylon, lines across the yard |
+| 7 | B + site | fourth generator hall |
+| 8 | B | third cooling tower |
+| 9 | B | solar field |
+| 10 | U | glass control room on the boiler house; wind turbine |
+
+### Adding another sector
+
+A sector is complete when it defines: **the 10-level ladder, its closure order (§6), its activity actors, its hard-up effect, its hard-down effect, and its district landmark.** Everything else is shared. The files to touch are listed in README, *Add a sector*.
 
 ## 5. How growth and decline happen over time
 
@@ -269,6 +284,7 @@ Closure applies to the newest ⌈⅓⌉ (WEAK) of built **buildings**; upgrades 
 | **Oil & Gas** | newest pumpjack shut in: still, grey, red tag | only the first pumpjack runs; flare out, tanks rusting, dry scrub |
 | **Cement** | newest kiln line mothballed under tarp, no smoke; about a third of bays coned off | only the first kiln line; most bays closed; windows boarded, silos patched, weeds |
 | **Tech** | front-most building closed: servers dark, TO LET board | only the HQ open; café shut, lawn overgrown |
+| **Power** | newest generator hall shut down: grey, dark, red tag; newest cooling tower cold | only the first hall and cooling tower run; weeds |
 
 All archetypes also cone off bays and reduce the crew in proportion.
 
@@ -280,6 +296,7 @@ All archetypes also cone off bays and reduce the crew in proportion.
 | **Oil & Gas** | pumpjacks nodding slowly, small flare | pumpjacks fast, big flare, tankers in every bay |
 | **Cement** | slow conveyor, one truck parked | fast conveyor, trucks in every bay, kiln glow, thick smoke |
 | **Tech** | rare data pulses on the network line | rapid pulses, lit server windows, delivery drones over the HQ |
+| **Power** | thin steam, a rare spark on the lines | thick steam, fast generator fans, sparks racing on the lines, coal trucks in every bay |
 
 ### Hard-move effects, per sector
 
@@ -289,6 +306,7 @@ All archetypes also cone off bays and reduce the crew in proportion.
 | **Oil & Gas** | a gusher shooting up from the wellhead | black smoke column |
 | **Cement** | confetti and bright kiln glow | dust cloud over the yard |
 | **Tech** | drone light show | rain cloud; partial window blackout |
+| **Power** | arcs of electricity from the pylon to the cooling tower | power cut: windows dark, steam and sparks stop |
 
 ## 7. Timescales and late joiners
 
@@ -339,7 +357,7 @@ If the live source only provides daily or delayed data, the fast factors update 
 
 - **Prices are as published**, not adjusted. Splits and bonus issues go in `splits` and the adapter restates older prices and volumes. Cash dividends and rights issues are not adjusted for.
 - **`shares`** is the count now, after every split. Past market caps are adjusted close × that count, so other changes in share count are missed.
-- **Every company in the pool** is needed, not just the 24 on the map, because any lot can be swapped. Bad or missing data throws an error that lists the problems.
+- **Every company in the pool** is needed, not just the 30 on the map, because any lot can be swapped. Bad or missing data throws an error that lists the problems.
 - **No bar on a trading day** means nothing traded: the last close stands and the site is quiet. It is not a halt; `halt: [from, to]` on a bar is, in ticks 0–7.
 - **History:** at least 20 days before the replay for health and activity, 250 for a cycle position, about 1,250 for the full five years.
 - **Inside a day is assumed.** Daily data has four prices, so the 8 ticks run open → low → high → close on an up day (high first on a down day), with volume spread evenly. Closes, health and day volume are exact; volatility and the time of day of a move are not. A feed with intraday prices should fill `observations` itself.
@@ -433,13 +451,21 @@ Open the **Lab tab of the bottom dock** (next to Player; or press **B**, or "Ope
 
 ### More companies per sector: lots and rosters (built)
 
-- **Lots are separate from companies.** A district is a 3×3 grid of cells (eight lots plus the park in the far corner); the world is 120 wide. `config/roster.ts` says who stands where: six per district by default (hand-picked for variety of size, not top-N by cap), chosen from a pool of 36 real companies (10 banks, 9 oil and gas, 9 cement, 8 tech). Oil is now "Oil & Gas" and includes marketing and refining names, since only four exploration companies are listed.
+- **Lots are separate from companies.** A district is a 3×3 grid of cells (eight lots plus the park in the far corner); the main island is 120 wide. `config/roster.ts` says who stands where: six per district by default (hand-picked for variety of size, not top-N by cap), chosen from a pool of 46 real companies (10 banks, 9 oil and gas, 9 cement, 8 tech, 10 power). Oil is now "Oil & Gas" and includes marketing and refining names, since only four exploration companies are listed.
 - **Swaps are personal.** The company card has "Company on this lot": pick any company of that sector; choosing one already on another lot trades places. Saved in this browser only (`psx-world-roster`); "Back to the default city" clears it. Pure logic and tests in `config/roster.ts`. A swap changes the lot instantly: the site snaps to the new company's level, with no wind-down and rebuild yet.
 - **Sectors read all their companies.** Sector breadth and mood use the whole pool, shown or not, so the district's mood does not change when you swap. The demo scenario has every pool company follow a leader in its sector.
 - **Per-company random streams** in the generator, so adding a company never changes anyone else's numbers.
 - **Opening view** is centred on the Exchange at about the old zoom; the whole island is one zoom-out away.
 - **Performance:** with 24 lots the first measurement was ~2,460 draw calls; after the perf pass it is ~960 per frame averaged (peak frames ~1,265; day 40 ~1,180). See the skill's 2026-11-23 notes for what changed and the remaining levers.
 - Accents for new companies are derived from the ticker. The spare two lots per district are open ground for now.
+
+### A fifth sector: power (built)
+
+- **Its own island.** The four quadrants were full, so power stands at the end of the back avenue, across a short causeway. Nothing that was there moved: a sector can now have an `origin`, and `LAND` lists the pieces of land. It began as a peninsula touching the main island; the sound test caught that banks and tech could then be heard from it, so there is a gap.
+- **Zoom and hearing distance are still measured from the main island**, so the opening view and the sound are unchanged. Zooming right out shows both islands.
+- **Companies:** ten, with prices and share counts read from dps.psx.com.pk on 28 December 2026. The same licence question as for the other companies' figures applies (§10).
+- **Sound:** mains hum that stops at 200 Hz, a low turbine rumble and an uneven sigh of steam. A test checks that nothing whines above it.
+- **Cost:** 25% more companies on the map for about 13% more draw calls and 14% more triangles in the opening view. Figures are in the skill's 2026-12-28 entry.
 
 ## 12. Items to tune by eye, and open questions
 

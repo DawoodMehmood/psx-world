@@ -1,7 +1,7 @@
 import { useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Color, Object3D, type DirectionalLight, type HemisphereLight, type InstancedMesh } from 'three';
-import { WORLD_HALF } from '../../config/layout';
+import { LAND, type Rect } from '../../config/layout';
 import type { MarketMood } from '../../engine/types';
 import { useMarketVisual } from '../../store/useSimStore';
 import { shadowRadius } from './shadowFit';
@@ -114,17 +114,19 @@ export function Weather() {
   );
 }
 
-const DROPS = 700;
+const DROPS = 840;
 const RAIN_TOP = 30;
 
-/** Light rain over the island: thin streaks that fade in and out with the storm. */
+/** A point a share of the way across a piece of land. */
+const over = (r: Rect, u: number, v: number) => ({ x: r.minX + u * (r.maxX - r.minX), z: r.minZ + v * (r.maxZ - r.minZ) });
+
+/** Light rain over the land (one drop in six on the second island): thin streaks that fade in and out with the storm. */
 function Rain({ on }: { on: boolean }) {
   const mesh = useRef<InstancedMesh>(null);
   const drops = useMemo(
     () =>
       Array.from({ length: DROPS }, (_, i) => ({
-        x: (fract(Math.sin(i * 12.9898) * 43758.5453) * 2 - 1) * WORLD_HALF,
-        z: (fract(Math.sin(i * 78.233) * 43758.5453) * 2 - 1) * WORLD_HALF,
+        ...over(LAND[i % 6 === 5 ? 1 : 0], fract(Math.sin(i * 12.9898) * 43758.5453), fract(Math.sin(i * 78.233) * 43758.5453)),
         y: fract(Math.sin(i * 39.425) * 43758.5453) * RAIN_TOP,
         speed: 26 + fract(Math.sin(i * 7.31) * 43758.5453) * 10,
       })),
