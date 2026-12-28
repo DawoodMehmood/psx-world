@@ -494,6 +494,7 @@ Open the **Lab tab of the bottom dock** (next to Player; or press **B**, or "Ope
 - **Only fertilizer:** PSX lists five live fertilizer companies (FFC, FATIMA, EFERT, AHCL and AGL; FFBL merged into FFC in 2024, and Engro Holdings is listed under investment companies), and all five are on the map. It was first filled up to six with chemical makers; those came out on 29 December 2026 under the one-sector rule above.
 - **AHCL** is Arif Habib Corporation, a holding company that PSX itself files under fertilizer.
 - **No steam on the towers** (29 December 2026): the falling pellets already show Activity.
+- **The pellet belt** comes out of a doorway in the tower's foot, square-on, and goes in through the first hall's back wall. A pipe, a belt from the heap and a bin were tried first and looked wrong where they met the tower.
 - **The prilling tower** is the sector's signature: white pellets fall behind a slot that faces the camera, thicker with Activity. Its height and bands show size.
 - **Block:** `[-1, 1]`, between banks and oil, opposite power.
 - **Events only scale with size:** a small company's crash is too small to fire a hard-move effect, so the day-33 crash belongs to FATIMA, not AGL.

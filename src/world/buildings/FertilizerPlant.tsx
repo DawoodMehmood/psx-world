@@ -166,14 +166,16 @@ function PrillTower({ at, r, height, bands, accent, onBelt = false }: { at: [num
   const motion = useMotion();
   const pellets = useRef<InstancedMesh>(null);
   const slotW = r * 0.62;
-  const slotH = height - 1.5;
+  // the slot ends above the belt's doorway, or just off the ground without one
+  const foot = onBelt ? 1.3 : 0.7;
+  const slotH = height - 0.8 - foot;
   useFrame(() => {
     const m = pellets.current;
     if (!m) return;
     m.count = agentCount(motion, PELLETS, 4);
     for (let i = 0; i < m.count; i++) {
       const p = (motion.t * 0.32 + i * 0.618) % 1;
-      dummy.position.set((((i * 5) % 7) / 6 - 0.5) * slotW * 0.75, 0.75 + slotH * (1 - p), r + 0.06);
+      dummy.position.set((((i * 5) % 7) / 6 - 0.5) * slotW * 0.75, foot + 0.05 + slotH * (1 - p), r + 0.06);
       dummy.scale.setScalar(0.12 + (i % 3) * 0.02);
       dummy.updateMatrix();
       m.setMatrixAt(i, dummy.matrix);
@@ -194,8 +196,8 @@ function PrillTower({ at, r, height, bands, accent, onBelt = false }: { at: [num
         <Box size={[r * 1.5, 0.14, r * 1.5]} at={[0, height + 0.91, 0]} color={accent} />
         <Cyl r={0.16} h={0.4} at={[-r * 0.3, height + 1.05, -r * 0.3]} color="#7d8789" low />
         <group rotation={[0, Math.PI / 4, 0]}>
-          <Box size={[slotW + 0.16, slotH + 0.16, 0.1]} at={[0, 0.62, r - 0.02]} color="#bdb8a8" shadow={false} />
-          <Box size={[slotW, slotH, 0.06]} at={[0, 0.7, r + 0.02]} color="#5b8299" shadow={false} />
+          <Box size={[slotW + 0.16, slotH + 0.16, 0.1]} at={[0, foot - 0.08, r - 0.02]} color="#bdb8a8" shadow={false} />
+          <Box size={[slotW, slotH, 0.06]} at={[0, foot, r + 0.02]} color="#5b8299" shadow={false} />
           {/* the heap at the foot of the slot, unless a belt takes the pellets away */}
           {!onBelt && <Blob size={[slotW * 0.7, 0.22, 0.24]} at={[0, 0.3, r + 0.16]} color={SACK} shadow={false} />}
         </group>
@@ -209,11 +211,11 @@ function PrillTower({ at, r, height, bands, accent, onBelt = false }: { at: [num
 
 const LOADS = 9;
 
-/** The belt that takes the pellets from the foot of the tower, round one corner and in through the back wall of the first bagging hall. */
+/** The belt that takes the pellets out of a doorway in the tower, round one corner and in through the back wall of the first bagging hall. */
 function PelletBelt({ accent }: { accent: string }) {
   const motion = useMotion();
   const loads = useRef<InstancedMesh>(null);
-  const { from, turn, z, to, w, bin } = FERT.feed;
+  const { from, turn, z, to, w } = FERT.feed;
   const along = turn - from;
   const length = along + (to - z);
   useFrame(() => {
@@ -240,10 +242,9 @@ function PelletBelt({ accent }: { accent: string }) {
         {[from + 0.9, (from + turn) / 2 + 0.2, turn].map((x) => (
           <Box key={x} size={[0.08, 0.36, w - 0.08]} at={[x, 0, z]} color="#7c847f" />
         ))}
-        {/* the bin the pellets fall into, against the tower; the belt comes out of its side */}
-        <Box size={[bin, 0.68, bin]} at={[from, 0, z]} color="#7c847f" />
-        <Box size={[bin + 0.08, 0.08, bin + 0.08]} at={[from, 0.64, z]} color={accent} shadow={false} />
-        <Blob size={[bin * 0.44, 0.16, bin * 0.44]} at={[from, 0.72, z]} color={SACK} shadow={false} />
+        {/* the doorway in the tower that the belt comes out of */}
+        <Box size={[0.42, 0.86, w + 0.32]} at={[from, 0.2, z]} color="#bdb8a8" />
+        <Box size={[0.04, 0.6, w + 0.1]} at={[from + 0.21, 0.28, z]} color="#3f4548" shadow={false} />
         {/* the opening in the hall's back wall */}
         <Box size={[w + 0.16, 0.5, 0.06]} at={[turn, 0.3, to]} color="#3f4548" shadow={false} />
       </Static>
