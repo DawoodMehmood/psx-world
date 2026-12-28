@@ -1,6 +1,6 @@
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Color, DoubleSide, MeshStandardMaterial, Object3D, type Group, type InstancedMesh } from 'three';
+import { BufferAttribute, BufferGeometry, Color, DoubleSide, Euler, Matrix4, MeshStandardMaterial, Object3D, Vector3, type Group, type InstancedMesh } from 'three';
 import { SITE_TIERS } from '../../config/companies';
 import { HEALTH, type SlotState } from '../../engine/types';
 import { crewMax } from '../../engine/visual';
@@ -69,6 +69,8 @@ const LANES: Lane[][] = [
 
 const dummy = new Object3D();
 const tint = new Color();
+const place = new Matrix4();
+const NOTHING = new Matrix4().makeScale(0, 0, 0);
 
 const hallSlot = (index: number, crane: [number, number]): SlotDesign => {
   const { at, w, d, h } = TEX.halls[index];
@@ -266,27 +268,131 @@ function BoilerHouse({ accent }: { accent: string }) {
 
 const CLOTH_Y = 0.42;
 const WARP_Y = 1.0;
-const RIBS = 24;
 /** How fast the cloth moves along the line. */
 const CLOTH_SPEED = 0.35;
-const ROLL_R = 0.2;
-/** How far round the last roller the pattern is followed: over the top, down the far side and out of sight underneath. */
-const WRAP = Math.PI * 1.15;
+/** The roll of finished cloth at the end: high enough that the cloth has to rise onto it. */
+const ROLL_R = 0.34;
+const ROLL_Y = 0.52;
+/** Where the cloth meets the roll, before its top, and how far round the print is followed, until it is out of sight underneath. */
+const MEET = 0.45;
+const WRAP = Math.PI * 1.2;
 
-/** Thread runs from the turning cones into the loom; the cloth leaves it white, is printed, and is taken up by the last roller. */
+/** The printed cloth from inside the printer to the roll: it sags in between, as cloth does. [x, y] points close together. */
+const PRINTED: [number, number][] = (() => {
+  const { printer, end } = TEX.line;
+  const last = [end - Math.sin(MEET) * ROLL_R, ROLL_Y + Math.cos(MEET) * ROLL_R];
+  const p = [[printer + 0.4, CLOTH_Y + 0.02], [printer + 1.05, CLOTH_Y - 0.16], [last[0] - Math.cos(MEET) * 0.6, last[1] - Math.sin(MEET) * 0.6], last];
+  const curve = Array.from({ length: 19 }, (_, i): [number, number] => {
+    const [t, u] = [i / 18, 1 - i / 18];
+    const at = (k: 0 | 1) => u ** 3 * p[0][k] + 3 * u * u * t * p[1][k] + 3 * u * t * t * p[2][k] + t ** 3 * p[3][k];
+    return [at(0), at(1)];
+  });
+  return [[printer, CLOTH_Y + 0.02], ...curve];
+})();
+/** The white cloth from the loom to the printer, sagging too. */
+const WHITE: [number, number][] = Array.from({ length: 11 }, (_, i) => {
+  const [a, b] = [TEX.line.loom + 0.26, TEX.line.printer];
+  return [a + ((b - a) * i) / 10, CLOTH_Y + 0.02 - Math.sin((i / 10) * Math.PI) * 0.13];
+});
+const RUN = PRINTED.reduce<number[]>((sum, [x, y], i) => [...sum, i ? sum[i - 1] + Math.hypot(x - PRINTED[i - 1][0], y - PRINTED[i - 1][1]) : 0], []);
+const FLAT = RUN[RUN.length - 1];
+const PRINT_PATH = FLAT + WRAP * ROLL_R;
+
+/** Where the print is after `along` from the printer: [x, y, slope], along the cloth and then round the roll. */
+function printAt(along: number): [number, number, number] {
+  if (along >= FLAT) {
+    const a = (along - FLAT) / ROLL_R - MEET;
+    return [TEX.line.end + Math.sin(a) * ROLL_R, ROLL_Y + Math.cos(a) * ROLL_R, -a];
+  }
+  const i = Math.max(1, RUN.findIndex((d) => d > along));
+  const [[ax, ay], [bx, by]] = [PRINTED[i - 1], PRINTED[i]];
+  const k = (along - RUN[i - 1]) / (RUN[i] - RUN[i - 1]);
+  return [ax + (bx - ax) * k, ay + (by - ay) * k, Math.atan2(by - ay, bx - ax)];
+}
+
+/** Smooth cloth seen from both sides. */
+const CLOTH = new MeshStandardMaterial({ vertexColors: true, side: DoubleSide, roughness: 0.95 });
+
+/** Both lengths of cloth on the line, as one thin sheet each. */
+function lineCloth(accent: string): BufferGeometry {
+  const { z, w } = TEX.line;
+  const [at, paint, index]: number[][] = [[], [], []];
+  for (const [points, color] of [[WHITE, RAW], [PRINTED, accent]] as const) {
+    tint.set(color);
+    const first = at.length / 3;
+    points.forEach(([x, y], i) => {
+      at.push(x, y, z - w / 2, x, y, z + w / 2);
+      paint.push(tint.r, tint.g, tint.b, tint.r, tint.g, tint.b);
+      const v = first + i * 2;
+      if (i) index.push(v - 2, v - 1, v, v, v - 1, v + 1);
+    });
+  }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(new Float32Array(at), 3));
+  g.setAttribute('color', new BufferAttribute(new Float32Array(paint), 3));
+  g.setIndex(index);
+  g.computeVertexNormals();
+  return g;
+}
+
+/** A flower lying flat: five round petals to be tinted, and a darker heart. */
+const FLOWER = (() => {
+  const [at, up, paint]: number[][] = [[], [], []];
+  const disc = (cx: number, cz: number, y: number, r: number, shade: number) => {
+    for (let k = 0; k < 7; k++) {
+      const [a, b] = [(k / 7) * Math.PI * 2, ((k + 1) / 7) * Math.PI * 2];
+      at.push(cx, y, cz, cx + Math.sin(a) * r, y, cz + Math.cos(a) * r, cx + Math.sin(b) * r, y, cz + Math.cos(b) * r);
+      for (let v = 0; v < 3; v++) {
+        up.push(0, 1, 0);
+        paint.push(shade, shade * 0.75, shade * 0.45);
+      }
+    }
+  };
+  for (let k = 0; k < 5; k++) {
+    const a = (k / 5) * Math.PI * 2;
+    disc(Math.sin(a) * 0.6, Math.cos(a) * 0.6, 0, 0.42, 1);
+  }
+  for (let v = 0; v < paint.length; v++) paint[v] = 1;
+  disc(0, 0, 0.1, 0.32, 0.8);
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(new Float32Array(at), 3));
+  g.setAttribute('normal', new BufferAttribute(new Float32Array(up), 3));
+  g.setAttribute('color', new BufferAttribute(new Float32Array(paint), 3));
+  return g;
+})();
+/** A diamond lying flat, taller than wide. */
+const DIAMOND = (() => {
+  const g = new BufferGeometry();
+  const [a, b, c, d] = [[0, 0, 1.35], [1, 0, 0], [0, 0, -1.35], [-1, 0, 0]];
+  g.setAttribute('position', new BufferAttribute(new Float32Array([a, b, c, a, c, d].flat()), 3));
+  g.setAttribute('normal', new BufferAttribute(new Float32Array(Array.from({ length: 6 }, () => [0, 1, 0]).flat()), 3));
+  g.setAttribute('color', new BufferAttribute(new Float32Array(18).fill(1), 3));
+  return g;
+})();
+const FLOWER_PAINT = new MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
+/** The print, scattered so that no rows show: [share of the pattern's length, across, size, tint]. It repeats without a seam. */
+const PRINT: [number, number, number, number][] = Array.from({ length: 34 }, (_, i) => [
+  (i + 0.3 * Math.sin(i * 5.1)) / 34 + 0.01,
+  [-0.24, 0.1, 0.27, -0.07, 0.2, -0.27, 0.02][i % 7] + 0.03 * Math.sin(i * 2.7),
+  [0.1, 0.075, 0.085, 0.06, 0.095][i % 5],
+  i % 3,
+]);
+const FLOWER_TINTS = ['#fff3cf', '#ffd98a', '#ffffff'];
+
+/** Thread runs from the turning cones into the loom; the cloth leaves it white, is printed, and is wound up on a thick roll. */
 function ClothLine({ accent }: { accent: string }) {
   const motion = useMotion();
   const { z, cones, loom, printer, end, w } = TEX.line;
   const spools = useRef<(Group | null)[]>([]);
   const reed = useRef<Group>(null);
-  const ribs = useRef<InstancedMesh>(null);
+  const flowers = useRef<InstancedMesh>(null);
   const roll = useRef<Group>(null);
   const colors = cloths(accent);
-  const from = loom + 0.3;
-  const length = end - from;
-  const path = length + WRAP * ROLL_R;
+  const cloth = useMemo(() => lineCloth(accent), [accent]);
+  useEffect(() => () => cloth.dispose(), [cloth]);
   useLayoutEffect(() => {
-    for (let i = 0; i < RIBS; i++) ribs.current?.setColorAt(i, tint.set('#ffffff'));
+    PRINT.forEach(([, , , c], i) => flowers.current?.setColorAt(i, tint.set(FLOWER_TINTS[c])));
+    if (flowers.current?.instanceColor) flowers.current.instanceColor.needsUpdate = true;
   }, []);
   useFrame(() => {
     spools.current.forEach((g, i) => {
@@ -295,25 +401,18 @@ function ClothLine({ accent }: { accent: string }) {
     if (reed.current) reed.current.position.x = 0.16 + Math.sin(motion.t * 5) * 0.1;
     // winds the cloth on over its top, as fast as the cloth arrives
     if (roll.current) roll.current.rotation.z = (-motion.t * CLOTH_SPEED) / ROLL_R;
-    const m = ribs.current;
+    const m = flowers.current;
     if (!m) return;
-    for (let i = 0; i < RIBS; i++) {
-      const along = (((motion.t * CLOTH_SPEED) / path + i / RIBS) % 1) * path;
-      const x = from + along;
-      // past the end of the line it goes round with the roller
-      const round = Math.max(0, along - length) / ROLL_R;
-      const printed = x > printer;
-      // every other printed stripe is a broken one, so it reads as a pattern
-      if (round > 0) dummy.position.set(end + Math.sin(round) * (ROLL_R + 0.005), CLOTH_Y + 0.04 - ROLL_R + Math.cos(round) * (ROLL_R + 0.005), z);
-      else dummy.position.set(x, CLOTH_Y + 0.045, z);
-      dummy.rotation.set(0, 0, -round);
-      dummy.scale.set(printed ? 0.1 : 0.03, 0.02, printed ? w * (i % 2 ? 0.96 : 0.45) : w * 0.96);
+    PRINT.forEach(([share, across, size], i) => {
+      const [x, y, slope] = printAt((((motion.t * CLOTH_SPEED) / PRINT_PATH + share) % 1) * PRINT_PATH);
+      // just clear of the cloth, and of the roll's curve
+      dummy.position.set(x - Math.sin(slope) * 0.018, y + Math.cos(slope) * 0.018, z + across);
+      dummy.rotation.set(0, 0, slope);
+      dummy.scale.set(size, 0.1, size);
       dummy.updateMatrix();
       m.setMatrixAt(i, dummy.matrix);
-      m.setColorAt(i, tint.set(printed ? (i % 2 ? '#fff3cf' : '#f2b632') : '#d9d1bd'));
-    }
+    });
     m.instanceMatrix.needsUpdate = true;
-    if (m.instanceColor) m.instanceColor.needsUpdate = true;
   });
   return (
     <>
@@ -336,15 +435,6 @@ function ClothLine({ accent }: { accent: string }) {
         <Box size={[0.78, 0.03, 0.62]} at={[loom, 0.7, z]} rot={[0, 0, -0.75]} color={RAW} shadow={false} />
         <Box size={[0.12, 0.12, 0.84]} at={[loom, 1.4, z]} color={accent} />
 
-        {/* the cloth on its rollers */}
-        <Box size={[printer - from, 0.04, w]} at={[(from + printer) / 2, CLOTH_Y, z]} color={RAW} />
-        <Box size={[end - printer, 0.04, w]} at={[(printer + end) / 2, CLOTH_Y, z]} color={accent} />
-        {[0.12, 0.34, 0.64, 0.84].map((f) => (
-          <group key={f} position={[from + length * f, 0, z]}>
-            <Cyl r={0.08} h={w + 0.12} at={[0, CLOTH_Y - 0.08, 0]} rot={[Math.PI / 2, 0, 0]} color="#8d959b" low center shadow={false} />
-            <Box size={[0.08, CLOTH_Y - 0.08, w - 0.1]} color="#7c847f" shadow={false} />
-          </group>
-        ))}
         {/* the printer: two rollers under a tank for each ink */}
         <Box size={[0.9, 0.62, 0.86]} at={[printer, CLOTH_Y + 0.12, z]} color="#e4e7e8" />
         <Box size={[0.96, 0.1, 0.92]} at={[printer, CLOTH_Y + 0.74, z]} color={accent} />
@@ -352,21 +442,23 @@ function ClothLine({ accent }: { accent: string }) {
           <Cyl key={c} r={0.12} h={0.26} at={[printer - 0.28 + i * 0.28, CLOTH_Y + 0.84, z]} color={c} />
         ))}
         {[-0.38, 0.38].flatMap((dx) => [-0.36, 0.36].map((dz) => <Box key={`${dx}${dz}`} size={[0.1, CLOTH_Y + 0.12, 0.1]} at={[printer + dx, 0, z + dz]} color="#7c847f" shadow={false} />))}
-        {/* the stand of the last roller */}
-        {[-0.42, 0.42].map((dz) => (
-          <Box key={dz} size={[0.16, CLOTH_Y - 0.06, 0.06]} at={[end, 0, z + dz]} color={WOOD} />
+        {/* the stand of the roll */}
+        {[-0.46, 0.46].map((dz) => (
+          <Box key={dz} size={[0.14, ROLL_Y + 0.08, 0.07]} at={[end, 0, z + dz]} color={WOOD} />
         ))}
       </Static>
-      {/* the last roller, plain: the pattern on it is the line's own, carried round */}
-      <group position={[end, CLOTH_Y + 0.04 - ROLL_R, z]} ref={roll}>
+      <mesh geometry={cloth} material={CLOTH} castShadow receiveShadow />
+      {/* the roll: its ends show the layers, wound a little off center, so the turning shows */}
+      <group position={[end, ROLL_Y, z]} ref={roll}>
         <Static moving single>
-          <Cyl r={ROLL_R} h={w + 0.04} rot={[Math.PI / 2, 0, 0]} color={accent} center />
-          {/* a spoke across each end, so its turning shows */}
-          <Box size={[0.3, 0.07, w + 0.08]} at={[0, -0.035, 0]} color={WOOD} shadow={false} />
-          <Cyl r={0.06} h={w + 0.2} rot={[Math.PI / 2, 0, 0]} color={WOOD} center low />
+          <Cyl r={ROLL_R} h={w + 0.02} rot={[Math.PI / 2, 0, 0]} color={accent} center />
+          {[0.28, 0.22, 0.16, 0.1].map((r, i) => (
+            <Cyl key={r} r={r} h={w + 0.035 + i * 0.012} at={[i % 2 ? -0.015 : 0.02, i % 2 ? 0.012 : -0.015, 0]} rot={[Math.PI / 2, 0, 0]} color={i % 2 ? accent : RAW} center shadow={false} />
+          ))}
+          <Cyl r={0.055} h={w + 0.3} rot={[Math.PI / 2, 0, 0]} color={WOOD} center low />
         </Static>
       </group>
-      <instancedMesh ref={ribs} args={[GEO.box, mat('#ffffff'), RIBS]} frustumCulled={false} />
+      <instancedMesh ref={flowers} args={[FLOWER, FLOWER_PAINT, PRINT.length]} frustumCulled={false} />
       <group position={[loom, 0, z]}>
         <group ref={reed}>
           <Static moving single>
@@ -423,14 +515,25 @@ const clothSway = (t: number, y: number, top: number, strip: number) => 0.09 + w
  */
 const TEARS: ({ cut: number; streams: boolean } | null)[] = [null, { cut: 0.52, streams: false }, { cut: 0.74, streams: true }, { cut: 0.46, streams: false }, { cut: 0.8, streams: true }, { cut: 0.6, streams: false }];
 
+/** The strips with a print on them; the others are striped. The first carries the flowers of the cloth on the line. */
+const PRINTS: ('flowers' | 'diamonds' | null)[] = ['flowers', null, 'diamonds', null, null, 'flowers'];
+/** What is printed on piece `i` of such a strip: [across, up, size], from the piece's middle. */
+const printOn = (kind: 'flowers' | 'diamonds', i: number): [number, number, number][] => {
+  if (kind === 'diamonds') return i % 2 ? [[0, 0, 0.1]] : [[-0.2, 0, 0.075], [0.2, 0, 0.075]];
+  const u = [-0.17, 0.15, -0.03, 0.2, -0.21, 0.07][i % 6];
+  const big: [number, number, number] = [u, 0.03 * Math.sin(i * 2.3), [0.115, 0.09, 0.105][i % 3]];
+  return i % 3 === 1 ? [big] : [big, [u > 0 ? u - 0.31 : u + 0.31, -0.08, 0.06]];
+};
+
 /** An open tower with long lengths of cloth hanging down the two sides the camera sees, stirring in the wind. */
 function DryingTower({ height, accent, seed, faded, studio }: { height: number; accent: string; seed: number; faded: boolean; studio: boolean }) {
   const motion = useMotion();
   const mesh = useRef<InstancedMesh>(null);
+  const prints = useRef<Record<'flowers' | 'diamonds', InstancedMesh | null>>({ flowers: null, diamonds: null });
   const top = height - 0.12;
   const pieces = useMemo(() => {
     const colors = cloths(accent);
-    const out: { side: 0 | 1; u: number; y: number; color: string; strip: number }[] = [];
+    const out: { side: 0 | 1; u: number; y: number; color: string; strip: number; base: string; trim: string; hem: boolean }[] = [];
     for (const side of [0, 1] as const)
       for (let s = 0; s < STRIPS; s++) {
         // a struggling mill has only a few lengths left out, bleached by the sun
@@ -439,18 +542,45 @@ function DryingTower({ height, accent, seed, faded, studio }: { height: number; 
         const first = strip === 0;
         const base = first ? accent : colors[(strip + seed) % 7];
         const trim = base === '#f3e9d2' ? accent : '#fff3cf';
-        // the first ends above the line's last roller
-        const low = (first ? 0.85 : 0.45) + ((strip * 5 + seed) % 4) * 0.2;
+        // the first ends above the roll of cloth
+        const low = (first ? 1.05 : 0.45) + ((strip * 5 + seed) % 4) * 0.2;
         const n = Math.floor((top - low) / PIECE);
         for (let i = 0; i < n; i++) {
-          // plain, banded or striped, by strip
-          const banded = strip % 3 === 0 ? i % 4 === 2 : strip % 3 === 1 ? i % 2 === 1 : i > n - 3;
+          // printed with a plain hem, banded or striped, by strip
+          const banded = PRINTS[strip] ? i === n - 1 : strip % 3 === 0 ? i % 4 === 2 : strip % 3 === 1 ? i % 2 === 1 : i > n - 3;
           const color = faded ? (banded ? '#cfc8ba' : '#b7afa2') : banded ? trim : base;
-          out.push({ side, u: (s - 1) * 0.82, y: top - PIECE * (i + 0.5), color, strip });
+          out.push({ side, u: (s - 1) * 0.82, y: top - PIECE * (i + 0.5), color, strip, base, trim, hem: i === n - 1 });
         }
       }
     return out;
   }, [accent, seed, faded, top]);
+  const motifs = useMemo(() => {
+    const out: Record<'flowers' | 'diamonds', { piece: number; at: Matrix4; across: number; size: number; color: string }[]> = { flowers: [], diamonds: [] };
+    const count: Record<number, number> = {};
+    pieces.forEach(({ side, strip, base, trim, hem }, piece) => {
+      const i = (count[strip] = (count[strip] ?? -1) + 1);
+      const kind = PRINTS[strip];
+      if (!kind || hem) return;
+      for (const [across, up, size] of printOn(kind, i)) {
+        // laid on the face that the camera sees
+        const at = new Matrix4().makeRotationFromEuler(new Euler(side ? 0 : Math.PI / 2, 0, side ? -Math.PI / 2 : 0));
+        // a diamond stands up on both sides
+        if (side && kind === 'diamonds') at.multiply(new Matrix4().makeRotationY(Math.PI / 2));
+        at.scale(new Vector3(size, 0.1, size)).setPosition(side ? 0.024 : across, up, side ? -across : 0.024);
+        out[kind].push({ piece, at, across, size, color: faded ? '#dcd6c8' : size < 0.07 && base !== '#f3e9d2' && base !== '#f2b632' ? '#ffd98a' : trim });
+      }
+    });
+    return out;
+  }, [pieces, faded]);
+  useLayoutEffect(() => {
+    for (const kind of ['flowers', 'diamonds'] as const) {
+      const m = prints.current[kind];
+      motifs[kind].forEach((p, i) => m?.setColorAt(i, tint.set(p.color)));
+      if (m?.instanceColor) m.instanceColor.needsUpdate = true;
+    }
+  }, [motifs]);
+  // each piece's place and tilt without its size, and how much of its width is left, for the print on it
+  const spots = useMemo(() => pieces.map(() => ({ at: new Matrix4(), wide: 0.7, mid: 0 })), [pieces]);
   useLayoutEffect(() => {
     pieces.forEach((p, i) => mesh.current?.setColorAt(i, tint.set(p.color)));
     if (mesh.current?.instanceColor) mesh.current.instanceColor.needsUpdate = true;
@@ -504,8 +634,30 @@ function DryingTower({ height, accent, seed, faded, studio }: { height: number; 
       }
       dummy.updateMatrix();
       m.setMatrixAt(i, dummy.matrix);
+      if (PRINTS[strip]) {
+        const spot = spots[i];
+        spot.wide = side ? dummy.scale.z : dummy.scale.x;
+        spot.mid = tear && !tear.streams ? (side ? -dummy.position.z : dummy.position.x) - u : 0;
+        // the print stays where it was on the cloth when an edge is torn off
+        if (side) dummy.position.z += spot.mid;
+        else dummy.position.x -= spot.mid;
+        dummy.scale.setScalar(1);
+        dummy.updateMatrix();
+        spot.at.copy(dummy.matrix);
+      }
     });
     m.instanceMatrix.needsUpdate = true;
+    for (const kind of ['flowers', 'diamonds'] as const) {
+      const print = prints.current[kind];
+      if (!print) continue;
+      motifs[kind].forEach(({ piece, at, across, size }, i) => {
+        const { at: spot, wide, mid } = spots[piece];
+        // gone where the cloth has torn away under it
+        if (Math.abs(across - mid) + size * 0.6 > wide / 2) print.setMatrixAt(i, NOTHING);
+        else print.setMatrixAt(i, place.multiplyMatrices(spot, at));
+      });
+      print.instanceMatrix.needsUpdate = true;
+    }
   });
   const posts: [number, number][] = [-1, 1].flatMap((x) => [-1, 1].map((z): [number, number] => [x * (HALF - 0.08), z * (HALF - 0.08)]));
   const levels = Math.max(2, Math.round(height / 1.5));
@@ -533,6 +685,17 @@ function DryingTower({ height, accent, seed, faded, studio }: { height: number; 
         {studio ? <Studio y={height + 0.14} accent={accent} lit={!faded} /> : <Roof w={1.5} d={1.5} h={0.55} at={[0, height + 0.14, 0]} color={BRICK_DARK} />}
       </Static>
       <instancedMesh key={pieces.length} ref={mesh} args={[GEO.box, mat('#ffffff'), pieces.length]} frustumCulled={false} castShadow receiveShadow />
+      {(['flowers', 'diamonds'] as const).map((kind) => (
+        <instancedMesh
+          key={`${kind}${motifs[kind].length}`}
+          ref={(el) => {
+            prints.current[kind] = el;
+          }}
+          args={[kind === 'flowers' ? FLOWER : DIAMOND, FLOWER_PAINT, motifs[kind].length]}
+          frustumCulled={false}
+          receiveShadow
+        />
+      ))}
     </group>
   );
 }
