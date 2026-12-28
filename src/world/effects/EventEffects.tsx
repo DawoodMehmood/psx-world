@@ -9,7 +9,8 @@ import { Ball, Box, Cyl, GEO, mat } from '../kit';
 import { useMotion } from '../motion';
 import { blink, effectTime, isCalm, particles, useCalm, wobble } from '../calm';
 import { Fleet, paints, type ProductKind } from '../buildings/products';
-import { BANK, FERT, OIL, POWER, TECH, yardSpots } from '../buildings/siteFootprints';
+import { cloths, clothSway } from '../buildings/TextileMill';
+import { BANK, FERT, OIL, POWER, TECH, TEX, yardSpots } from '../buildings/siteFootprints';
 import { PYLON_H } from '../buildings/sitePlan';
 import { eventPosts, postOffset, POST_BASE_R } from './posts';
 
@@ -37,6 +38,7 @@ const SECTOR_EFFECTS: Partial<Record<Archetype, Partial<Record<EventType, (p: Ef
   power: { BIG_UP: Surge, BIG_DOWN: PowerCut },
   fertilizer: { BIG_UP: Beanstalk, BIG_DOWN: GasLeak },
   auto: { BIG_UP: SkyLoop, BIG_DOWN: Breakdown },
+  textile: { BIG_UP: FlyingCarpets, BIG_DOWN: Moths },
 };
 
 /**
@@ -777,3 +779,166 @@ function Breakdown(p: EffectProps) {
     </>
   );
 }
+
+const CARPETS = 6;
+const WEAVE = 11;
+const FLIGHT_R = 4.4;
+
+/** Textiles, big move up: patterned carpets fly round over the mill, rippling as they go, each with someone sitting on it. */
+function FlyingCarpets(p: EffectProps) {
+  const { magnitude, top, accent } = p;
+  const n = 3 + Math.round(magnitude * (CARPETS - 3));
+  const cloth = useRef<InstancedMesh>(null);
+  const border = useRef<InstancedMesh>(null);
+  const riders = useRef<InstancedMesh>(null);
+  const heads = useRef<InstancedMesh>(null);
+  const colors = useMemo(() => cloths(accent), [accent]);
+  useLayoutEffect(() => {
+    const c = new Color();
+    for (let k = 0; k < n; k++) {
+      const base = colors[k % 7];
+      for (let i = 0; i < WEAVE; i++) {
+        const end = i === 0 || i === WEAVE - 1;
+        // a fringe at each end, and a medallion in the middle
+        cloth.current?.setColorAt(k * WEAVE + i, c.set(end ? '#fff3cf' : base));
+        border.current?.setColorAt(k * WEAVE + i, c.set(i % 2 ? '#ffd23f' : '#fff3cf'));
+      }
+      riders.current?.setColorAt(k, c.set(colors[(k + 3) % 7]));
+    }
+    for (const m of [cloth.current, border.current, riders.current]) if (m?.instanceColor) m.instanceColor.needsUpdate = true;
+  }, [n, colors]);
+  const age = useAge();
+  useFrame(({ clock }) => {
+    const t = effectTime(clock.elapsedTime);
+    const rise = isCalm() ? 1 : Math.min(1, age(clock.elapsedTime) / 1.6);
+    const lift = 1 - (1 - rise) ** 3;
+    for (let k = 0; k < n; k++) {
+      const high = top + 0.9 + (k % 2) * 1.5 + wobble(Math.sin(t * 0.9 + k * 2)) * 0.3;
+      const r = FLIGHT_R - (k % 2) * 1.1;
+      const lead = t * 0.75 + (k / n) * Math.PI * 2;
+      const spot = (i: number) => {
+        const back = (i - (WEAVE - 1) / 2) * 0.24;
+        const a = lead - back / r;
+        return [Math.cos(a) * r, 1 + (high - 1) * lift + wobble(Math.sin(t * 5 + i * 0.75 + k)) * 0.13, Math.sin(a) * r, a] as const;
+      };
+      for (let i = 0; i < WEAVE; i++) {
+        const [x, y, z, a] = spot(i);
+        const slope = Math.atan2(spot(i + 0.5)[1] - spot(i - 0.5)[1], 0.24);
+        const end = i === 0 || i === WEAVE - 1;
+        dummy.rotation.set(0, 0, 0);
+        dummy.rotation.order = 'YXZ';
+        dummy.rotation.set(slope, -a, 0);
+        dummy.position.set(x, y, z);
+        dummy.scale.set(end ? 1.3 : 1.45, 0.05, 0.255);
+        dummy.updateMatrix();
+        cloth.current?.setMatrixAt(k * WEAVE + i, dummy.matrix);
+        // a diamond down the middle, widest halfway along
+        const wide = end ? 0.0001 : 0.16 + 0.8 * (1 - Math.abs(i - (WEAVE - 1) / 2) / ((WEAVE - 1) / 2));
+        dummy.scale.set(wide, 0.075, end ? 0.0001 : 0.15);
+        dummy.updateMatrix();
+        border.current?.setMatrixAt(k * WEAVE + i, dummy.matrix);
+      }
+      const [x, y, z, a] = spot((WEAVE - 1) / 2);
+      dummy.rotation.set(0, -a, 0);
+      dummy.position.set(x, y + 0.24, z);
+      dummy.scale.set(0.2, 0.4, 0.2);
+      dummy.updateMatrix();
+      riders.current?.setMatrixAt(k, dummy.matrix);
+      dummy.position.y = y + 0.58;
+      dummy.scale.setScalar(0.17);
+      dummy.updateMatrix();
+      heads.current?.setMatrixAt(k, dummy.matrix);
+    }
+    dummy.rotation.order = 'XYZ';
+    dummy.rotation.set(0, 0, 0);
+    for (const m of [cloth.current, border.current, riders.current, heads.current]) if (m) m.instanceMatrix.needsUpdate = true;
+  });
+  return (
+    <>
+      <instancedMesh key={`c${n}`} ref={cloth} args={[GEO.box, mat('#ffffff'), n * WEAVE]} frustumCulled={false} castShadow />
+      <instancedMesh key={`b${n}`} ref={border} args={[GEO.box, mat('#ffffff'), n * WEAVE]} frustumCulled={false} />
+      <instancedMesh key={`r${n}`} ref={riders} args={[GEO.cylLow, mat('#ffffff'), n]} frustumCulled={false} />
+      <instancedMesh key={`h${n}`} ref={heads} args={[GEO.ball, mat('#c98d62'), n]} frustumCulled={false} />
+      <Fireworks {...p} top={top + 1} palette={colors} />
+    </>
+  );
+}
+
+const HOLES = 12;
+
+/** Textiles, big move down: the sirens, and giant moths flutter round the drying tower, eating holes in the cloth. */
+function Moths(p: EffectProps) {
+  const { depth, magnitude, seed } = p;
+  const n = particles(Math.round(10 + magnitude * 8), useCalm());
+  const bodies = useRef<InstancedMesh>(null);
+  const wings = useRef<InstancedMesh>(null);
+  const holes = useRef<InstancedMesh>(null);
+  const [cx, cz] = postOffset([TEX.tower.at[0], TEX.tower.at[1]], depth);
+  const half = TEX.tower.w / 2;
+  const paths = useMemo(() => {
+    const rng = createRng(seed + 83);
+    return Array.from({ length: n }, () => ({ a: rng() * Math.PI * 2, r: 2.1 + rng() * 1.5, y: 1.2 + rng() * 3.6, s: 0.5 + rng() * 0.5, k: rng() * 10, big: 0.8 + rng() * 0.5 }));
+  }, [n, seed]);
+  const bites = useMemo(() => {
+    const rng = createRng(seed + 29);
+    return Array.from({ length: HOLES }, (_, i) => {
+      const [side, s] = [i % 2, (i >> 1) % 3];
+      return { side, strip: side * 3 + s, u: (s - 1) * 0.82 + (rng() - 0.5) * 0.3, y: 1.3 + rng() * 1.9, r: 0.12 + rng() * 0.1 };
+    });
+  }, [seed]);
+  const age = useAge();
+  useFrame(({ clock }) => {
+    const t = effectTime(clock.elapsedTime);
+    const eaten = isCalm() ? 1 : Math.min(1, age(clock.elapsedTime) / 4);
+    dummy.rotation.order = 'YXZ';
+    paths.forEach((m, i) => {
+      const a = m.a + t * m.s * (i % 2 ? 1 : -1);
+      const r = m.r + wobble(Math.sin(t * 1.7 + m.k)) * 0.5;
+      const x = cx + Math.cos(a) * r;
+      const y = m.y + wobble(Math.sin(t * 2.6 + m.k * 2)) * 0.45;
+      const z = cz + Math.sin(a) * r;
+      const yaw = -a + (i % 2 ? 0 : Math.PI);
+      dummy.rotation.set(0.5, yaw, 0);
+      dummy.position.set(x, y, z);
+      dummy.scale.set(0.08 * m.big, 0.09 * m.big, 0.24 * m.big);
+      dummy.updateMatrix();
+      bodies.current?.setMatrixAt(i, dummy.matrix);
+      const flap = 0.25 + wobble(Math.sin(t * 13 + m.k)) * 0.75;
+      for (const side of [0, 1]) {
+        const s = side ? 1 : -1;
+        const w = 0.42 * m.big;
+        dummy.rotation.set(0.5, yaw, s * flap);
+        dummy.position.set((s * Math.cos(flap) * w) / 2, (Math.sin(flap) * w) / 2, 0).applyAxisAngle(X_AXIS, 0.5).applyAxisAngle(Y_AXIS, yaw);
+        dummy.position.x += x;
+        dummy.position.y += y;
+        dummy.position.z += z;
+        dummy.scale.set(w, 0.03, 0.4 * m.big);
+        dummy.updateMatrix();
+        wings.current?.setMatrixAt(i * 2 + side, dummy.matrix);
+      }
+    });
+    dummy.rotation.order = 'XYZ';
+    dummy.rotation.set(0, 0, 0);
+    bites.forEach(({ side, strip, u, y, r }, i) => {
+      const s = r * Math.max(0.001, Math.min(1, eaten * 1.5 - (i / HOLES) * 0.5));
+      // flat on the cloth, and moving with it; the first strip hangs out a little further, toward the line's roller
+      const out = half + clothSway(clock.elapsedTime, y, y + 2, strip) + (strip === 0 ? 0.1 : 0.02);
+      dummy.position.set(cx + (side ? out : u), y, cz + (side ? -u : out));
+      dummy.scale.set(side ? 0.05 : s, s * 1.2, side ? s : 0.05);
+      dummy.updateMatrix();
+      holes.current?.setMatrixAt(i, dummy.matrix);
+    });
+    for (const m of [bodies.current, wings.current, holes.current]) if (m) m.instanceMatrix.needsUpdate = true;
+  });
+  return (
+    <>
+      <Alarm {...p} smoke={false} />
+      <instancedMesh key={`b${n}`} ref={bodies} args={[GEO.ball, mat('#5c4632'), n]} frustumCulled={false} />
+      <instancedMesh key={`w${n}`} ref={wings} args={[GEO.box, mat('#c9a876'), n * 2]} frustumCulled={false} castShadow />
+      <instancedMesh ref={holes} args={[GEO.ball, mat('#4a3a30'), HOLES]} frustumCulled={false} />
+    </>
+  );
+}
+
+const X_AXIS = new Vector3(1, 0, 0);
+const Y_AXIS = new Vector3(0, 1, 0);

@@ -5,9 +5,9 @@ import { SECTORS, type SectorId } from './sectors';
  * x grows to the screen's lower-right, z to the screen's lower-left.
  *
  * The city is a grid of blocks with an avenue between neighbours. The Exchange
- * has the middle one, [0, 0]; districts take the eight around it, and those
- * without one are open ground. The avenues are the streets round a block, with only a narrow
- * green strip between them and its lots. Free now: [-1, -1]. A block further out (a 2 or -2 in its `cell`, in sectors.ts) adds its own land and
+ * has the middle one, [0, 0]; districts take the eight around it, and any
+ * left over are open ground. The avenues are the streets round a block, with only a narrow
+ * green strip between them and its lots. None is free now. A block further out (a 2 or -2 in its `cell`, in sectors.ts) adds its own land and
  * avenues when it is used.
  *
  * Inside a district we use (u, v) = distance along x and z from the crossing at

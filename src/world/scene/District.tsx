@@ -8,7 +8,7 @@ import { useSectorVisual } from '../../store/useSimStore';
 import { useWorldStore } from '../../store/useWorldStore';
 import { WindTurbine } from '../buildings/PowerPlant';
 import { Antenna } from '../buildings/TechCampus';
-import { Blob, Box, Car, Cone, Cyl, GEO, Rope, type Vec3 } from '../kit';
+import { Ball, Blob, Box, Car, Cone, Cyl, GEO, Rope, type Vec3 } from '../kit';
 import { FountainWater } from '../FountainWater';
 import { Static, StaticScope } from '../Static';
 import { glowFor } from '../../engine/visual';
@@ -123,6 +123,8 @@ function Landmark({ id, color }: { id: SectorId; color: string }) {
       return <Harvest color={color} />;
     case 'autos':
       return <BigWheel color={color} />;
+    case 'textiles':
+      return <SewingBox color={color} />;
   }
 }
 
@@ -317,6 +319,57 @@ function BigWheel({ color }: { color: string }) {
             return <Box key={i} size={[1.2, 0.34, 0.96]} at={[Math.cos(a) * 0.6, Math.sin(a) * 0.6 - 0.17, 0]} rot={[0, 0, a]} color="#e4e8ea" shadow={false} />;
           })}
           <Cyl r={0.36} h={1.06} rot={flat} color={color} center shadow={false} />
+        </Static>
+      </group>
+    </group>
+  );
+}
+
+/** Textiles: a giant spool of thread turning on a plinth, faster with district activity, beside a pincushion with a threaded needle. */
+function SewingBox({ color }: { color: string }) {
+  const motion = useMotion();
+  const spool = useRef<Group>(null);
+  useFrame(() => {
+    if (spool.current) spool.current.rotation.y = motion.t * 0.5;
+  });
+  return (
+    <group rotation={[0, Math.PI / 4, 0]}>
+      <Static>
+        <Cyl r={1.75} h={0.22} at={[-0.9, 0, 0]} color="#d6ccbc" />
+        <Cyl r={1.15} h={0.18} at={[1.9, 0, 0.3]} color="#d6ccbc" />
+        <group position={[1.9, 0.55, 0.3]} scale={[1, 0.62, 1]}>
+          <Ball r={0.98} color="#d8432f" />
+        </group>
+        <Cyl r={0.2} h={0.12} at={[1.9, 1.12, 0.3]} color="#4f9a3f" low />
+        {/* the needle, its eye at the top, and the thread through it back to the spool */}
+        <Cyl r={0.07} h={3.0} at={[2.2, 2.3, 0.45]} rot={[0, 0, -0.22]} color="#d3dadd" low center />
+        <Box size={[0.13, 0.42, 0.2]} at={[2.53, 3.6, 0.45]} rot={[0, 0, -0.22]} color="#d3dadd" />
+        <Box size={[0.15, 0.24, 0.08]} at={[2.55, 3.7, 0.45]} rot={[0, 0, -0.22]} color="#4a4f57" shadow={false} />
+        <Rope from={[2.55, 3.82, 0.45]} to={[0.42, 2.7, 0.2]} color={color} r={0.05} />
+        {[
+          [1.35, 1.05, 0.75, '#ffd23f'],
+          [1.5, 1.2, -0.2, '#3f86d6'],
+        ].map(([x, y, z, c]) => (
+          <group key={c as string} position={[x as number, y as number, z as number]}>
+            <Cyl r={0.03} h={0.6} color="#d3dadd" low shadow={false} />
+            <Ball r={0.13} at={[0, 0.66, 0]} color={c as string} />
+          </group>
+        ))}
+      </Static>
+      <group ref={spool} position={[-0.9, 0.22, 0]}>
+        <Static moving>
+          <Cyl r={1.45} h={0.32} color="#c99a5b" />
+          <Cyl r={0.75} h={3.1} color="#b98548" />
+          {Array.from({ length: 9 }, (_, i) => (
+            <Cyl key={i} r={i % 2 ? 1.2 : 1.27} h={0.25} at={[0, 0.36 + i * 0.25, 0]} color={color} />
+          ))}
+          <Cyl r={1.45} h={0.32} at={[0, 2.66, 0]} color="#c99a5b" />
+          <Cyl r={0.4} h={0.03} at={[0, 3.1, 0]} color="#5b4230" shadow={false} />
+          {/* inlaid wedges, so its turning shows */}
+          {[0, 1, 2, 3, 4, 5].map((i) => {
+            const a = (i / 6) * Math.PI * 2;
+            return <Box key={i} size={[0.7, 0.03, 0.2]} at={[Math.cos(a) * 1.02, 2.98, Math.sin(a) * 1.02]} rot={[0, -a, 0]} color="#fff3cf" shadow={false} />;
+          })}
         </Static>
       </group>
     </group>

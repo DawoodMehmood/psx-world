@@ -168,3 +168,11 @@ export const prillTowerBands = (scale: number) => 1 + Math.round(scale * 5);
 export const towerFloors = (scale: number, upgraded: boolean) => 3 + Math.round(scale * 4) + (upgraded ? 2 : 0);
 export const TOWER_FLOOR_H = 0.74;
 export const towerHeight = (scale: number, upgraded: boolean) => 0.2 + towerFloors(scale, upgraded) * TOWER_FLOOR_H;
+
+// ── textiles ─────────────────────────────────────────────────────────────────
+
+/** The drying tower: taller, so longer cloth, for a bigger company; the level-3 upgrade raises it. */
+export const dryingTowerHeight = (scale: number, upgraded: boolean) => 3.4 + scale * 2.2 + (upgraded ? 1.2 : 0);
+/** Floors of the brick mill. */
+export const millFloors = (scale: number) => 1 + Math.round(scale * 3);
+export const MILL_FLOOR_H = 0.8;

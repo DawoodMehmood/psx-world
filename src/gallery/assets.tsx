@@ -75,6 +75,7 @@ const SITE_NAMES: Record<Archetype, { name: string; file: string; symbol: string
   power: { name: 'Power plant', file: '/src/world/buildings/PowerPlant.tsx', symbol: 'PowerPlant' },
   fertilizer: { name: 'Fertilizer plant', file: '/src/world/buildings/FertilizerPlant.tsx', symbol: 'FertilizerPlant' },
   auto: { name: 'Automobile plant', file: '/src/world/buildings/AutoPlant.tsx', symbol: 'AutoPlant' },
+  textile: { name: 'Textile mill', file: '/src/world/buildings/TextileMill.tsx', symbol: 'TextileMill' },
 };
 
 /** A company's site on its pad, as CompanyPlot draws it, centered on the origin. */
@@ -125,6 +126,7 @@ export const ASSETS: AssetDef[] = [
   siteAsset('power'),
   siteAsset('fertilizer'),
   siteAsset('auto'),
+  siteAsset('textile'),
   {
     id: 'exchange',
     name: 'PSX Exchange',

@@ -27,6 +27,7 @@ const PICKS: Record<SectorId, string[]> = {
   power: ['HUBC', 'KEL', 'KAPCO', 'NPL', 'PKGP', 'EPQL'],
   fertilizer: ['FFC', 'FATIMA', 'EFERT', 'AHCL', 'AGL'],
   autos: ['ATLH', 'INDU', 'MTL', 'SAZEW', 'HCAR', 'HINO'],
+  textiles: ['ILP', 'KTML', 'NML', 'SAPT', 'GATM', 'NCL'],
 };
 
 /**

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LOT_SIZE } from '../src/config/layout';
 import { cornerOffset, cornerPost, eventPosts, POST_BASE_R, spotIsFree } from '../src/world/effects/posts';
-import { towerFloors, derrickBands, derrickHeight, flareHeight, FEED_BELT, HOPPER, HOPPER_OPENING, KILN_CX, KILN_LEN, KILN_START, PREHEATER_X, STOCKPILES, BURNER_X, cementFootprints, cementSilos, cementSpots, hides, KILN_Z, prillTowerBands, prillTowerHeight, siloBands, siloHeight, preheaterBands, preheaterHeight } from '../src/world/buildings/sitePlan';
+import { dryingTowerHeight, millFloors, towerFloors, derrickBands, derrickHeight, flareHeight, FEED_BELT, HOPPER, HOPPER_OPENING, KILN_CX, KILN_LEN, KILN_START, PREHEATER_X, STOCKPILES, BURNER_X, cementFootprints, cementSilos, cementSpots, hides, KILN_Z, prillTowerBands, prillTowerHeight, siloBands, siloHeight, preheaterBands, preheaterHeight } from '../src/world/buildings/sitePlan';
 
 describe('cement layout: nothing low hides behind a silo', () => {
   const spots = cementSpots();
@@ -48,7 +48,7 @@ describe('size shows in the number of bands', () => {
 });
 
 describe('event poles', () => {
-  const archetypes = ['cement', 'bank', 'oil', 'tech', 'power', 'fertilizer', 'auto'] as const;
+  const archetypes = ['cement', 'bank', 'oil', 'tech', 'power', 'fertilizer', 'auto', 'textile'] as const;
 
   it.each(archetypes.flatMap((a) => [6, 10, 14].map((d) => [a, d] as const)))('%s at depth %d: three distinct poles, each inside the pad and clear of every part', (archetype, depth) => {
     const { lightA, lightB, siren } = eventPosts(archetype, depth);
@@ -170,5 +170,13 @@ describe('automobile sizes and upgrades', () => {
     expect(towerFloors(0.97, false)).toBeGreaterThan(towerFloors(0.5, false));
     expect(towerFloors(0.5, false)).toBeGreaterThan(towerFloors(0.15, false));
     expect(towerFloors(0.5, true)).toBeGreaterThan(towerFloors(0.5, false));
+  });
+});
+
+describe('textile sizes and upgrades', () => {
+  it('a bigger company has a taller mill and longer cloth, and the upgrade makes it longer still', () => {
+    expect(millFloors(0.99)).toBeGreaterThan(millFloors(0.39));
+    expect(dryingTowerHeight(0.99, false)).toBeGreaterThan(dryingTowerHeight(0.39, false));
+    expect(dryingTowerHeight(0.5, true)).toBeGreaterThan(dryingTowerHeight(0.5, false));
   });
 });

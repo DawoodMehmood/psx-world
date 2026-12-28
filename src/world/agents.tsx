@@ -327,3 +327,36 @@ export function Transporter(props: { cab: string; makes: Makes; paint: string[];
     </group>
   );
 }
+
+/** Flatbed truck, nose along +x, stacked with rolls of cloth. */
+export function ClothTruck(props: { cab: string; rolls: string[]; __src?: string }) {
+  const { cab, rolls, __src } = useDraft(props);
+  const stack: [number, number][] = [
+    [-0.24, 0.62],
+    [0, 0.62],
+    [0.24, 0.62],
+    [-0.12, 0.83],
+    [0.12, 0.83],
+  ];
+  return (
+    <group userData={__src ? { src: __src } : undefined}>
+      <Static moving single>
+        <Box size={[2.2, 0.3, 0.8]} at={[0, 0.2, 0]} color="#5a544d" />
+        <Box size={[0.6, 0.75, 0.8]} at={[0.85, 0.45, 0]} color={cab} rounded={0.08} />
+        <Box size={[0.08, 0.3, 0.6]} at={[1.16, 0.8, 0]} color="#cfe9f7" shadow={false} />
+        {stack.map(([z, y], i) => (
+          <group key={i} position={[-0.35, y, z]}>
+            <Cyl r={0.118} h={1.4} rot={[0, 0, Math.PI / 2]} color={rolls[i % rolls.length]} low center />
+            <Cyl r={0.045} h={1.48} rot={[0, 0, Math.PI / 2]} color="#e9d9b8" low center shadow={false} />
+          </group>
+        ))}
+        {[-0.85, 0.15].map((x) => (
+          <Box key={x} size={[0.06, 0.5, 0.8]} at={[x, 0.5, 0]} color={cab} shadow={false} />
+        ))}
+        {[-0.7, 0.85].map((x) => (
+          <Cyl key={x} r={0.2} h={0.9} at={[x, 0.2, 0]} rot={[Math.PI / 2, 0, 0]} color="#2c2c34" low center shadow={false} />
+        ))}
+      </Static>
+    </group>
+  );
+}

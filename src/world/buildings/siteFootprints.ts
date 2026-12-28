@@ -1,7 +1,7 @@
 import { BAY_Z, PYLON_BASE } from './sitePlan';
 
 /*
- * Ground footprints of everything that can stand on a bank, oil, tech, power, fertilizer or automobile site
+ * Ground footprints of everything that can stand on a bank, oil, tech, power, fertilizer, automobile or textile site
  * (every tier, every upgrade), as plain rectangles in site coordinates, so
  * tests can check that nothing overlaps, nothing crowds the pad's edge and the
  * corners stay free for the event poles. Keep them in step with the site code:
@@ -276,6 +276,56 @@ export function autoFootprints(): Rect[] {
     ...yards.map((p, i) => rect(`yard ${i}`, p.at[0], p.at[1], p.w, p.d)),
     rect('showroom', showroom.at[0], showroom.at[1], showroom.r * 2, showroom.r * 2),
     rect('test track', track.at[0], track.at[1], track.w, track.d),
+    ...bays(),
+  ];
+}
+
+// ── textiles ─────────────────────────────────────────────────────────────────
+
+export const TEX = {
+  /*
+   * Like the car plant, the back of the site follows the work from left to
+   * right: cotton bales, the mill that spins them, cones of thread, the loom,
+   * the printer, and up onto the tower where the cloth dries. Then the rolls
+   * wait beside the trucks. Only low things stand in front of the line.
+   */
+  /** The brick mill, on more floors for a bigger company. */
+  mill: { at: [2.45, 1.4], w: 3.1, d: 2.1 },
+  boiler: { at: [4.9, 1.4], w: 1.5, d: 2.1 },
+  /** Halls in build order after the mill: slots 0, 1 and 3. */
+  halls: [
+    { at: [6.9, 1.4], w: 2.1, d: 2.1, h: 1.2, gables: 2 },
+    { at: [7.9, 8.3], w: 5.0, d: 1.9, h: 1.0, gables: 4 },
+    { at: [8.4, 11.2], w: 4.6, d: 1.5, h: 0.95, gables: 4 },
+  ],
+  /** The drying tower, square, hung with cloth on the two sides that face the camera. */
+  tower: { at: [9.6, 2.0], w: 2.6 },
+  /** The line along the front of the halls: thread cones, the loom, the cloth on its rollers, the printer, and the last roller, from which the cloth climbs the tower. */
+  line: { z: 3.76, cones: [1.1, 1.68, 2.26, 2.84], loom: 3.95, printer: 6.35, end: 8.75, w: 0.74 },
+  bales: { at: [3.1, 5.15], w: 4.2, d: 1.2 },
+  /** Racks of finished cloth: the first from the start, then slot 5. */
+  racks: [
+    { at: [8.3, 5.15], w: 4.8, d: 1.3 },
+    { at: [8.4, 13.05], w: 4.6, d: 1.3 },
+  ],
+  /** Stone vats of dye, three by three. */
+  vats: { at: [2.7, 8.0], w: 3.3, d: 3.1 },
+  catwalk: { at: [3.3, 12.1], w: 4.8, d: 3.2 },
+} as const;
+
+export function textileFootprints(): Rect[] {
+  const { mill, boiler, halls, tower, line, bales, racks, vats, catwalk } = TEX;
+  const of = (name: string, p: { at: readonly [number, number]; w: number; d: number }) => rect(name, p.at[0], p.at[1], p.w, p.d);
+  return [
+    of('mill', mill),
+    of('boiler house', boiler),
+    ...halls.map((p, i) => of(`hall ${i}`, p)),
+    rect('drying tower', tower.at[0], tower.at[1], tower.w, tower.w),
+    { name: 'cloth line', minX: line.cones[0] - 0.3, maxX: line.end + 0.3, minZ: line.z - 0.44, maxZ: line.z + 0.44 },
+    of('bales', bales),
+    ...racks.map((p, i) => of(`rack ${i}`, p)),
+    of('dye vats', vats),
+    of('catwalk', catwalk),
     ...bays(),
   ];
 }

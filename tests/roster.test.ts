@@ -176,11 +176,11 @@ describe('map editor moves', () => {
   });
 
   it('keeps a saved map made before a sector was added, and gives the new sector a free block', () => {
-    const { autos, ...before } = moveSector(DEFAULT_CITY, 'oil', [-1, -1]).cells;
-    expect(sanitizeCells(before)).toEqual({ ...before, autos });
+    const { textiles, ...before } = DEFAULT_CELLS;
+    expect(sanitizeCells(before)).toEqual({ ...before, textiles });
     // its own block was taken in that map
-    const taken = sanitizeCells({ ...before, oil: DEFAULT_CELLS.autos });
-    expect(taken.oil).toEqual(DEFAULT_CELLS.autos);
+    const taken = sanitizeCells({ ...before, oil: textiles });
+    expect(taken.oil).toEqual(textiles);
     expect(new Set(SECTORS.map((s) => taken[s.id].join())).size).toBe(SECTORS.length);
   });
 

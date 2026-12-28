@@ -7,6 +7,7 @@ import { FertilizerPlant } from './FertilizerPlant';
 import { OilField } from './OilField';
 import { PowerPlant } from './PowerPlant';
 import { TechCampus } from './TechCampus';
+import { TextileMill } from './TextileMill';
 import type { ArchetypeProps } from './types';
 
 /** Building recipe per archetype, drawn in site coordinates (origin at the lot's front corner, site in −x/−z). */
@@ -18,6 +19,7 @@ export const ARCHETYPES: Record<Archetype, ComponentType<ArchetypeProps>> = {
   power: PowerPlant,
   fertilizer: FertilizerPlant,
   auto: AutoPlant,
+  textile: TextileMill,
 };
 
 /** Rough top of each archetype, used to place the hover label and event effects. */
@@ -37,5 +39,7 @@ export function archetypeHeight(archetype: Archetype, scale: number): number {
       return 8 + scale * 2.4;
     case 'auto':
       return 6.2 + scale * 2.8;
+    case 'textile':
+      return 6 + scale * 2.2;
   }
 }

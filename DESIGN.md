@@ -264,6 +264,21 @@ Level 1 is the core site and always exists. **Footprint** (rows of the 14×14 lo
 | 9 | B | second yard |
 | 10 | U | glass lounge and terrace on the tower roof |
 
+### Textiles (textile mill)
+
+| Lvl | Type | Adds |
+|---|---|---|
+| 1 | core | brick mill, thread cones, loom, cloth line, drying tower, bales, rolls of cloth |
+| 2 | B | weaving hall |
+| 3 | U | taller drying tower, longer cloth |
+| 4 | B + site | sewing hall |
+| 5 | B | nine dye vats |
+| 6 | U | boiler house with a brick chimney |
+| 7 | B + site | finishing hall |
+| 8 | B | catwalk |
+| 9 | B | second rack of rolls |
+| 10 | U | design studio under a striped awning on the tower |
+
 ### Adding another sector
 
 A sector is complete when it defines: **the 10-level ladder, its closure order (§6), its activity actors, its hard-up effect, its hard-down effect, and its district landmark.** Everything else is shared. The files to touch are listed in README, *Add a sector*.
@@ -317,6 +332,7 @@ Closure applies to the newest ⌈⅓⌉ (WEAK) of built **buildings**; upgrades 
 | **Power** | newest generator hall shut down: grey, dark, red tag; newest cooling tower cold | only the first hall and cooling tower run; weeds |
 | **Fertilizer** | newest bagging hall shut down: grey, dark, red tag; newest ammonia sphere rusting | only the first hall runs; spheres rusted, crop withered, weeds |
 | **Automobiles** | newest hall shut down: grey, dark, red tag; fewer vehicles on the line | only the first hall runs; unsold vehicles under dust sheets, showroom dark, track empty, weeds |
+| **Textiles** | newest hall shut down: grey, dark, red tag | only the brick mill runs; a few faded lengths of cloth on the tower, dye vats dry, rolls under a sheet, catwalk empty, weeds |
 
 All archetypes also cone off bays and reduce the crew in proportion.
 
@@ -331,6 +347,7 @@ All archetypes also cone off bays and reduce the crew in proportion.
 | **Power** | thin steam, a rare spark on the lines | thick steam, fast generator fans, sparks racing on the lines, coal trucks in every bay |
 | **Fertilizer** | a trickle of pellets, few sacks on the belts | pellets streaming, full belts, sack trucks in every bay |
 | **Automobiles** | a couple of vehicles on a slow line | a full line, fast robots and lift, test drivers out, transporters in every bay |
+| **Textiles** | the loom barely moving | cones spinning, cloth streaming through the printer, models on the catwalk, trucks in every bay |
 
 ### Hard-move effects, per sector
 
@@ -343,6 +360,7 @@ All archetypes also cone off bays and reduce the crew in proportion.
 | **Power** | arcs of electricity from the pylon to the transformer | power cut: windows dark, steam and sparks stop |
 | **Fertilizer** | a beanstalk up the prilling tower, green and gold confetti | a cloud of yellow-green gas over the yard |
 | **Automobiles** | the new vehicles race round a loop of road in the sky, chequered-flag confetti | the vehicles in the yard break down: steam, hazard lights |
+| **Textiles** | patterned carpets fly round over the mill, rippling, each with a rider; confetti | giant moths flutter round the drying tower, and holes open in the cloth |
 
 ## 7. Timescales and late joiners
 
@@ -487,7 +505,7 @@ Open the **Lab tab of the bottom dock** (next to Player; or press **B**, or "Ope
 
 ### More companies per sector: lots and rosters (built)
 
-- **Lots are separate from companies.** A district is a 3×3 grid of cells (eight lots plus the park in the far corner); the middle nine blocks are 180 wide. `config/roster.ts` says who stands where: up to six per district by default (hand-picked for variety of size, not top-N by cap), chosen from a pool of 56 real companies (10 banks, 4 oil and gas exploration, 9 cement, 8 tech, 10 power, 5 fertilizer, 10 automobiles).
+- **Lots are separate from companies.** A district is a 3×3 grid of cells (eight lots plus the park in the far corner); the middle nine blocks are 180 wide. `config/roster.ts` says who stands where: up to six per district by default (hand-picked for variety of size, not top-N by cap), chosen from a pool of 66 real companies (10 banks, 4 oil and gas exploration, 9 cement, 8 tech, 10 power, 5 fertilizer, 10 automobiles, 10 textiles).
 - **One district is one PSX sector** (29 December 2026, the user's rule). Six is a maximum, not a minimum: oil has the four listed exploration companies and fertilizer its five, and the empty lots are open ground. Fuel marketing (PSO, SNGP, APL, SSGC), refining (ATRL) and chemicals (LCI, LOTCHEM, EPCL, GCIL, SITC) are separate PSX sectors that could get blocks of their own; their entries are in git before that date.
 - **Bigger companies stand further back** (28 December 2026), so tall buildings don't hide small ones. The default roster sorts each district's companies by market cap onto its lots, back to front, whichever block the district is in; a test checks it. It uses the starting market cap, so companies keep their lots as they grow or shrink, and a viewer's own swaps stay where they put them.
 - **Swaps are personal.** The company card has "Company on this lot": pick any company of that sector; choosing one already on another lot trades places. Saved in this browser only (`psx-world-roster`); "Back to the default city" clears it. Pure logic and tests in `config/roster.ts`. A swap changes the lot instantly: the site snaps to the new company's level, with no wind-down and rebuild yet.
@@ -529,6 +547,14 @@ Open the **Lab tab of the bottom dock** (next to Player; or press **B**, or "Ope
 - **Block:** `[1, 1]`, nearest the camera. In the opening view the player bar covers part of it.
 - **Maps saved before the sector existed are kept:** `sanitizeCells` gives a sector that is missing from a saved map its usual block, or a free one if the viewer has moved something there.
 - **Sound:** a low, continuous drone of motors (notes from 58 to 233 Hz, very little air), and over it a metal part set down, a door shutting, an engine started, revved and driven off, and one soft double toot. Tried and dropped after the user listened: brighter hall air with an air wrench (static), no background at all (too empty), a hand ratchet (a frog). Tested for whine, steady beats and hiss.
+
+### An eighth sector: textiles (built)
+
+- **Companies:** the ten largest under PSX's *Textile Composite* that we found, with prices and share counts read from dps.psx.com.pk on 28 December 2026. Spinning, weaving, synthetic fibre (Ibrahim Fibres) and apparel (Masood) are separate PSX sectors, so they are not here.
+- **The site follows the work from left to right**, as at the car plant: bales, brick mill, thread cones, loom, printer, then up onto the drying tower, with finished rolls beside the trucks. The cloth is white until the printer and patterned after it. Tests check the order and that nothing tall stands in front.
+- **The drying tower** is the sector's signature: lengths of cloth in the company's color and six others, stirring in the wind. Its height, and the mill's floors, show size.
+- **Block:** `[-1, -1]`, the back corner. With it the eight blocks round the Exchange are full; the next sector needs a block further out.
+- **Sound:** a low drone of machines, a wooden shuttle knocking in uneven pairs, and cloth flapping. No loom clatter or sewing machine: an even beat is heard as a train and fast clicks as a frog. The drone's notes are not whole hertz, or they line up once a second as a faint beat.
 
 ## 12. Items to tune by eye, and open questions
 

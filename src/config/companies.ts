@@ -1,7 +1,7 @@
 import { logPosition } from '../engine/size';
 import { SECTOR_BY_ID, type SectorId } from './sectors';
 
-export type Archetype = 'bank' | 'oil' | 'cement' | 'tech' | 'power' | 'fertilizer' | 'auto';
+export type Archetype = 'bank' | 'oil' | 'cement' | 'tech' | 'power' | 'fertilizer' | 'auto' | 'textile';
 
 /** What an automobile plant builds: it shows on its line, in its yard and on its transporters. */
 export type Makes = 'cars' | 'bikes' | 'tractors' | 'trucks';
@@ -32,7 +32,7 @@ export function accentFor(ticker: string): string {
   return `hsl(${hue} 62% 46%)`;
 }
 
-const ARCHETYPE_OF: Record<SectorId, Archetype> = { banks: 'bank', oil: 'oil', cement: 'cement', tech: 'tech', power: 'power', fertilizer: 'fertilizer', autos: 'auto' };
+const ARCHETYPE_OF: Record<SectorId, Archetype> = { banks: 'bank', oil: 'oil', cement: 'cement', tech: 'tech', power: 'power', fertilizer: 'fertilizer', autos: 'auto', textiles: 'textile' };
 
 /**
  * Every company the city can show: the candidates for each district's lots.
@@ -109,6 +109,18 @@ const RAW_COMPANIES: RawCompany[] = [
   { ticker: 'AGTL', name: 'Al-Ghazi Tractors', sectorId: 'autos', marketCap: 24, accent: '#3f7fd0', sharesOutstanding: 57964201, makes: 'tractors' },
   { ticker: 'HINO', name: 'Hinopak Motors', sectorId: 'autos', marketCap: 7.4, accent: '#3f9a55', sharesOutstanding: 24801120, makes: 'trucks' },
   { ticker: 'DFML', name: 'Dewan Farooque Motors', sectorId: 'autos', marketCap: 4.4, accent: '#d99a2b', sharesOutstanding: 299991686, makes: 'trucks' },
+
+  // textile composite, the ten largest of the forty or so on PSX (price × shares, dps.psx.com.pk, 28 Dec 2026)
+  { ticker: 'ILP', name: 'Interloop', sectorId: 'textiles', marketCap: 135.8, accent: '#1f8fa8', sharesOutstanding: 1401709468 },
+  { ticker: 'KTML', name: 'Kohinoor Textile Mills', sectorId: 'textiles', marketCap: 56, accent: '#d4562f', sharesOutstanding: 1346497280 },
+  { ticker: 'NML', name: 'Nishat Mills', sectorId: 'textiles', marketCap: 42.1, accent: '#7a4bbd', sharesOutstanding: 351599848 },
+  { ticker: 'SAPT', name: 'Sapphire Textile Mills', sectorId: 'textiles', marketCap: 34.2, accent: '#2f62c9', sharesOutstanding: 21689791 },
+  { ticker: 'SFL', name: 'Sapphire Fibres', sectorId: 'textiles', marketCap: 23.6, accent: '#3f8f6a', sharesOutstanding: 24871228 },
+  { ticker: 'GATM', name: 'Gul Ahmed Textile Mills', sectorId: 'textiles', marketCap: 15.7, accent: '#c93268', sharesOutstanding: 740059458 },
+  { ticker: 'FML', name: 'Feroze1888 Mills', sectorId: 'textiles', marketCap: 15, accent: '#4a86c8', sharesOutstanding: 399409026 },
+  { ticker: 'ZAHID', name: 'Zahidjee Textile Mills', sectorId: 'textiles', marketCap: 11.7, accent: '#b98a1f', sharesOutstanding: 191421102 },
+  { ticker: 'NCL', name: 'Nishat Chunian', sectorId: 'textiles', marketCap: 10.6, accent: '#e0982a', sharesOutstanding: 240119029 },
+  { ticker: 'SURC', name: 'Suraj Cotton Mills', sectorId: 'textiles', marketCap: 6.3, accent: '#5f9a3a', sharesOutstanding: 48809516 },
 ];
 
 /** Scale is each company's place in its sector's cap range, so UBL (Rs 1,026B) reads bigger than MEBL (Rs 955B), and TRG far smaller than a placeholder would have said. */
@@ -150,6 +162,7 @@ export const SITE_TIERS: Record<Archetype, SiteTier[]> = {
   // one row deeper from the start: the belt from the tower needs open ground in front of it
   fertilizer: [{ depth: 7, slots: 1 }, ...STANDARD_TIERS.slice(1)],
   auto: STANDARD_TIERS,
+  textile: STANDARD_TIERS,
 };
 
 export const siteTier = (c: CompanyDefinition, tier: number) => SITE_TIERS[c.archetype][Math.min(tier, SITE_TIERS[c.archetype].length) - 1];

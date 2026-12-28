@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SITE_TIERS } from '../src/config/companies';
 import { LOT_SIZE } from '../src/config/layout';
-import { AUTO, autoFootprints, bankFootprints, FERT, fertilizerFootprints, oilFootprints, powerFootprints, techFootprints, type Rect } from '../src/world/buildings/siteFootprints';
+import { AUTO, autoFootprints, bankFootprints, FERT, fertilizerFootprints, oilFootprints, powerFootprints, techFootprints, TEX, textileFootprints, type Rect } from '../src/world/buildings/siteFootprints';
 
 const sites: [string, () => Rect[]][] = [
   ['banks', bankFootprints],
@@ -10,6 +10,7 @@ const sites: [string, () => Rect[]][] = [
   ['power', powerFootprints],
   ['fertilizer', fertilizerFootprints],
   ['autos', autoFootprints],
+  ['textiles', textileFootprints],
 ];
 
 describe.each(sites)('%s site footprints', (_, footprints) => {
@@ -89,5 +90,25 @@ describe('automobile site', () => {
     expect(Math.abs(line.booths[2] - tower.at[0])).toBeLessThan(tower.w / 2);
     expect(line.z - 0.44 - (tower.at[1] + tower.w / 2)).toBeLessThan(0.05);
     expect(yards[0].at[0] + yards[0].w / 2).toBeGreaterThan(10.4);
+  });
+});
+
+describe('textile site', () => {
+  it('builds each slot on the land its level opens', () => {
+    const end = (p: { at: readonly [number, number]; d: number }) => p.at[1] + p.d / 2;
+    const [small, middle, whole] = SITE_TIERS.textile.map((t) => t.depth);
+    for (const p of [TEX.mill, TEX.halls[0], TEX.bales, TEX.racks[0]]) expect(end(p)).toBeLessThan(small);
+    for (const p of [TEX.halls[1], TEX.vats]) expect(end(p)).toBeLessThan(middle);
+    for (const p of [TEX.halls[2], TEX.catwalk, TEX.racks[1]]) expect(end(p)).toBeLessThan(whole);
+  });
+
+  it('runs the work in order from the thread to the tower, with nothing tall in front of it', () => {
+    const { line, tower, halls, bales, racks, vats } = TEX;
+    const order = [...line.cones, line.loom, line.printer, line.end];
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    // the last roller stands at the foot of the tower's first strip of cloth
+    expect(Math.abs(line.end - tower.at[0])).toBeLessThan(tower.w / 2);
+    const tops = [...halls.slice(1).map((p) => ({ ...p, top: p.h + 0.5 })), ...[bales, racks[0], vats].map((p) => ({ ...p, top: 0.65 }))];
+    for (const p of tops) expect(0.42 + (p.at[1] - p.d / 2 - line.z)).toBeGreaterThan(p.top);
   });
 });

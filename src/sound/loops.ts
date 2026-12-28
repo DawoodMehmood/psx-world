@@ -10,7 +10,7 @@ import type { SectorId } from '../config/sectors';
  */
 
 /** Long enough that the uneven details don't become a pattern of their own. */
-const LOOP_SECONDS: Record<SectorId, number> = { banks: 14, oil: 2 * 6.36, cement: 12, tech: 4, power: 13, fertilizer: 15, autos: 22 };
+const LOOP_SECONDS: Record<SectorId, number> = { banks: 14, oil: 2 * 6.36, cement: 12, tech: 4, power: 13, fertilizer: 15, autos: 22, textiles: 19 };
 const TAU = Math.PI * 2;
 
 /** Low-passed noise that joins up with its own start, about 0.3 rms whatever the cutoff. */
@@ -319,10 +319,42 @@ function assembly(out: Float32Array, rate: number, seconds: number, random: Rand
 /** Where in the car plant's loop the horn is tested, as a share of it. */
 export const HORN = 0.94;
 
-/** Evens the sites out: the hall is mostly quiet, the factory never is. */
-const LEVEL: Record<SectorId, number> = { banks: 1.6, oil: 1.1, cement: 1, tech: 1, power: 1.1, fertilizer: 1.2, autos: 1.2 };
+/**
+ * A weaving hall: the low drone of its machines, a wooden shuttle knocking from
+ * one side of a loom to the other, and long cloth flapping in the wind. A real
+ * loom clatters in an even beat, but here that is a train, and fast runs of
+ * clicks (a sewing machine) are a frog, so the knocks come in uneven pairs.
+ */
+function weaving(out: Float32Array, rate: number, seconds: number, random: Random) {
+  const hall = noise(out.length, rate, 160, random);
+  // whole turns in the loop, but not whole hertz: those would all line up again every second, a faint beat
+  const MACHINES = [[1237, 0.06], [1865, 0.07], [2468, 0.06], [3100, 0.04], [3727, 0.045], [4681, 0.02]].map(([turns, level]) => [turns / seconds, level]);
+  for (let i = 0; i < out.length; i++) {
+    const t = i / rate;
+    let v = hall[i] * 0.15;
+    MACHINES.forEach(([hz, level], m) => (v += level * (1 + 0.3 * Math.sin((TAU * ((m % 3) + 2) * t) / seconds + m * 1.7)) * Math.sin(TAU * hz * t + m)));
+    out[i] = v;
+  }
+  const knock = (at: number, hz: number, size: number) => burst(out, rate, at, 0.22, hz, ringing(150, rate), random, (s) => size * Math.min(1, s * 700) * Math.exp(-s * 38));
+  for (const at of scattered(7, seconds, random)) {
+    const size = 0.4 + random() * 0.3;
+    knock(at, 330 + random() * 50, size);
+    knock(at + 0.2 + random() * 0.34, 250 + random() * 40, size * 0.8);
+  }
+  for (const at of scattered(3, seconds, random)) {
+    // one length of cloth: two or three soft folds of air, each lower than the last
+    let t = at;
+    for (let k = 0; k < 2 + Math.floor(random() * 2); k++, t += 0.2 + random() * 0.22) {
+      const size = 0.5 - k * 0.12;
+      burst(out, rate, t, 0.3, 260 - k * 40, ringing(420, rate), random, (s) => size * Math.sin(Math.PI * Math.min(1, s / 0.3)) ** 2);
+    }
+  }
+}
 
-const SITES: Record<SectorId, typeof bank> = { banks: bank, oil: pumpjack, cement: factory, tech: servers, power: station, fertilizer: bagging, autos: assembly };
+/** Evens the sites out: the hall is mostly quiet, the factory never is. */
+const LEVEL: Record<SectorId, number> = { banks: 1.6, oil: 1.1, cement: 1, tech: 1, power: 1.1, fertilizer: 1.2, autos: 1.2, textiles: 1.2 };
+
+const SITES: Record<SectorId, typeof bank> = { banks: bank, oil: pumpjack, cement: factory, tech: servers, power: station, fertilizer: bagging, autos: assembly, textiles: weaving };
 
 export function sectorLoop(id: SectorId, rate: number, random: Random = Math.random): Float32Array {
   const out = new Float32Array(Math.round(rate * LOOP_SECONDS[id]));
