@@ -124,4 +124,26 @@ describe('proximity', () => {
       expect(Math.abs(loop[0] - loop[loop.length - 1])).toBeLessThanOrEqual(step);
     }
   });
+
+  it('has no steady beat in the sites that once sounded like a train', () => {
+    for (const id of ['banks', 'oil', 'cement'] as const)
+      for (const start of [1, 77, 4242]) {
+        let seed = start;
+        expect(beat(sectorLoop(id, 8000, () => (seed = (seed * 16807) % 2147483647) / 2147483647), 8000), `${id} ${start}`).toBeLessThan(0.35);
+      }
+  });
 });
+
+/** How strongly loudness repeats at any steady 1–8 beats a second, 0–1: loudness in 20 ms steps against itself, later. */
+function beat(loop: Float32Array, rate: number): number {
+  const step = rate / 50;
+  const loud = Array.from({ length: Math.floor(loop.length / step) }, (_, i) => Math.sqrt(loop.subarray(i * step, (i + 1) * step).reduce((s, v) => s + v * v, 0) / step));
+  const mean = loud.reduce((a, b) => a + b, 0) / loud.length;
+  const d = loud.map((v) => v - mean);
+  const own = d.reduce((a, v) => a + v * v, 0);
+  const alike = (lag: number) => d.reduce((a, v, i) => a + v * d[(i + lag) % d.length], 0) / own;
+  // a beat dips between repeats; one long swell does not
+  let most = 0;
+  for (let lag = 6; lag <= 50; lag++) most = Math.max(most, alike(lag) - Math.max(0, alike(Math.round(lag / 2))));
+  return most;
+}

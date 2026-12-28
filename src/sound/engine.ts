@@ -1,7 +1,7 @@
 import type { EventType } from '../engine/types';
 import { SECTORS, type SectorId } from '../config/sectors';
 import { loudness, type Cue } from './cues';
-import { LOOP_SECONDS, sectorLoop } from './loops';
+import { sectorLoop } from './loops';
 import type { Heard } from './spatial';
 
 /*
@@ -18,6 +18,8 @@ export interface Engine {
   fade: (on: boolean) => void;
 }
 
+/** Samples a second in the site loops: nothing in them is above 6 kHz, and half the usual rate is half the work when sound starts. */
+const LOOP_RATE = 24000;
 /** Overall loudness, and how long a fade takes to settle (seconds). */
 const MASTER = 1;
 /** Loudness of a frantic site right in front of you. */
@@ -63,8 +65,9 @@ export function createEngine(ctx: BaseAudioContext): Engine {
 
   const sites = Object.fromEntries(
     SECTORS.map(({ id }) => {
-      const loop = ctx.createBuffer(1, Math.round(ctx.sampleRate * LOOP_SECONDS), ctx.sampleRate);
-      loop.getChannelData(0).set(sectorLoop(id, ctx.sampleRate));
+      const drawn = sectorLoop(id, LOOP_RATE);
+      const loop = ctx.createBuffer(1, drawn.length, LOOP_RATE);
+      loop.getChannelData(0).set(drawn);
       const source = ctx.createBufferSource();
       source.buffer = loop;
       source.loop = true;
