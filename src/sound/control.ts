@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { COMPANY_BY_TICKER } from '../config/companies';
-import { lotCenter } from '../config/layout';
+import { lotCenter, SQUARE_HALF } from '../config/layout';
 import { placedTickers, plotOf } from '../config/roster';
 import { ACTIVITY_INTENSITY } from '../engine/visual';
 import { useRosterStore } from '../store/useRosterStore';
@@ -8,7 +8,7 @@ import { effectiveCompany, useSimStore } from '../store/useSimStore';
 import { useWorldStore } from '../store/useWorldStore';
 import { ambience, newCues } from './cues';
 import { createEngine, FADE, type Engine } from './engine';
-import { closeness, hear, OPENING, sectorMix, type Heard, type Listener } from './spatial';
+import { closeness, earshot, earshotIn, hear, OPENING, sectorMix, type Heard, type Listener } from './spatial';
 
 /*
  * Turns sound on and off. Off on every visit: browsers only allow audio after
@@ -32,15 +32,16 @@ function setAmbience() {
     return c.halted ? 0 : ACTIVITY_INTENSITY[c.activity];
   });
   // the city's hum steps back as you get close to something, except the Exchange, where the whole market is what you hear; rain falls everywhere
-  const elsewhere = 1 - hear(listener, 0, 0).gain;
+  const elsewhere = 1 - hear(listener, 0, 0, Math.max(earshot(listener), SQUARE_HALF * 1.5)).gain;
   engine.ambience({ city: city * (1 - 0.85 * closeness(listener) * elsewhere), rain, sectors });
 }
 
 /** How a company sounds from where the camera is. */
 function hearing(ticker: string): Heard {
-  const plot = plotOf(useRosterStore.getState().roster, ticker);
+  const { roster } = useRosterStore.getState();
+  const plot = plotOf(roster, ticker);
   if (plot === null) return { gain: 0, pan: 0 };
-  return hear(listener, ...lotCenter(COMPANY_BY_TICKER[ticker].sectorId, plot));
+  return hear(listener, ...lotCenter(COMPANY_BY_TICKER[ticker].sectorId, plot), earshotIn(listener, roster));
 }
 
 /** Tells the sound where the camera is; called a few times a second, and does nothing if it hasn't moved. */

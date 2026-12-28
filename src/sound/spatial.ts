@@ -24,8 +24,22 @@ const smooth = (v: number) => v * v * (3 - 2 * v);
 /** 0 in the opening view and wider, 1 once a single district fills the view. */
 export const closeness = (l: Listener) => smooth(clamp01((l.zoom - OPENING.zoom) / (2 - OPENING.zoom)));
 
-/** How far away something can still be heard, in tiles: a district at zoom 2, one lot at 3.4. */
-export const earshot = (l: Listener) => Math.max(10, 200 / (l.zoom * l.zoom));
+/** The least that can be heard, in tiles from a lot's centre: one lot and its corners. Zooming in further must not shrink it, or a site falls silent under the camera. */
+const ONE_LOT = 17.3;
+/** Over open ground it stretches up to this far: from the park past two empty lots to the nearest company, but not across an avenue to the next district's. */
+const NEXT_LOTS = 34;
+
+/** How far away something can still be heard, in tiles: a district at zoom 2, one lot from 3.4 on. */
+export const earshot = (l: Listener) => Math.max(ONE_LOT, 200 / (l.zoom * l.zoom));
+
+/** The same, but far enough to take in the nearest company when the camera is over a park or an empty lot. */
+export function earshotIn(l: Listener, roster: Roster): number {
+  const nearest = Math.min(...SECTORS.flatMap((s) => roster[s.id].map((_, plot) => {
+    const [x, z] = lotCenter(s.id, plot);
+    return Math.hypot(x - l.x, z - l.z);
+  })));
+  return Math.max(earshot(l), Math.min(NEXT_LOTS, nearest * 1.5));
+}
 
 export interface Heard {
   /** 0 (out of earshot) to 1. */
@@ -35,10 +49,9 @@ export interface Heard {
 }
 
 /** How something standing at (x, z) sounds. Zoomed out, distance stops mattering. */
-export function hear(l: Listener, x: number, z: number): Heard {
+export function hear(l: Listener, x: number, z: number, reach = earshot(l)): Heard {
   const dx = x - l.x;
   const dz = z - l.z;
-  const reach = earshot(l);
   const near = 1 - smooth(clamp01((Math.hypot(dx, dz) / reach - 0.3) / 0.7));
   // x runs to the lower right of the screen and z to the lower left
   const right = (dx - dz) / Math.SQRT2 / reach;
@@ -52,13 +65,14 @@ export function hear(l: Listener, x: number, z: number): Heard {
  */
 export function sectorMix(l: Listener, roster: Roster, intensity: (ticker: string) => number): Record<SectorId, Heard & { pace: number }> {
   const level = 0.2 + 0.8 * closeness(l);
+  const reach = earshotIn(l, roster);
   return Object.fromEntries(
     SECTORS.map((s) => {
       let weight = 0;
       let busy = 0;
       let pan = 0;
       roster[s.id].forEach((ticker, plot) => {
-        const h = hear(l, ...lotCenter(s.id, plot));
+        const h = hear(l, ...lotCenter(s.id, plot), reach);
         weight += h.gain;
         busy += h.gain * intensity(ticker);
         pan += h.gain * h.pan;

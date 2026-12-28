@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CompanyState, EventType, MarketEvent, Snapshot } from '../src/engine/types';
-import { lotCenter } from '../src/config/layout';
+import { center, LOT_COUNT, lotCenter, parkRect } from '../src/config/layout';
 import { DEFAULT_ROSTER } from '../src/config/roster';
 import { SECTORS } from '../src/config/sectors';
 import { ambience, MAX_CUES, newCues as cuesHeard, type SoundState } from '../src/sound/cues';
@@ -95,6 +95,22 @@ describe('proximity', () => {
         // halted: silent, however busy the neighbours are
         expect(sectorMix(l, DEFAULT_ROSTER, (t) => (t === ticker ? 0 : 1))[s.id].gain).toBeLessThan(0.1);
       });
+  });
+
+  it('never goes quiet as the camera zooms further in, wherever on the district it looks', () => {
+    for (const s of SECTORS) {
+      const sites = DEFAULT_ROSTER[s.id].flatMap((_, plot) => {
+        const [x, z] = lotCenter(s.id, plot);
+        // the middle, the corners, and the ground behind a tall building whose top is in the middle of the screen
+        return [[0, 0], [7, 7], [-7, 7], [7, -7], [-7, -7], [-8, -8]].map(([dx, dz]) => [x + dx, z + dz]);
+      });
+      const open = Array.from({ length: LOT_COUNT - DEFAULT_ROSTER[s.id].length }, (_, i) => lotCenter(s.id, DEFAULT_ROSTER[s.id].length + i));
+      const gain = ([x, z]: number[], zoom: number) => sectorMix({ x, z, zoom }, DEFAULT_ROSTER, all)[s.id].gain;
+      for (const zoom of [3.4, 4.5, 6]) {
+        for (const p of sites) expect(gain(p, zoom), `${s.id} ${p} at ${zoom}`).toBeGreaterThan(0.4);
+        for (const p of [...open, center(parkRect(s.id))]) expect(gain(p, zoom), `${s.id} open ground ${p} at ${zoom}`).toBeGreaterThan(0.25);
+      }
+    }
   });
 
   it('puts sounds on the side of the screen they come from', () => {
