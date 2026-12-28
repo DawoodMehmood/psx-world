@@ -100,12 +100,10 @@ function between(points: readonly (readonly number[])[], t: number, column = 1):
 /*
  * A pumpjack's turn, measured from a real one (freesound.org/s/203990, CC0; only
  * these numbers are used, not the recording). Its voice is singing metal, not
- * thumps: a motor whine that sags as it takes the load, a long squeal on one
- * half of the turn and a shorter, higher one on the other.
+ * thumps: a long squeal on one half of the turn and a shorter, higher
+ * one on the other.
  */
 const TURN = 6.36;
-/** Motor pitch through a turn: seconds, Hz. */
-const MOTOR = [[0, 690], [0.6, 670], [1, 643], [1.6, 615], [2.2, 650], [2.8, 672], [3.6, 688], [4.6, 694], [5.4, 703], [TURN, 690]];
 /** The squeals: seconds, pitch in Hz, then the loudness in dB of the pitch and its next four overtones. */
 const DOWNSTROKE = [
   [0, 552, -50, -65, -65, -68, -72], [0.1, 560, -14, -32, -39, -38, -55], [0.2, 558, -11, -36, -46, -46, -54], [0.3, 577, -14, -24, -34, -45, -56],
@@ -120,14 +118,12 @@ const UPSTROKE = [
 
 function pumpjack(out: Float32Array, rate: number, _seconds: number, random: Random) {
   const n = out.length;
-  // the motor's pitch is nudged so that it completes whole cycles over the loop
-  let cycles = 0;
-  for (let i = 0; i < n; i++) cycles += between(MOTOR, (i / rate) % TURN) / rate;
-  const nudge = Math.round(cycles) / cycles;
-  let phase = 0;
+  // the motor: low and soft, working a little harder during the long squeal. The real one also whines at 700 Hz, but held for a whole loop that is a siren.
+  const body = noise(n, rate, 170, random);
+  const hum = (hz: number, i: number) => Math.sin((TAU * Math.round((hz * n) / rate) * i) / n);
   for (let i = 0; i < n; i++) {
-    phase += (between(MOTOR, (i / rate) % TURN) / rate) * nudge;
-    out[i] = 0.04 * Math.sin(TAU * phase) + 0.012 * Math.sin(TAU * 2 * phase) + 0.035 * Math.sin((TAU * Math.round((155 * n) / rate) * i) / n);
+    const load = 1 + 0.25 * Math.sin((TAU * i) / rate / TURN);
+    out[i] = load * (0.09 * hum(52, i) + 0.08 * hum(104, i) + 0.05 * hum(155, i) + 0.02 * hum(207, i) + 0.28 * body[i]);
   }
   const squeal = (at: number, shape: number[][], detune: number, level: number) => {
     const length = shape[shape.length - 1][0];
@@ -153,10 +149,8 @@ function pumpjack(out: Float32Array, rate: number, _seconds: number, random: Ran
   const turns = Math.round(n / rate / TURN);
   for (let k = 0; k < turns; k++) {
     const at = k * TURN;
-    // a thin chirp gives the long squeal away just before it comes
-    strike(out, rate, at + 0.55, 0.4, (s) => (k % 2 ? 0.03 : 0.07) * Math.sin((Math.PI * s) / 0.4) ** 2 * Math.sin(TAU * 1973 * s));
-    squeal(at + 1, DOWNSTROKE, 1 + (random() - 0.5) * 0.02, 0.9);
-    squeal(at + 4.45, UPSTROKE, 1 + (random() - 0.5) * 0.02, 0.75);
+    squeal(at + 1, DOWNSTROKE, 1 + (random() - 0.5) * 0.02, 0.6);
+    squeal(at + 4.45, UPSTROKE, 1 + (random() - 0.5) * 0.02, 0.5);
   }
 }
 
@@ -197,7 +191,7 @@ function servers(out: Float32Array, rate: number, seconds: number, random: Rando
 }
 
 /** Evens the sites out: the hall is mostly quiet, the factory never is. */
-const LEVEL: Record<SectorId, number> = { banks: 1.6, oil: 0.9, cement: 1, tech: 1 };
+const LEVEL: Record<SectorId, number> = { banks: 1.6, oil: 1.1, cement: 1, tech: 1 };
 
 const SITES: Record<SectorId, typeof bank> = { banks: bank, oil: pumpjack, cement: factory, tech: servers };
 

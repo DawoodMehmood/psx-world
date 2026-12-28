@@ -125,6 +125,26 @@ describe('proximity', () => {
     }
   });
 
+  it('leaves only a low motor between the pumpjack squeals, with no whine', () => {
+    const rate = 8000;
+    let seed = 1;
+    const loop = sectorLoop('oil', rate, () => (seed = (seed * 16807) % 2147483647) / 2147483647);
+    // half a second from the pause after each squeal, and one from the middle of a squeal
+    const strength = (from: number, hz: number) => {
+      let re = 0;
+      let im = 0;
+      for (let i = 0; i < rate / 2; i++) {
+        re += loop[from * rate + i] * Math.cos((2 * Math.PI * hz * i) / rate);
+        im += loop[from * rate + i] * Math.sin((2 * Math.PI * hz * i) / rate);
+      }
+      return (Math.hypot(re, im) * 4) / rate;
+    };
+    const loudest = (from: number) => Math.max(...Array.from({ length: 900 }, (_, k) => strength(from, 400 + k * 2)));
+    expect(loudest(3)).toBeLessThan(0.01);
+    expect(loudest(6)).toBeLessThan(0.01);
+    expect(loudest(1.5)).toBeGreaterThan(0.05);
+  });
+
   it('has no steady beat in the sites that once sounded like a train', () => {
     for (const id of ['banks', 'oil', 'cement'] as const)
       for (const start of [1, 77, 4242]) {
