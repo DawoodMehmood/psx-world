@@ -6,8 +6,8 @@ import { SECTOR_BY_ID, SECTORS, type SectorId } from './sectors';
  *
  * The city is a grid of blocks with an avenue between neighbours. The Exchange
  * has the middle one, [0, 0]; districts take the eight around it, and those
- * without one are open ground. Free now: [-1, -1] and [1, 1]. A block
- * further out (a 2 or -2 in its `cell`, in sectors.ts) adds its own land and
+ * without one are open ground. The avenues are the streets round a block, with only a narrow
+ * green strip between them and its lots. Free now: [-1, -1] and [1, 1]. A block further out (a 2 or -2 in its `cell`, in sectors.ts) adds its own land and
  * avenues when it is used.
  *
  * Inside a district we use (u, v) = distance along x and z from the crossing at
@@ -30,19 +30,30 @@ export const AVENUE_HALF = 1;
 export const LOT_SIZE = 14;
 const STREET_HALF = 0.8;
 
-/** Street lines in (u, v): the district's edges and the streets between its 3 × 3 cells. */
-const STREET_LINES = [10, 26, 42, 58];
-const DISTRICT_MIN = STREET_LINES[0];
-const DISTRICT_MAX = STREET_LINES[STREET_LINES.length - 1];
-/** From one avenue to the next: a district and the green strip on each side of it. */
-export const BLOCK_PITCH = DISTRICT_MIN + DISTRICT_MAX;
+/** Width of the green strip with trees between an avenue and the lots beside it: the breathing room between districts. */
+const STRIP = 4;
+/** From one lot to the next: the lot and the street between them. */
+const CELL = LOT_SIZE + 2;
+/** Where a district's lots start in (u, v), counted from the middle of the avenue. */
+const FIRST_LOT = AVENUE_HALF + STRIP;
+/** From one avenue to the next: three lots, the two streets between them, and a green strip on each side. */
+export const BLOCK_PITCH = FIRST_LOT * 2 + CELL * 2 + LOT_SIZE;
+/** A district's ground in (u, v): from the edge of one avenue to the edge of the next. */
+const DISTRICT_MIN = AVENUE_HALF;
+const DISTRICT_MAX = BLOCK_PITCH - AVENUE_HALF;
+/** The two streets inside a district, between its 3 × 3 cells. The avenues are the streets round it. */
+const STREET_LINES = [1, 2].map((i) => FIRST_LOT + CELL * i - 1);
 
 /** From the Exchange to the avenues on each side of its block. */
 const FIRST_AVENUE = BLOCK_PITCH / 2;
-/** The Exchange's square, out to the middle of the street around it. */
-export const SQUARE_HALF = FIRST_AVENUE - DISTRICT_MIN;
+/** From the Exchange to the avenue round the outside of the middle nine blocks. */
+const OUTER_AVENUE = FIRST_AVENUE + BLOCK_PITCH;
+/** The Exchange's square, out to the edge of the avenues. */
+export const SQUARE_HALF = FIRST_AVENUE - AVENUE_HALF;
+/** Grass past the avenue at the edge of the city. */
+const VERGE = 2.5;
 /** Half-width of the nine middle blocks and the grass at their edge. */
-export const CITY_HALF = FIRST_AVENUE + DISTRICT_MAX + 2;
+export const CITY_HALF = OUTER_AVENUE + AVENUE_HALF + VERGE;
 
 /** Along one axis: the avenue a block is laid out from, and which way it runs from there. */
 const axis = (cell: number) => (cell < 0 ? { o: -FIRST_AVENUE + (cell + 1) * BLOCK_PITCH, s: -1 } : { o: -FIRST_AVENUE + cell * BLOCK_PITCH, s: 1 });
@@ -66,17 +77,19 @@ const OUTER = SECTORS.filter((s) => s.cell.some((c) => Math.abs(c) > 1));
  * grid of cells: eight lots and the park in the far corner. Lots 0–2 sit
  * where the original three always did, and the first four make a square.
  */
-const LOT_UV: [number, number][] = [
-  [11, 11],
-  [27, 11],
-  [11, 27],
-  [27, 27],
-  [43, 11],
-  [11, 43],
-  [43, 27],
-  [27, 43],
-];
-const PARK_UV: [number, number] = [43, 43];
+const LOT_UV = (
+  [
+    [0, 0],
+    [1, 0],
+    [0, 1],
+    [1, 1],
+    [2, 0],
+    [0, 2],
+    [2, 1],
+    [1, 2],
+  ] as const
+).map(([col, row]) => [FIRST_LOT + CELL * col, FIRST_LOT + CELL * row] as const);
+const PARK_UV = [FIRST_LOT + CELL * 2, FIRST_LOT + CELL * 2] as const;
 
 /** Number of lots a district has room for. */
 export const LOT_COUNT = LOT_UV.length;
@@ -143,82 +156,44 @@ export function districtRect(sectorId: SectorId): Rect {
   return uvRect(sectorId, DISTRICT_MIN, DISTRICT_MIN, DISTRICT_MAX, DISTRICT_MAX);
 }
 
-/** Streets around every lot: a grid at STREET_LINES in both directions. */
+/** The streets inside a district, two each way, running from avenue to avenue. */
 export function districtStreets(sectorId: SectorId): Rect[] {
-  const lo = DISTRICT_MIN - STREET_HALF;
-  const hi = DISTRICT_MAX + STREET_HALF;
   return STREET_LINES.flatMap((line) => [
-    uvRect(sectorId, lo, line - STREET_HALF, hi, line + STREET_HALF),
-    uvRect(sectorId, line - STREET_HALF, lo, line + STREET_HALF, hi),
+    uvRect(sectorId, DISTRICT_MIN, line - STREET_HALF, DISTRICT_MAX, line + STREET_HALF),
+    uvRect(sectorId, line - STREET_HALF, DISTRICT_MIN, line + STREET_HALF, DISTRICT_MAX),
   ]);
 }
 
-/** Grass past the avenue where an outer block's side is the edge of the city. */
-const VERGE = 2.5;
+/** How far a block's land reaches past the middle of the avenues round it. */
+const EDGE = AVENUE_HALF + VERGE;
 
-/** All the land there is: the middle nine blocks, then a piece for each outer block, reaching back to the land before it. */
+/** All the land there is: the middle nine blocks, then a piece for each outer block, starting where the land before it ends. */
 export const LAND: Rect[] = [
   { minX: -CITY_HALF, maxX: CITY_HALF, minZ: -CITY_HALF, maxZ: CITY_HALF },
   ...OUTER.map((s) => {
-    const [u, v] = s.cell.map((c) => (Math.abs(c) > 1 ? [DISTRICT_MAX + 2 - BLOCK_PITCH, DISTRICT_MAX + 2] : [-VERGE, c === 0 ? BLOCK_PITCH + VERGE : DISTRICT_MAX + 2]));
+    const [u, v] = s.cell.map((c) => [Math.abs(c) > 1 ? EDGE : -EDGE, BLOCK_PITCH + EDGE]);
     return uvRect(s.id, u[0], v[0], u[1], v[1]);
   }),
 ];
 
-const sameRect = (a: Rect, b: Rect) => a.minX === b.minX && a.maxX === b.maxX && a.minZ === b.minZ && a.maxZ === b.maxZ;
+const within = (a: Rect, b: Rect) => a.minX >= b.minX && a.maxX <= b.maxX && a.minZ >= b.minZ && a.maxZ <= b.maxZ;
 
-/** The avenues: two each way past the Exchange's block, then those along the sides of each outer block (one that two blocks share is listed once). */
+/** The avenues: four each way round the middle nine blocks, then those along the sides of each outer block (one that two blocks share is listed once). */
 export function avenues(): Rect[] {
   const a = AVENUE_HALF;
-  const w = CITY_HALF - 1;
-  const end = DISTRICT_MAX + 1;
+  const w = OUTER_AVENUE + a;
   const all: Rect[] = [
-    ...[-FIRST_AVENUE, FIRST_AVENUE].flatMap((at) => [
+    ...[-OUTER_AVENUE, -FIRST_AVENUE, FIRST_AVENUE, OUTER_AVENUE].flatMap((at) => [
       { minX: at - a, maxX: at + a, minZ: -w, maxZ: w },
       { minX: -w, maxX: w, minZ: at - a, maxZ: at + a },
     ]),
     ...OUTER.flatMap((s) => {
       // past the middle an avenue carries on from where the last one stopped
-      const [u, v] = s.cell.map((c) => (Math.abs(c) > 1 ? [end - BLOCK_PITCH, end] : [-a, c === 0 ? BLOCK_PITCH + a : end]));
-      const lines = (c: number) => (c === 0 ? [0, BLOCK_PITCH] : [0]);
-      return [...lines(s.cell[0]).map((at) => uvRect(s.id, at - a, v[0], at + a, v[1])), ...lines(s.cell[1]).map((at) => uvRect(s.id, u[0], at - a, u[1], at + a))];
+      const [u, v] = s.cell.map((c) => [Math.abs(c) > 1 ? a : -a, BLOCK_PITCH + a]);
+      return [0, BLOCK_PITCH].flatMap((at) => [uvRect(s.id, at - a, v[0], at + a, v[1]), uvRect(s.id, u[0], at - a, u[1], at + a)]);
     }),
   ];
-  return all.filter((x, i) => all.findIndex((y) => sameRect(x, y)) === i);
-}
-
-/** Streets over the avenue between every two blocks in use that are side by side, the Exchange's included. */
-function links(): Rect[] {
-  const cells: [number, number][] = [[0, 0], ...SECTORS.map((s) => s.cell)];
-  const used = (col: number, row: number) => cells.some((c) => c[0] === col && c[1] === row);
-  const reach = DISTRICT_MIN - STREET_HALF;
-  // the two inner streets of a district, measured from the middle of its block
-  const lines = STREET_LINES.slice(1, -1).map((l) => l - FIRST_AVENUE);
-  return cells.flatMap(([col, row]) => {
-    const [x, z] = [col * BLOCK_PITCH, row * BLOCK_PITCH];
-    const [ax, az] = [x + FIRST_AVENUE, z + FIRST_AVENUE];
-    return lines.flatMap((l) => [
-      ...(used(col + 1, row) ? [{ minX: ax - reach, maxX: ax + reach, minZ: z + l - STREET_HALF, maxZ: z + l + STREET_HALF }] : []),
-      ...(used(col, row + 1) ? [{ minX: x + l - STREET_HALF, maxX: x + l + STREET_HALF, minZ: az - reach, maxZ: az + reach }] : []),
-    ]);
-  });
-}
-
-/** The street around the Exchange's square. */
-function squareStreets(): Rect[] {
-  const inner = SQUARE_HALF - STREET_HALF;
-  const outer = SQUARE_HALF + STREET_HALF;
-  return [
-    { minX: -outer, maxX: outer, minZ: -outer, maxZ: -inner },
-    { minX: -outer, maxX: outer, minZ: inner, maxZ: outer },
-    { minX: -outer, maxX: -inner, minZ: -inner, maxZ: inner },
-    { minX: inner, maxX: outer, minZ: -inner, maxZ: inner },
-  ];
-}
-
-/** The street around the Exchange, the avenues, and the streets that join neighbouring blocks. */
-export function mainRoads(): Rect[] {
-  return [...squareStreets(), ...avenues(), ...links()];
+  return all.filter((x, i) => !all.some((y, j) => j < i && within(x, y)));
 }
 
 export const center = (r: Rect): [number, number] => [(r.minX + r.maxX) / 2, (r.minZ + r.maxZ) / 2];

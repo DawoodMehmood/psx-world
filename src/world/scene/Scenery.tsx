@@ -3,7 +3,8 @@ import { useFrame } from '@react-three/fiber';
 import type { Group } from 'three';
 import { createRng } from '../../engine/rng';
 import { DEFAULT_ROSTER } from '../../config/roster';
-import { inflate, mainRoads, overlaps, parkRect, lotRect, districtStreets, center, outward, signSpot, LAND, BLOCK_PITCH, LOT_SIZE, SQUARE_HALF, type Rect } from '../../config/layout';
+import { avenues, inflate, overlaps, parkRect, lotRect, districtStreets, center, outward, signSpot, LAND, BLOCK_PITCH, LOT_SIZE, type Rect } from '../../config/layout';
+import { PAVED } from '../buildings/Exchange';
 import { SECTORS } from '../../config/sectors';
 import { Box, Car, Cyl, Trees, Ball, type Vec3 } from '../kit';
 import { Static } from '../Static';
@@ -16,8 +17,9 @@ const TREE_GREENS = ['#4fa83d', '#5cb84a', '#3f9a3a', '#6cc04f'];
 function blockedRects(): Rect[] {
   // Occupied lots are left alone: each company draws its own reserved land and trees. The spare lots take scenery like any open ground.
   const plots = SECTORS.flatMap((s) => DEFAULT_ROSTER[s.id].map((_, i) => lotRect(s.id, i)));
-  const plaza: Rect = { minX: -SQUARE_HALF, maxX: SQUARE_HALF, minZ: -SQUARE_HALF, maxZ: SQUARE_HALF };
-  const roads = [...mainRoads(), ...SECTORS.flatMap((s) => districtStreets(s.id))];
+  const paved = PAVED / 2;
+  const plaza: Rect = { minX: -paved, maxX: paved, minZ: -paved, maxZ: paved };
+  const roads = [...avenues(), ...SECTORS.flatMap((s) => districtStreets(s.id))];
   const signs = SECTORS.map((s) => {
     const [x, z] = signSpot(s.id);
     return { minX: x - 1.6, maxX: x + 1.6, minZ: z - 1.6, maxZ: z + 1.6 };
@@ -31,7 +33,7 @@ function blockedRects(): Rect[] {
 }
 
 /** Trees on the middle nine blocks, and on each outer one. */
-const FOREST = { middle: 640, block: 70 };
+const FOREST = { middle: 430, block: 40 };
 
 /** Seeded trees on the free grass of one piece of land. */
 function scatter(land: Rect, count: number, seed: number, blocked: Rect[]) {
@@ -95,9 +97,11 @@ function Park({ rect, corner }: { rect: Rect; corner: [number, number] }) {
   );
 }
 
-/** The two lanes of the avenues around the Exchange's block. */
-const RING_LANES = [BLOCK_PITCH / 2 - 0.5, BLOCK_PITCH / 2 + 0.5];
-const RING_CARS = 14;
+/** The Exchange's side of the avenues around its block; the districts' cars drive on the other side. */
+const RING_LANE = BLOCK_PITCH / 2 - 0.5;
+const RING_CARS = 8;
+/** Laps a second. One speed for all, so nobody drives through the car in front. */
+const RING_SPEED = 0.007;
 const CAR_COLORS = ['#e8524a', '#f0c94a', '#4a90e2', '#f4f4f4', '#7bc96f', '#ff9f43'];
 
 /** Position and heading on a square loop of half-size `h` at progress s ∈ [0, 1). */
@@ -117,15 +121,13 @@ function onSquare(h: number, s: number): [number, number, number] {
   }
 }
 
-/** Ambient cars circling the Exchange on the avenues. Inner lane runs one way, outer lane the other. */
+/** Ambient cars circling the Exchange on the avenues, against the districts' cars in the other lane. */
 function RingTraffic() {
   const refs = useRef<(Group | null)[]>([]);
   const cars = useMemo(
     () =>
       Array.from({ length: RING_CARS }, (_, i) => ({
-        lane: i % 2,
-        offset: i / RING_CARS + (i % 2) * 0.03,
-        speed: 0.0045 + (i % 3) * 0.0007,
+        offset: (i + (i % 3) * 0.2) / RING_CARS,
         color: CAR_COLORS[i % CAR_COLORS.length],
       })),
     [],
@@ -136,11 +138,10 @@ function RingTraffic() {
     cars.forEach((c, i) => {
       const g = refs.current[i];
       if (!g) return;
-      const dir = c.lane === 0 ? 1 : -1;
-      const s = (((c.offset + dir * t * c.speed) % 1) + 1) % 1;
-      const [x, z, heading] = onSquare(RING_LANES[c.lane], s);
+      const s = (((c.offset - t * RING_SPEED) % 1) + 1) % 1;
+      const [x, z, heading] = onSquare(RING_LANE, s);
       g.position.set(x, 0.05, z);
-      g.rotation.y = heading + (dir < 0 ? Math.PI : 0);
+      g.rotation.y = heading + Math.PI;
     });
   });
   return (

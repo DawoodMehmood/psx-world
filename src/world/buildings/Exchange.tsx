@@ -24,8 +24,8 @@ const GREEN = '#2e7d5b';
 const CREAM = '#f6f1e4';
 const GOLD = '#e0b040';
 
-/** The paving, inside the street around the square. */
-const PAVED = 46.4;
+/** Width of the paved square; the green strip and the avenues are outside it. */
+export const PAVED = 46.4;
 /** Half-width of the podium's lowest step. */
 const PODIUM = 10;
 /** Corner gardens: distance of the middle from the axes, and width. */

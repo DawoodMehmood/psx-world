@@ -1,7 +1,7 @@
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { MeshStandardMaterial, type Group, type Mesh } from 'three';
-import { center, districtRect, LOT_SIZE, parkRect } from '../../config/layout';
+import { AVENUE_HALF, center, districtRect, inflate, LOT_SIZE, parkRect } from '../../config/layout';
 import type { SectorDefinition, SectorId } from '../../config/sectors';
 import type { SectorMood } from '../../engine/types';
 import { useSectorVisual } from '../../store/useSimStore';
@@ -19,7 +19,7 @@ import { ambient, wobble } from '../calm';
  * A district's shared life (SPEC §11), in its park: a landmark that works
  * harder when the sector is busy, lamp posts that glow bright when the sector
  * is up and dim when it's down, a sunlit or shaded patch over the park,
- * bunting when the whole sector rallies, and cars on the district roads.
+ * bunting when the whole sector rallies, and cars on the avenues around it.
  */
 
 /** Lamp posts on the four diagonals of the park circle; the bunting is strung between them. */
@@ -346,13 +346,13 @@ function WaterTower({ color }: { color: string }) {
 const DISTRICT_CARS = 6;
 const CAR_COLORS = ['#e8524a', '#f0c94a', '#4a90e2', '#f4f4f4', '#7bc96f', '#ff9f43'];
 
-/** Cars circling the district's outer streets; more of them, and faster, when the sector is busy. */
+/** Cars circling the district on its side of the avenues around it; more of them, and faster, when the sector is busy. */
 function DistrictTraffic({ id }: { id: SectorId }) {
   const motion = useMotion();
   const refs = useRef<(Group | null)[]>([]);
   const loop = useMemo(() => {
-    const r = districtRect(id);
-    // the street centerlines sit on the district's edges
+    // down the middle of the avenues; each car keeps to the district's side
+    const r = inflate(districtRect(id), AVENUE_HALF);
     return [
       [r.minX, r.minZ],
       [r.maxX, r.minZ],
@@ -377,7 +377,7 @@ function DistrictTraffic({ id }: { id: SectorId }) {
       // drive on the right of the centerline
       const nx = -dz / len;
       const nz = dx / len;
-      g.position.set(x0 + dx * f + nx * 0.4, 0.05, z0 + dz * f + nz * 0.4);
+      g.position.set(x0 + dx * f + nx * 0.5, 0.05, z0 + dz * f + nz * 0.5);
       g.rotation.y = Math.atan2(-dz, dx);
     });
   });

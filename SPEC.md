@@ -58,7 +58,7 @@ Rules:
   - Tech & Communication: campus, data centers, antenna towers, network lines
   - Power (the corner between tech and cement): cooling towers, generator halls, pylons, coal yard
   - Fertilizer (the corner between banks and oil): prilling towers, ammonia spheres, bagging halls, a test field
-- Each company gets a **lot**: a 14×14 piece of land reserved for its biggest possible site, with streets on all four sides. A district is a 3×3 grid of cells: eight lots and a park in the far corner. Up to six lots are in use; the rest are open ground.
+- Each company gets a **lot**: a 14×14 piece of land reserved for its biggest possible site, with a street or an avenue on all four sides. A district is a 3×3 grid of cells with a narrow strip of trees between it and the avenues: eight lots and a park in the far corner. Up to six lots are in use; the rest are open ground.
 - Lots are separate from companies: a **roster** says who stands where (§4).
 - Inside its lot, a company occupies a **site** whose depth depends on its **level** (§8). The site spans the lot's full width, starts at the lot's back edge (farthest from the camera) and grows toward the camera, so new buildings always appear in front of old ones. Land it hasn't grown into yet is grass and trees in front of it.
 - **Height rule:** from this camera a tall thing only hides what is behind it, toward the lot's back corner (a point *k* tiles behind at height *y* is hidden by something of height *h* when *k + y < h*). So tall buildings stand along the lot's two back edges, where nothing is behind them, and low buildings fill the middle and front. The same goes for companies in a district: the biggest stand on the lots furthest back, the smallest nearest the camera.
@@ -248,7 +248,7 @@ Later: IPO (a new company built through the full construction lifecycle), announ
 **Sector state**, from its companies:
 - `breadth` = share of companies with direction UP or better, minus share DOWN or worse (−1…+1). Uses company states, not the average return.
 - `activity` = average activity level.
-- The district shows these through **shared props**: street lamps, a district landmark (bank plaza fountain, oil flare tower, cement water tower, tech antenna mast, power wind turbine, fertilizer wheat field), and ambient traffic on district roads.
+- The district shows these through **shared props**: street lamps, a district landmark (bank plaza fountain, oil flare tower, cement water tower, tech antenna mast, power wind turbine, fertilizer wheat field), and ambient traffic on the avenues around it.
 - **Sector rally / selloff** only fires when breadth ≥ +0.67 or ≤ −0.67 (shares are counted over every company in the pool). One star company can't light up the district.
 
 **Market state**, from all companies:

@@ -108,7 +108,11 @@ describe('proximity', () => {
       const gain = ([x, z]: number[], zoom: number) => sectorMix({ x, z, zoom }, DEFAULT_ROSTER, all)[s.id].gain;
       for (const zoom of [3.4, 4.5, 6]) {
         for (const p of sites) expect(gain(p, zoom), `${s.id} ${p} at ${zoom}`).toBeGreaterThan(0.4);
-        for (const p of [...open, center(parkRect(s.id))]) expect(gain(p, zoom), `${s.id} open ground ${p} at ${zoom}`).toBeGreaterThan(0.25);
+        // over open ground the nearest company may be the next district's, across the avenue
+        for (const p of [...open, center(parkRect(s.id))]) {
+          const mix = sectorMix({ x: p[0], z: p[1], zoom }, DEFAULT_ROSTER, all);
+          expect(Math.max(...SECTORS.map((o) => mix[o.id].gain)), `${s.id} open ground ${p} at ${zoom}`).toBeGreaterThan(0.25);
+        }
       }
     }
   });

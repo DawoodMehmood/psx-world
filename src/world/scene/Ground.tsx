@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { avenues, districtRect, districtStreets, mainRoads, center, LAND, overlaps, type Rect } from '../../config/layout';
+import { avenues, districtRect, districtStreets, center, LAND, overlaps, type Rect } from '../../config/layout';
 import { SECTORS } from '../../config/sectors';
 import { Box } from '../kit';
 import { Static, StaticScope } from '../Static';
@@ -14,7 +14,7 @@ function Slab({ rect, y, h, color }: { rect: Rect; y: number; h: number; color: 
 
 /** Floating island base, district ground and roads with lane dashes. */
 export function Ground() {
-  const roads = [...mainRoads(), ...SECTORS.flatMap((s) => districtStreets(s.id))];
+  const roads = [...avenues(), ...SECTORS.flatMap((s) => districtStreets(s.id))];
   return (
     <StaticScope>
     <Static>
@@ -44,11 +44,11 @@ export function Ground() {
   );
 }
 
-/** Cream dashes down the middle of the avenues, left out where another road crosses. */
+/** Cream dashes down the middle of the avenues, left out where two cross. */
 function LaneDashes() {
-  const roads = mainRoads();
+  const roads = avenues();
   const dashes: ReactNode[] = [];
-  avenues().forEach((avenue, a) => {
+  roads.forEach((avenue, a) => {
     const alongX = avenue.maxX - avenue.minX > avenue.maxZ - avenue.minZ;
     const [from, to] = alongX ? [avenue.minX, avenue.maxX] : [avenue.minZ, avenue.maxZ];
     const [cx, cz] = center(avenue);

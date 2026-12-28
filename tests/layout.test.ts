@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { COMPANIES, SITE_TIERS } from '../src/config/companies';
 import { DEFAULT_ROSTER, LOTS_PER_DISTRICT, MAX_ROSTER } from '../src/config/roster';
 import { SECTORS } from '../src/config/sectors';
-import { LOT_COUNT, lotCenter, districtRect, districtStreets, inflate, LAND, LOT_SIZE, lotRect, mainRoads, overlaps, parkRect, signSpot, siteRect, SQUARE_HALF, type Rect } from '../src/config/layout';
+import { AVENUE_HALF, LOT_COUNT, lotCenter, districtRect, districtStreets, avenues, inflate, LAND, LOT_SIZE, lotRect, overlaps, parkRect, signSpot, siteRect, SQUARE_HALF, type Rect } from '../src/config/layout';
 import { footprintTier, MAX_LEVEL } from '../src/engine/ladder';
 import { shadowRadius } from '../src/world/scene/shadowFit';
 
 const inside = (r: Rect, outer: Rect) => r.minX >= outer.minX && r.maxX <= outer.maxX && r.minZ >= outer.minZ && r.maxZ <= outer.maxZ;
-const roads = () => [...mainRoads(), ...SECTORS.flatMap((s) => districtStreets(s.id))];
+/** Whether a rectangle lies on land, on one piece or across the join of two. */
+const onLand = (r: Rect) => [r.minX, r.maxX, (r.minX + r.maxX) / 2].every((x) => [r.minZ, r.maxZ, (r.minZ + r.maxZ) / 2].every((z) => LAND.some((land) => inside({ minX: x, maxX: x, minZ: z, maxZ: z }, land))));
+const roads = () => [...avenues(), ...SECTORS.flatMap((s) => districtStreets(s.id))];
 
 describe('city layout', () => {
   it('gives every district room for eight lots and a roster of up to six distinct companies of its own sector', () => {
@@ -26,23 +28,27 @@ describe('city layout', () => {
     const lots = SECTORS.flatMap((s) => [...Array.from({ length: LOT_COUNT }, (_, i) => lotRect(s.id, i)), parkRect(s.id)]);
     SECTORS.forEach((s, si) => lots.slice(si * per, si * per + per).forEach((l) => expect(inside(l, districtRect(s.id))).toBe(true)));
     lots.forEach((a, i) => {
-      expect(LAND.some((land) => inside(a, land))).toBe(true);
+      expect(onLand(a)).toBe(true);
       roads().forEach((r) => expect(overlaps(a, r)).toBe(false));
       lots.forEach((b, j) => i !== j && expect(overlaps(a, b)).toBe(false));
     });
   });
 
-  it('gives every district its own block round the Exchange, on land and joined by road to every neighbour', () => {
+  it('gives every district its own block round the Exchange, on land, with only an avenue between it and every neighbour', () => {
     const exchange: Rect = { minX: -SQUARE_HALF, maxX: SQUARE_HALF, minZ: -SQUARE_HALF, maxZ: SQUARE_HALF };
     const blocks = [{ id: 'exchange', cell: [0, 0], rect: exchange }, ...SECTORS.map((s) => ({ id: s.id, cell: s.cell, rect: districtRect(s.id) }))];
     expect(new Set(blocks.map((b) => b.cell.join())).size).toBe(blocks.length);
     for (const b of blocks) {
-      expect(LAND.some((land) => inside(b.rect, land)), b.id).toBe(true);
+      expect(onLand(b.rect), b.id).toBe(true);
       const next = blocks.filter((o) => Math.abs(o.cell[0] - b.cell[0]) + Math.abs(o.cell[1] - b.cell[1]) === 1);
       expect(next.length, `${b.id} touches another block`).toBeGreaterThan(0);
       for (const o of blocks) if (o !== b) expect(overlaps(b.rect, o.rect)).toBe(false);
-      // two streets run straight over the avenue to each neighbour
-      for (const o of next) expect(mainRoads().filter((r) => overlaps(r, inflate(b.rect, 0.9)) && overlaps(r, inflate(o.rect, 0.9))), `${b.id} to ${o.id}`).toHaveLength(2);
+      for (const o of next) {
+        const [dx, dz] = [Math.max(b.rect.minX, o.rect.minX) - Math.min(b.rect.maxX, o.rect.maxX), Math.max(b.rect.minZ, o.rect.minZ) - Math.min(b.rect.maxZ, o.rect.maxZ)];
+        expect(Math.max(dx, dz), `${b.id} to ${o.id}`).toBeCloseTo(AVENUE_HALF * 2, 9);
+      }
+      // an avenue runs along all four sides (past the middle nine it can be in two pieces)
+      expect(avenues().filter((r) => overlaps(r, inflate(b.rect, 0.1)) && !overlaps(r, b.rect)).length, b.id).toBeGreaterThanOrEqual(4);
     }
   });
 
