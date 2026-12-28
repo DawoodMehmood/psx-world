@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { COMPANIES, SITE_TIERS } from '../src/config/companies';
-import { DEFAULT_ROSTER, LOTS_PER_DISTRICT, MAX_ROSTER } from '../src/config/roster';
+import { DEFAULT_ROSTER, LOTS_PER_DISTRICT } from '../src/config/roster';
 import { SECTORS } from '../src/config/sectors';
 import { AVENUE_HALF, LOT_COUNT, lotCenter, districtRect, districtStreets, avenues, inflate, LAND, LOT_SIZE, lotRect, centerLines, overlaps, parkRect, signSpot, siteRect, SQUARE_HALF, type Rect } from '../src/config/layout';
 import { footprintTier, MAX_LEVEL } from '../src/engine/ladder';
@@ -14,12 +14,12 @@ const onLand = (r: Rect) => [r.minX, r.maxX, (r.minX + r.maxX) / 2].every((x) =>
 const roads = () => [...avenues(), ...SECTORS.flatMap((s) => districtStreets(s.id))];
 
 describe('city layout', () => {
-  it('gives every district room for eight lots and a roster of up to six distinct companies of its own sector', () => {
+  it('gives every district room for eight lots and a default roster of up to six distinct companies of its own sector', () => {
     expect(LOT_COUNT).toBe(LOTS_PER_DISTRICT);
     for (const s of SECTORS) {
       const lots = DEFAULT_ROSTER[s.id];
       expect(lots.length).toBeGreaterThan(0);
-      expect(lots.length).toBeLessThanOrEqual(MAX_ROSTER);
+      expect(lots.length).toBeLessThanOrEqual(6);
       expect(new Set(lots).size).toBe(lots.length);
       for (const t of lots) expect(COMPANIES.find((c) => c.ticker === t)?.sectorId).toBe(s.id);
     }

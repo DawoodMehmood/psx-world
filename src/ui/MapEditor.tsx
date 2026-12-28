@@ -1,32 +1,33 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { COMPANY_BY_TICKER } from '../config/companies';
-import { DEFAULT_CELLS, lotOnMap, type Cells } from '../config/layout';
-import { candidatesOf, cloneRoster, countIn, DEFAULT_ROSTER, isDefaultCells, isDefaultRoster, LOTS_PER_DISTRICT, MAX_ROSTER, moveSector, moveTo, takeOff, type Roster } from '../config/roster';
+import { lotOnMap, parkOnMap } from '../config/layout';
+import { candidatesOf, countIn, DEFAULT_CITY, isDefaultCity, LOTS_PER_DISTRICT, movePark, moveSector, moveTo, takeOff, type City } from '../config/roster';
 import { SECTOR_BY_ID, SECTORS, type SectorDefinition, type SectorId } from '../config/sectors';
 import { useRosterStore } from '../store/useRosterStore';
 import { useWorldStore } from '../store/useWorldStore';
 
 /*
  * The map editor: the city flat from above, one square per lot. Drag a company
- * to another lot of its sector, or a sector's name to another block; or click
+ * or the park to another lot of its sector, or a sector's name to another block; or click
  * one and then the place it should go. Nothing changes in the city until Save.
  */
 
-type Held = { kind: 'company'; ticker: string } | { kind: 'sector'; id: SectorId };
-type Target = { kind: 'lot'; sector: SectorId; plot: number } | { kind: 'block'; cell: [number, number] } | { kind: 'off' };
-interface City {
-  cells: Cells;
-  roster: Roster;
-}
+type Held = { kind: 'company'; ticker: string } | { kind: 'sector'; id: SectorId } | { kind: 'park'; id: SectorId };
+type Target = { kind: 'lot'; sector: SectorId; plot: number } | { kind: 'park'; sector: SectorId } | { kind: 'block'; cell: [number, number] } | { kind: 'off' };
 
-const nameOf = (h: Held) => (h.kind === 'company' ? h.ticker : SECTOR_BY_ID[h.id].name);
+const nameOf = (h: Held) => (h.kind === 'company' ? h.ticker : h.kind === 'park' ? `${SECTOR_BY_ID[h.id].name} park` : SECTOR_BY_ID[h.id].name);
 
 /** The city after dropping something, or why it can't go there. */
 function drop(city: City, held: Held, target: Target): City | string {
   if (held.kind === 'sector') {
     if (target.kind !== 'block') return 'A sector goes on a whole block.';
     if (target.cell[0] === 0 && target.cell[1] === 0) return 'The middle block belongs to the Exchange.';
-    return moveSector(city.cells, city.roster, held.id, target.cell);
+    return moveSector(city, held.id, target.cell);
+  }
+  if (held.kind === 'park') {
+    if (target.kind === 'park' && target.sector === held.id) return city;
+    if (target.kind !== 'lot' || target.sector !== held.id) return `The park has to stay in ${SECTOR_BY_ID[held.id].name}.`;
+    return movePark(city, held.id, target.plot);
   }
   const { sectorId } = COMPANY_BY_TICKER[held.ticker];
   const sector = SECTOR_BY_ID[sectorId].name;
@@ -35,18 +36,22 @@ function drop(city: City, held: Held, target: Target): City | string {
     const roster = takeOff(city.roster, held.ticker);
     return roster === city.roster ? `${sector} needs at least one company on the map.` : { ...city, roster };
   }
+  if (target.kind === 'park' && target.sector === sectorId) {
+    const from = city.roster[sectorId].indexOf(held.ticker);
+    return from < 0 ? `The park is there. Move it first, or drop ${held.ticker} on another lot.` : movePark(city, sectorId, from);
+  }
   if (target.kind !== 'lot' || target.sector !== sectorId) return `${held.ticker} can only stand on a lot in ${sector}.`;
-  if (city.roster[sectorId][target.plot] === held.ticker) return city;
-  const roster = moveTo(city.roster, target.plot, held.ticker);
-  return roster === city.roster ? `${sector} already has ${MAX_ROSTER} companies. Drop ${held.ticker} on one of them to replace it.` : { ...city, roster };
+  return { ...city, roster: moveTo(city.roster, target.plot, held.ticker) };
 }
 
 /** Reads the drop target under a point from the page's data attributes. */
 function targetAt(x: number, y: number, held: Held): Target | null {
   const el = document.elementFromPoint(x, y);
   if (el?.closest('[data-off]')) return { kind: 'off' };
+  const park = el?.closest<HTMLElement>('[data-park]');
+  if (park && held.kind !== 'sector') return { kind: 'park', sector: park.dataset.park as SectorId };
   const lot = el?.closest<HTMLElement>('[data-lot]');
-  if (lot && held.kind === 'company') return { kind: 'lot', sector: lot.dataset.sector as SectorId, plot: Number(lot.dataset.lot) };
+  if (lot && held.kind !== 'sector') return { kind: 'lot', sector: lot.dataset.sector as SectorId, plot: Number(lot.dataset.lot) };
   const block = el?.closest<HTMLElement>('[data-block]');
   if (!block) return null;
   return { kind: 'block', cell: block.dataset.block!.split(',').map(Number) as [number, number] };
@@ -63,7 +68,7 @@ export function MapButton() {
     return () => window.removeEventListener('keydown', onKey);
   }, [setShow]);
   return (
-    <button className="legend-button map-button" onClick={() => setShow(true)} title="Move companies and sectors (E)">
+    <button className="legend-button map-button" onClick={() => setShow(true)} title="Move companies, parks and sectors (E)">
       Edit map
     </button>
   );
@@ -75,9 +80,11 @@ export function MapEditor() {
 
 function Editor() {
   const close = () => useWorldStore.getState().setShowMap(false);
-  const saved = useRosterStore((s) => s.roster);
-  const savedCells = useRosterStore((s) => s.cells);
-  const [city, setCity] = useState<City>({ cells: savedCells, roster: saved });
+  const [saved] = useState<City>(() => {
+    const { cells, parks, roster } = useRosterStore.getState();
+    return { cells, parks, roster };
+  });
+  const [city, setCity] = useState(saved);
   const [held, setHeld] = useState<Held | null>(null);
   const [ghost, setGhost] = useState<{ x: number; y: number } | null>(null);
   const [note, setNote] = useState('');
@@ -157,9 +164,9 @@ function Editor() {
     return () => before?.focus();
   }, []);
 
-  const changed = JSON.stringify([city.cells, city.roster]) !== JSON.stringify([savedCells, saved]);
-  const isDefault = isDefaultCells(city.cells) && isDefaultRoster(city.roster);
-  const heldSector = held?.kind === 'company' ? COMPANY_BY_TICKER[held.ticker].sectorId : null;
+  const changed = JSON.stringify(city) !== JSON.stringify(saved);
+  const isDefault = isDefaultCity(city);
+  const heldSector = held?.kind === 'company' ? COMPANY_BY_TICKER[held.ticker].sectorId : held?.kind === 'park' ? held.id : null;
 
   return (
     <div
@@ -180,9 +187,9 @@ function Editor() {
     >
       <header className="mapper-bar">
         <h2>Edit map</h2>
-        <p role="status">{note || 'Drag a company to another lot, or a sector’s name to another block. Clicking one, then its new place, works too.'}</p>
+        <p role="status">{note || 'Drag a company or a park to another lot, or a sector’s name to another block. Clicking one, then its new place, works too.'}</p>
         <div className="mapper-actions">
-          <button disabled={isDefault} onClick={() => setCity({ cells: DEFAULT_CELLS, roster: cloneRoster(DEFAULT_ROSTER) })}>
+          <button disabled={isDefault} onClick={() => setCity(DEFAULT_CITY)}>
             Default city
           </button>
           <button onClick={close}>Cancel</button>
@@ -190,7 +197,7 @@ function Editor() {
             className="primary"
             disabled={!changed}
             onClick={() => {
-              useRosterStore.getState().apply(city.cells, city.roster);
+              useRosterStore.getState().apply(city);
               close();
             }}
           >
@@ -225,12 +232,15 @@ function Editor() {
                     sector={sector}
                     cell={cell}
                     lots={city.roster[sector.id]}
+                    park={city.parks[sector.id]}
                     held={held}
                     open={heldSector === sector.id}
                     onName={() => click(item, target)}
                     onNameDown={startDrag(item)}
                     onLot={(plot, ticker) => click(ticker ? { kind: 'company', ticker } : null, held?.kind === 'sector' ? target : { kind: 'lot', sector: sector.id, plot })}
                     onLotDown={(ticker) => startDrag({ kind: 'company', ticker })}
+                    onPark={() => click({ kind: 'park', id: sector.id }, held?.kind === 'sector' ? target : { kind: 'park', sector: sector.id })}
+                    onParkDown={startDrag({ kind: 'park', id: sector.id })}
                   />
                 );
               }),
@@ -256,21 +266,27 @@ interface BlockProps {
   sector: SectorDefinition;
   cell: [number, number];
   lots: (string | null)[];
+  /** Where the park is (layout.ts). */
+  park: number;
   held: Held | null;
-  /** Whether the company being moved can go here. */
+  /** Whether the company or park being moved can go here. */
   open: boolean;
   onName: () => void;
   onNameDown: (e: ReactPointerEvent) => void;
   onLot: (plot: number, ticker: string | null) => void;
   onLotDown: (ticker: string) => (e: ReactPointerEvent) => void;
+  onPark: () => void;
+  onParkDown: (e: ReactPointerEvent) => void;
 }
 
-function Block({ sector, cell, lots, held, open, onName, onNameDown, onLot, onLotDown }: BlockProps) {
+function Block({ sector, cell, lots, park, held, open, onName, onNameDown, onLot, onLotDown, onPark, onParkDown }: BlockProps) {
   // the lots in reading order, so the keyboard moves through them the way they look
   const places = useMemo(() => {
-    const at = new Map(Array.from({ length: LOTS_PER_DISTRICT }, (_, plot) => [lotOnMap(cell, plot).join(), plot]));
-    return [0, 1, 2].flatMap((row) => [0, 1, 2].map((col) => at.get([col, row].join()) ?? null));
-  }, [cell.join()]);
+    const at = new Map(Array.from({ length: LOTS_PER_DISTRICT }, (_, plot) => [lotOnMap(cell, plot, park).join(), plot]));
+    const parkAt = parkOnMap(cell, park).join();
+    return [0, 1, 2].flatMap((row) => [0, 1, 2].map((col) => ([col, row].join() === parkAt ? null : at.get([col, row].join())!)));
+  }, [cell.join(), park]);
+  const parkHeld = held?.kind === 'park' && held.id === sector.id;
   const lifted = held?.kind === 'sector' && held.id === sector.id;
   return (
     <section className={`mapper-block${open ? ' open' : ''}${lifted ? ' held' : ''}`} data-block={cell.join()} style={{ background: sector.ground }} aria-label={sector.name}>
@@ -281,9 +297,9 @@ function Block({ sector, cell, lots, held, open, onName, onNameDown, onLot, onLo
         {places.map((plot) => {
           if (plot === null)
             return (
-              <div key="park" className="mapper-park">
+              <button key="park" className={`mapper-park${parkHeld ? ' held' : ''}`} data-park={sector.id} aria-label={`Park, ${sector.name}`} aria-pressed={parkHeld} onClick={onPark} onPointerDown={onParkDown}>
                 Park
-              </div>
+              </button>
             );
           const ticker = lots[plot] ?? null;
           if (!ticker) return <button key={plot} className="mapper-lot empty" data-lot={plot} data-sector={sector.id} aria-label={`Empty lot, ${sector.name}`} onClick={() => onLot(plot, null)} />;
@@ -314,7 +330,7 @@ function Bench({ city, held, onItem, onDown, onOff }: { city: City; held: Held |
   return (
     <aside className={`mapper-bench${canTakeOff ? ' open' : ''}`} data-off="" aria-label="Not on the map">
       <h3>Not on the map</h3>
-      <p>Drag one onto a lot of its sector. Drop a company here to take it off. A sector has room for {MAX_ROSTER}.</p>
+      <p>Drag one onto a lot of its sector. Drop a company here to take it off. A sector has room for {LOTS_PER_DISTRICT}.</p>
       {canTakeOff && (
         <button className="mapper-off" onClick={onOff}>
           Take {nameOf(held!)} off the map

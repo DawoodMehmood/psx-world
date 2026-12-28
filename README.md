@@ -18,7 +18,7 @@ Controls: drag to pan, scroll or pinch to zoom, click a company or a district pa
 The bottom dock has two tabs:
 
 - **Player** plays the scenario (one tick = 45 simulated minutes, 2.5 s at 1×). Step by tick or by day, change speed, scrub, or reset. The caption says what to watch for that day, and a "Sites:" line lists what was started, finished or wound down.
-- **Edit map** shows the city flat from above. Drag a company to another lot of its sector, a sector's name to another block, or a company on or off the map. Save applies it; it is kept in your browser only. *Default city* undoes everything.
+- **Edit map** shows the city flat from above. Drag a company or the park to another lot of its sector, a sector's name to another block, or a company on or off the map (up to eight per sector). Save applies it; it is kept in your browser only. *Default city* undoes everything.
 - **Lab** forces any state on the selected company: level 1–10, any building or wind-down stage, health, activity, direction, volatility, a halt and any event. The arrows step through every state of the ladder in order. Playback pauses while it is open.
 
 A company's card also has **Company on this lot** (swap in another company of the sector, saved in your browser only) and **Force state (demo)**. A banner shows while anything is forced.
@@ -53,7 +53,7 @@ Every archetype uses the same site plan (a vehicle strip along the side street, 
 | `src/config/thresholds.ts` | Thresholds, margins, cooldowns and size rules (project durations are in `src/engine/construction.ts`) |
 | `src/data/psxSource.ts` | Adapter that turns real daily PSX prices into the engine's input. Tested, not connected; format and licence notes in DESIGN.md §10 |
 | `src/sim/` | Seeded price, volume and market-cap history generators, and scenario scripts (`scenarios/twoMonths.ts`, `scenarios/luckyInFocus.ts`) |
-| `src/store/` | `useSimStore.ts`: playback state (snapshots, current tick, speed, overrides). `useRosterStore.ts`: your own city (sector blocks and lots). `useWorldStore.ts`: selection and open panels |
+| `src/store/` | `useSimStore.ts`: playback state (snapshots, current tick, speed, overrides). `useRosterStore.ts`: your own city (sector blocks, parks and lots). `useWorldStore.ts`: selection and open panels |
 | `src/world/motion.ts` | Per-plot animation state eased toward the company's levels |
 | `src/world/effects/`, `src/world/construction/`, `src/world/agents.tsx` | Event effects, the building-site lifecycle, workers and trucks |
 | `src/sound/` | Optional sound: `spatial.ts` (what is heard from where the camera is), `cues.ts` (which events play), `loops.ts` (each sector's sound), `engine.ts` (Web Audio) and `control.ts` (on/off) |
@@ -66,7 +66,7 @@ Every archetype uses the same site plan (a vehicle strip along the side street, 
 2. It is now in its sector's pool, so it can be swapped in from a company's card. To put it in the default city, list it in `PICKS` in `src/config/roster.ts` (at most six per sector). Lots are given out by size, biggest at the back.
 3. In `src/sim/capSeeds.ts`, give it a starting point in `CYCLES` (0–1, where it stands in its own 5-year range) and an unused number in `DRAWS`. Without them its size can't be computed. A part in the scenarios is optional; `twoMonths.ts` picks up new companies as followers in their sector.
 
-Each district has eight lots and uses at most six (`MAX_ROSTER`); a sector with fewer companies uses fewer. The level ladder is in `src/engine/ladder.ts`, and each archetype's art and decline are in its file in `src/world/buildings/`.
+Each district has eight lots. The default city uses at most six, to keep some open ground; the map editor can fill them all. The level ladder is in `src/engine/ladder.ts`, and each archetype's art and decline are in its file in `src/world/buildings/`.
 
 Building height comes from company size (market cap, which moves slowly) and finished upgrades. A day's price move never changes height (SPEC §7).
 

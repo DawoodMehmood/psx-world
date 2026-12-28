@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { COMPANIES } from '../src/config/companies';
-import { candidatesOf, cloneRoster, isDefaultRoster, DEFAULT_ROSTER, MAX_ROSTER, placedTickers, sanitizeRoster, swapInto, countIn, isDefaultCells, moveSector, moveTo, sanitizeCells, takeOff } from '../src/config/roster';
-import { BLOCKS, DEFAULT_CELLS, lotOnMap, lotRect, overlaps, parkRect, setCells, type Cells } from '../src/config/layout';
+import { candidatesOf, cloneRoster, isDefaultRoster, DEFAULT_ROSTER, DEFAULT_CITY, LOTS_PER_DISTRICT, isDefaultCity, movePark, sanitizeParks, type City, placedTickers, sanitizeRoster, swapInto, countIn, isDefaultCells, moveSector, moveTo, sanitizeCells, takeOff } from '../src/config/roster';
+import { BLOCKS, CORNER, DEFAULT_CELLS, DEFAULT_PARKS, lotOnMap, lotRect, overlaps, parkOnMap, parkRect, setLayout } from '../src/config/layout';
 import { lotDepth } from '../src/config/layout';
 import { SECTORS } from '../src/config/sectors';
 import { historySeed } from '../src/sim/capSeeds';
@@ -10,7 +10,7 @@ describe('roster', () => {
   it('puts up to six distinct companies of the right sector in every district, and all of them where a sector has no more', () => {
     for (const s of SECTORS) {
       const lots = DEFAULT_ROSTER[s.id];
-      expect(lots).toHaveLength(Math.min(MAX_ROSTER, candidatesOf(s.id).length));
+      expect(lots).toHaveLength(Math.min(6, candidatesOf(s.id).length));
       expect(new Set(lots).size).toBe(lots.length);
       for (const t of placedTickers(DEFAULT_ROSTER).filter((x) => lots.includes(x))) expect(candidatesOf(s.id).some((c) => c.ticker === t)).toBe(true);
     }
@@ -25,6 +25,11 @@ describe('roster', () => {
           if (lotDepth(s.id, i) < lotDepth(s.id, j)) expect(cap(a), `${a} behind ${b}`).toBeGreaterThanOrEqual(cap(b));
         }),
       );
+  });
+
+  it('gives lots at the same depth out in lot order, not by a rounding error', () => {
+    for (const s of SECTORS) expect(new Set(Array.from({ length: LOTS_PER_DISTRICT }, (_, plot) => lotDepth(s.id, plot))).size, s.id).toBeLessThanOrEqual(5);
+    expect(DEFAULT_ROSTER.cement).toEqual(['LUCK', 'BWCL', 'FCCL', 'MLCF', 'DGKC', 'CHCC']);
   });
 
   it('keeps a small sector small instead of filling it from its neighbours', () => {
@@ -95,9 +100,20 @@ describe('roster', () => {
 });
 
 describe('map editor moves', () => {
-  /** Every company on the map with the spot it stands on, as seen from above. */
-  const spots = (cells: Cells, roster: typeof DEFAULT_ROSTER) =>
-    SECTORS.flatMap((s) => roster[s.id].flatMap((t, plot) => (t ? [{ t, sector: s.id, at: lotOnMap(cells[s.id], plot).join() }] : [])));
+  /** Every company and park on the map with the spot it has, as seen from above. */
+  const spots = ({ cells, parks, roster }: City) =>
+    SECTORS.flatMap((s) => [
+      { t: `${s.id} park`, at: parkOnMap(cells[s.id], parks[s.id]).join() },
+      ...roster[s.id].flatMap((t, plot) => (t ? [{ t, at: lotOnMap(cells[s.id], plot, parks[s.id]).join() }] : [])),
+    ]);
+  const seen = (city: City) => new Map(spots(city).map((x) => [x.t, x.at]));
+  /** The real lots agree: nobody shares ground with anyone or with a park. */
+  const expectNoOverlap = ({ cells, parks, roster }: City) => {
+    setLayout(cells, parks);
+    const lots = SECTORS.flatMap((o) => [parkRect(o.id), ...roster[o.id].flatMap((t, plot) => (t ? [lotRect(o.id, plot)] : []))]);
+    setLayout(DEFAULT_CELLS, DEFAULT_PARKS);
+    lots.forEach((a, i) => lots.forEach((b, j) => i < j && expect(overlaps(a, b)).toBe(false)));
+  };
 
   it('moves a company to an empty lot and leaves its old one empty', () => {
     const t = DEFAULT_ROSTER.banks[0]!;
@@ -117,47 +133,63 @@ describe('map editor moves', () => {
     expect(replaced.banks).not.toContain(DEFAULT_ROSTER.banks[2]);
   });
 
-  it('keeps a sector between one company and six', () => {
-    expect(moveTo(DEFAULT_ROSTER, 7, 'ABL')).toBe(DEFAULT_ROSTER);
-    const five = takeOff(DEFAULT_ROSTER, DEFAULT_ROSTER.banks[2]!);
-    expect(countIn(five, 'banks')).toBe(5);
-    expect(countIn(moveTo(five, 7, 'ABL'), 'banks')).toBe(6);
+  it('fills all eight lots, then only takes a new company in place of another, and never empties a sector', () => {
+    const spare = candidatesOf('banks').map((c) => c.ticker).filter((t) => !DEFAULT_ROSTER.banks.includes(t));
+    const full = moveTo(moveTo(DEFAULT_ROSTER, 6, spare[0]), 7, spare[1]);
+    expect(countIn(full, 'banks')).toBe(LOTS_PER_DISTRICT);
+    expect(sanitizeRoster(JSON.parse(JSON.stringify(full)))).toEqual(full);
+    expect(countIn(moveTo(full, 3, spare[2]), 'banks')).toBe(LOTS_PER_DISTRICT);
+    expect(moveTo(full, 8, spare[2])).toBe(full);
     let r = DEFAULT_ROSTER;
     for (const t of placedTickers(DEFAULT_ROSTER)) r = takeOff(r, t);
     for (const s of SECTORS) expect(countIn(r, s.id)).toBe(1);
   });
 
-  it('moves a sector to any block with its companies where they were, never on the park', () => {
+  it('moves a park to any lot, wherever it was: the company there goes to its old place and nobody else moves', () => {
     for (const s of SECTORS)
-      for (const to of BLOCKS) {
-        const full = moveTo(moveTo(DEFAULT_ROSTER, 7, DEFAULT_ROSTER[s.id][0]!), 6, DEFAULT_ROSTER[s.id][1]!);
-        const next = moveSector(DEFAULT_CELLS, full, s.id, to);
-        expect(new Set(SECTORS.map((o) => next.cells[o.id].join())).size).toBe(SECTORS.length);
-        const before = spots(DEFAULT_CELLS, full);
-        const after = new Map(spots(next.cells, next.roster).map((x) => [x.t, x.at]));
-        expect(after.size).toBe(before.length);
-        // at most one per moved sector has to step aside for the park
-        for (const o of SECTORS) expect(before.filter((x) => x.sector === o.id && after.get(x.t) !== x.at).length).toBeLessThanOrEqual(1);
-        // the real lots agree: nobody shares ground with anyone or with a park
-        setCells(next.cells);
-        const lots = SECTORS.flatMap((o) => [parkRect(o.id), ...next.roster[o.id].flatMap((t, plot) => (t ? [lotRect(o.id, plot)] : []))]);
-        setCells(DEFAULT_CELLS);
-        lots.forEach((a, i) => lots.forEach((b, j) => i < j && expect(overlaps(a, b)).toBe(false)));
-        // and moving back undoes it
-        expect(moveSector(next.cells, next.roster, s.id, DEFAULT_CELLS[s.id])).toEqual({ cells: DEFAULT_CELLS, roster: full });
+      for (let first = 0; first < LOTS_PER_DISTRICT; first++) {
+        const start = movePark(DEFAULT_CITY, s.id, first);
+        for (let plot = 0; plot < LOTS_PER_DISTRICT; plot++) {
+          const before = seen(start);
+          const after = seen(movePark(start, s.id, plot));
+          const park = `${s.id} park`;
+          const moved = start.roster[s.id][plot];
+          expect(after.get(park)).toBe(lotOnMap(start.cells[s.id], plot, start.parks[s.id]).join());
+          for (const [t, at] of before) if (t !== park) expect(after.get(t), t).toBe(t === moved ? before.get(park) : at);
+        }
+        expectNoOverlap(movePark(start, s.id, (first + 3) % LOTS_PER_DISTRICT));
+        // the lot the park took has the corner, so moving the park there undoes it
+        expect(movePark(start, s.id, first)).toEqual(DEFAULT_CITY);
       }
   });
 
+  it('moves a sector to any block with its companies and park where they were', () => {
+    for (const s of SECTORS)
+      for (const to of BLOCKS)
+        for (const city of [DEFAULT_CITY, movePark({ ...DEFAULT_CITY, roster: moveTo(DEFAULT_ROSTER, 7, DEFAULT_ROSTER[s.id][0]!) }, s.id, 3)]) {
+          const next = moveSector(city, s.id, to);
+          expect(new Set(SECTORS.map((o) => next.cells[o.id].join())).size).toBe(SECTORS.length);
+          expect(seen(next)).toEqual(seen(city));
+          expectNoOverlap(next);
+          expect(moveSector(next, s.id, DEFAULT_CELLS[s.id])).toEqual(city);
+        }
+  });
+
   it('refuses the Exchange\'s block and blocks off the map', () => {
-    expect(moveSector(DEFAULT_CELLS, DEFAULT_ROSTER, 'oil', [0, 0]).cells).toBe(DEFAULT_CELLS);
-    expect(moveSector(DEFAULT_CELLS, DEFAULT_ROSTER, 'oil', [2, 0]).cells).toBe(DEFAULT_CELLS);
+    expect(moveSector(DEFAULT_CITY, 'oil', [0, 0])).toBe(DEFAULT_CITY);
+    expect(moveSector(DEFAULT_CITY, 'oil', [2, 0])).toBe(DEFAULT_CITY);
   });
 
   it('reads saved blocks and gaps safely', () => {
-    const moved = moveSector(DEFAULT_CELLS, moveTo(DEFAULT_ROSTER, 7, DEFAULT_ROSTER.oil[0]!), 'oil', [1, 1]);
+    const moved = moveSector({ ...DEFAULT_CITY, roster: moveTo(DEFAULT_ROSTER, 7, DEFAULT_ROSTER.oil[0]!) }, 'oil', [-1, -1]);
     expect(sanitizeCells(JSON.parse(JSON.stringify(moved.cells)))).toEqual(moved.cells);
     expect(sanitizeRoster(JSON.parse(JSON.stringify(moved.roster)))).toEqual(moved.roster);
+    expect(moved.parks.oil).not.toBe(CORNER);
+    expect(sanitizeParks(JSON.parse(JSON.stringify(moved.parks)))).toEqual(moved.parks);
+    for (const bad of [null, 'x', {}, { oil: 9 }, { oil: -1 }, { oil: 1.5 }, { oil: '2' }]) expect(sanitizeParks(bad)).toEqual(DEFAULT_PARKS);
     expect(isDefaultCells(moved.cells)).toBe(false);
+    expect(isDefaultCity(DEFAULT_CITY)).toBe(true);
+    expect(isDefaultCity(movePark(DEFAULT_CITY, 'oil', 7))).toBe(false);
     for (const bad of [null, 'x', {}, { ...DEFAULT_CELLS, oil: [0, 0] }, { ...DEFAULT_CELLS, oil: DEFAULT_CELLS.banks }, { ...DEFAULT_CELLS, oil: [5, 5] }]) expect(sanitizeCells(bad)).toEqual(DEFAULT_CELLS);
     expect(sanitizeRoster({ oil: [null, null] }).oil).toEqual(DEFAULT_ROSTER.oil);
   });

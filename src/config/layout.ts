@@ -68,10 +68,21 @@ export const CITY_HALF = OUTER_AVENUE + AVENUE_HALF + VERGE;
 export type Cells = Record<SectorId, [number, number]>;
 export const DEFAULT_CELLS = Object.fromEntries(SECTORS.map((s) => [s.id, s.cell])) as Cells;
 
+/** The park's own place: the corner furthest from the Exchange. */
+export const CORNER = 8;
+/**
+ * Where each sector's park is: in the corner, or on the ground of one of the
+ * eight lots, which then has the corner instead.
+ */
+export type Parks = Record<SectorId, number>;
+export const DEFAULT_PARKS = Object.fromEntries(SECTORS.map((s) => [s.id, CORNER])) as Parks;
+
 let cells = DEFAULT_CELLS;
-/** Moves the sectors to other blocks (the map editor). Everything here follows; whatever is already drawn has to be drawn again. */
-export function setCells(next: Cells) {
-  cells = next;
+let parks = DEFAULT_PARKS;
+/** Moves the sectors to other blocks and their parks to other lots (the map editor). Everything here follows; whatever is already drawn has to be drawn again. */
+export function setLayout(nextCells: Cells, nextParks: Parks) {
+  cells = nextCells;
+  parks = nextParks;
 }
 
 /** Along one axis: the avenue a block is laid out from, and which way it runs from there. */
@@ -96,8 +107,8 @@ const OUTER = SECTORS.filter((s) => s.cell.some((c) => Math.abs(c) > 1));
  * grid of cells: eight lots and the park in the far corner. Lots 0–2 sit
  * where the original three always did, and the first four make a square.
  */
-/** The cell of each lot in a district's 3 × 3 grid, [column, row] counted from the corner nearest the Exchange. The park has the one left over. */
-const LOT_GRID: readonly (readonly [number, number])[] = [
+/** The nine places in a district's 3 × 3 grid, [column, row] counted from the corner nearest the Exchange: one for each lot, then the park's corner. */
+const PLACES: readonly (readonly [number, number])[] = [
   [0, 0],
   [1, 0],
   [0, 1],
@@ -106,13 +117,14 @@ const LOT_GRID: readonly (readonly [number, number])[] = [
   [0, 2],
   [2, 1],
   [1, 2],
+  [2, 2],
 ];
-const PARK_GRID = [2, 2] as const;
-const LOT_UV = LOT_GRID.map(([col, row]) => [FIRST_LOT + CELL * col, FIRST_LOT + CELL * row] as const);
-const PARK_UV = [FIRST_LOT + CELL * 2, FIRST_LOT + CELL * 2] as const;
-
 /** Number of lots a district has room for. */
-export const LOT_COUNT = LOT_UV.length;
+export const LOT_COUNT = PLACES.length - 1;
+
+/** The place a lot has, given where the park is. */
+const placeOf = (plot: number, park: number) => (plot === park ? CORNER : plot);
+const placeUv = (place: number) => PLACES[place].map((n) => FIRST_LOT + CELL * n) as [number, number];
 
 function uvRect(sectorId: SectorId, u0: number, v0: number, u1: number, v1: number): Rect {
   const { x, z } = frame(sectorId);
@@ -122,7 +134,7 @@ function uvRect(sectorId: SectorId, u0: number, v0: number, u1: number, v1: numb
 }
 
 export function lotRect(sectorId: SectorId, plot: number): Rect {
-  const [u, v] = LOT_UV[plot];
+  const [u, v] = placeUv(placeOf(plot, parks[sectorId]));
   return uvRect(sectorId, u, v, u + LOT_SIZE, v + LOT_SIZE);
 }
 
@@ -148,7 +160,8 @@ export function lotBackCorner(sectorId: SectorId, plot: number): [number, number
 /** How near the camera a lot is: it looks from +x, +z, so a lot with a smaller number is further back, and a taller one in front can hide it. */
 export function lotDepth(sectorId: SectorId, plot: number): number {
   const [x, z] = lotBackCorner(sectorId, plot);
-  return x + z;
+  // positions are sums of tenths: without rounding, lots side by side differ in the last digit
+  return Math.round((x + z) * 1000) / 1000;
 }
 
 /** Centre of a lot on the ground: where the camera looks when it flies to a company. */
@@ -157,7 +170,7 @@ export function lotCenter(sectorId: SectorId, plot: number): [number, number] {
 }
 
 export function parkRect(sectorId: SectorId): Rect {
-  const [u, v] = PARK_UV;
+  const [u, v] = placeUv(parks[sectorId]);
   return uvRect(sectorId, u, v, u + LOT_SIZE, v + LOT_SIZE);
 }
 
@@ -168,8 +181,8 @@ export function parkRect(sectorId: SectorId): Rect {
  */
 export function signSpot(sectorId: SectorId): [number, number] {
   const { x, z } = frame(sectorId);
-  const uv = PARK_UV[0] + LOT_SIZE - 2.5;
-  return [x.o + x.s * uv, z.o + z.s * uv];
+  const [u, v] = placeUv(parks[sectorId]).map((n) => n + LOT_SIZE - 2.5);
+  return [x.o + x.s * u, z.o + z.s * v];
 }
 
 export function districtRect(sectorId: SectorId): Rect {
@@ -250,20 +263,24 @@ export const BLOCKS: [number, number][] = [-1, 0, 1].flatMap((row) => [-1, 0, 1]
 const flip = ([col, row]: readonly [number, number], [c, r]: readonly [number, number]): [number, number] => [c < 0 ? 2 - col : col, r < 0 ? 2 - row : row];
 
 /** A lot's place in its block as seen on a map, [column, row] from the back corner, for a sector on the given block. */
-export const lotOnMap = (cell: readonly [number, number], plot: number) => flip(LOT_GRID[plot], cell);
+export const lotOnMap = (cell: readonly [number, number], plot: number, park: number) => flip(PLACES[placeOf(plot, park)], cell);
+/** The same for the park. */
+export const parkOnMap = (cell: readonly [number, number], park: number) => flip(PLACES[park], cell);
 
-/**
- * The lot that keeps a company in the same place on the map when its sector
- * moves from one block to another. The park is always in the corner furthest
- * from the Exchange, so it moves too: a company standing there takes the old park's place.
- */
-export function lotAfterMove(plot: number, from: readonly [number, number], to: readonly [number, number]): number {
-  const find = (at: [number, number]) => {
-    const [col, row] = flip(at, to);
-    return LOT_GRID.findIndex(([c, r]) => c === col && r === row);
+/** For a sector that moves from one block to another: its park, and the new number of each lot, that keep everything in the same place on the map. */
+export function layoutAfterMove(park: number, from: readonly [number, number], to: readonly [number, number]): { park: number; lot: (plot: number) => number } {
+  const move = (place: number) => {
+    const [col, row] = flip(flip(PLACES[place], from), to);
+    return PLACES.findIndex(([c, r]) => c === col && r === row);
   };
-  const same = find(lotOnMap(from, plot));
-  return same >= 0 ? same : find(flip(PARK_GRID, from));
+  const next = move(park);
+  return {
+    park: next,
+    lot: (plot) => {
+      const place = move(placeOf(plot, park));
+      return place === CORNER ? next : place;
+    },
+  };
 }
 
 export const center = (r: Rect): [number, number] => [(r.minX + r.maxX) / 2, (r.minZ + r.maxZ) / 2];

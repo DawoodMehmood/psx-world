@@ -1,20 +1,19 @@
 import { COMPANIES, COMPANY_BY_TICKER } from './companies';
-import { BLOCKS, DEFAULT_CELLS, lotAfterMove, lotDepth, type Cells } from './layout';
+import { BLOCKS, CORNER, DEFAULT_CELLS, DEFAULT_PARKS, layoutAfterMove, LOT_COUNT, lotDepth, type Cells, type Parks } from './layout';
 import { SECTORS, type SectorId } from './sectors';
 
 /*
  * Which company stands on which lot (DESIGN.md: lots are separate from
- * companies). A district has room for LOTS_PER_DISTRICT lots, nearest the
- * Exchange first; the roster fills up to MAX_ROSTER of them, fewer in a
- * sector with fewer companies. The default ones are hand-picked for variety of
+ * companies). A district has LOTS_PER_DISTRICT lots, nearest the Exchange
+ * first. The default city uses up to six of them, fewer in a sector with fewer
+ * companies, to keep some open ground; a viewer can fill them all. The default ones are hand-picked for variety of
  * size, not the biggest N, and stand with the biggest at the back so nobody is
  * hidden (SPEC §3). A viewer can swap any lot for another company of the same
  * sector from its card, and move companies and whole sectors in the map editor
  * (ui/MapEditor.tsx, store/useRosterStore.ts).
  */
 
-export const MAX_ROSTER = 6;
-export const LOTS_PER_DISTRICT = 8;
+export const LOTS_PER_DISTRICT = LOT_COUNT;
 
 /** For each sector the company on each lot, null where a lot is empty; lots past the end are empty too. */
 export type Roster = Record<SectorId, (string | null)[]>;
@@ -87,8 +86,8 @@ function trim(lots: (string | null)[]): (string | null)[] {
 
 /**
  * Put `ticker` on any of its sector's lots, empty ones too. One already on the
- * map trades places with whatever is there; a new one takes over the lot, or
- * fills it if the sector has room (MAX_ROSTER). Returns the same roster if it can't.
+ * map trades places with whatever is there; a new one takes over the lot.
+ * Returns the same roster if there is nothing to do.
  */
 export function moveTo(roster: Roster, plot: number, ticker: string): Roster {
   const sectorId = COMPANY_BY_TICKER[ticker]?.sectorId;
@@ -96,7 +95,6 @@ export function moveTo(roster: Roster, plot: number, ticker: string): Roster {
   const lots = Array.from({ length: LOTS_PER_DISTRICT }, (_, i) => roster[sectorId][i] ?? null);
   const from = lots.indexOf(ticker);
   if (from === plot) return roster;
-  if (from < 0 && !lots[plot] && countIn(roster, sectorId) >= MAX_ROSTER) return roster;
   if (from >= 0) lots[from] = lots[plot];
   lots[plot] = ticker;
   return { ...roster, [sectorId]: trim(lots) };
@@ -111,20 +109,51 @@ export function takeOff(roster: Roster, ticker: string): Roster {
 
 const sameCell = (a: readonly [number, number], b: readonly [number, number]) => a[0] === b[0] && a[1] === b[1];
 
-/** Move a sector to another block, trading places with the sector already there. Companies keep their place within the block as you see it. */
-export function moveSector(cells: Cells, roster: Roster, sectorId: SectorId, to: [number, number]): { cells: Cells; roster: Roster } {
-  const from = cells[sectorId];
-  if (sameCell(from, to) || !BLOCKS.some((b) => sameCell(b, to))) return { cells, roster };
-  const other = SECTORS.find((s) => sameCell(cells[s.id], to))?.id;
-  const resettle = (lots: (string | null)[], a: [number, number], b: [number, number]) => {
-    const out: (string | null)[] = Array.from({ length: LOTS_PER_DISTRICT }, () => null);
-    lots.forEach((t, plot) => t && (out[lotAfterMove(plot, a, b)] = t));
-    return trim(out);
+/** The whole arrangement: each sector's block, where its park is, and who stands on its lots. */
+export interface City {
+  cells: Cells;
+  parks: Parks;
+  roster: Roster;
+}
+export const DEFAULT_CITY: City = { cells: DEFAULT_CELLS, parks: DEFAULT_PARKS, roster: DEFAULT_ROSTER };
+
+/** Move a sector to another block, trading places with the sector already there. Its companies and park keep their place within the block as you see it. */
+export function moveSector(city: City, sectorId: SectorId, to: [number, number]): City {
+  const from = city.cells[sectorId];
+  if (sameCell(from, to) || !BLOCKS.some((b) => sameCell(b, to))) return city;
+  const next: City = { cells: { ...city.cells }, parks: { ...city.parks }, roster: { ...city.roster } };
+  const settle = (id: SectorId, a: [number, number], b: [number, number]) => {
+    const { park, lot } = layoutAfterMove(city.parks[id], a, b);
+    const lots: (string | null)[] = Array.from({ length: LOTS_PER_DISTRICT }, () => null);
+    city.roster[id].forEach((t, plot) => t && (lots[lot(plot)] = t));
+    next.cells[id] = b;
+    next.parks[id] = park;
+    next.roster[id] = trim(lots);
   };
-  return {
-    cells: { ...cells, [sectorId]: to, ...(other && { [other]: from }) },
-    roster: { ...roster, [sectorId]: resettle(roster[sectorId], from, to), ...(other && { [other]: resettle(roster[other], to, from) }) },
-  };
+  const other = SECTORS.find((s) => sameCell(city.cells[s.id], to))?.id;
+  settle(sectorId, from, to);
+  if (other) settle(other, to, from);
+  return next;
+}
+
+/** Move a sector's park to where one of its lots is. Whatever is on that lot goes to the park's old place. */
+export function movePark(city: City, sectorId: SectorId, plot: number): City {
+  if (plot < 0 || plot >= LOTS_PER_DISTRICT) return city;
+  const old = city.parks[sectorId];
+  // the lot the park stands on has the corner, so its ground is the corner's
+  const park = plot === old ? CORNER : plot;
+  const lots = Array.from({ length: LOTS_PER_DISTRICT }, (_, i) => city.roster[sectorId][i] ?? null);
+  // between two lots, the two numbers trade corners and have to trade companies too
+  if (old !== CORNER && park !== CORNER) [lots[old], lots[park]] = [lots[park], lots[old]];
+  return { ...city, parks: { ...city.parks, [sectorId]: park }, roster: { ...city.roster, [sectorId]: trim(lots) } };
+}
+
+export const isDefaultCity = ({ cells, parks, roster }: City) => isDefaultCells(cells) && SECTORS.every((s) => parks[s.id] === CORNER) && isDefaultRoster(roster);
+
+/** Parks read back from storage: the corner where a saved one is missing or wrong. */
+export function sanitizeParks(raw: unknown): Parks {
+  const saved = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  return Object.fromEntries(SECTORS.map((s) => [s.id, Number.isInteger(saved[s.id]) && (saved[s.id] as number) >= 0 && (saved[s.id] as number) <= CORNER ? saved[s.id] : CORNER])) as Parks;
 }
 
 export const isDefaultCells = (cells: Cells) => SECTORS.every((s) => sameCell(cells[s.id], DEFAULT_CELLS[s.id]));
@@ -152,7 +181,7 @@ export function sanitizeRoster(raw: unknown): Roster {
     const saved = (raw as Record<string, unknown>)[s.id];
     if (!Array.isArray(saved) || saved.length > LOTS_PER_DISTRICT) continue;
     const placed = saved.filter((t) => t !== null);
-    const ok = placed.length > 0 && placed.length <= MAX_ROSTER && placed.every((t) => typeof t === 'string' && COMPANY_BY_TICKER[t]?.sectorId === s.id) && new Set(placed).size === placed.length;
+    const ok = placed.length > 0 && placed.every((t) => typeof t === 'string' && COMPANY_BY_TICKER[t]?.sectorId === s.id) && new Set(placed).size === placed.length;
     if (ok) out[s.id] = trim(saved as (string | null)[]);
   }
   return out;
