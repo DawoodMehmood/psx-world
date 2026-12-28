@@ -378,12 +378,14 @@ const SACKS = 3;
 function SackBelt({ from, to, running, accent }: { from: number; to: number; running: boolean; accent: string }) {
   const motion = useMotion();
   const sacks = useRef<InstancedMesh>(null);
+  // a sack is 0.34 long, so a short belt carries fewer
+  const room = Math.min(SACKS, Math.floor((to - from - 0.3) / 0.34));
   useFrame(() => {
     const m = sacks.current;
     if (!m) return;
-    m.count = running ? agentCount(motion, SACKS, 1) : 0;
+    m.count = running ? agentCount(motion, room, 1) : 0;
     for (let i = 0; i < m.count; i++) {
-      const p = (motion.t * 0.22 + i / SACKS) % 1;
+      const p = (motion.t * 0.22 + i / room) % 1;
       dummy.position.set(from + 0.1 + (to - from - 0.3) * p, 0.6, 0);
       dummy.scale.set(0.34, 0.2, 0.3);
       dummy.updateMatrix();
@@ -450,10 +452,8 @@ function SackYard({ accent }: { accent: string }) {
       <Static>
         {(
           [
-            [-0.45, -0.52, 3],
-            [0.45, -0.52, 2],
-            [-0.45, 0.48, 2],
-            [0.45, 0.48, 1],
+            [0, -0.52, 3],
+            [0, 0.48, 2],
           ] as const
         ).map(([x, z, layers]) => (
           <group key={`${x}${z}`} position={[x, 0, z]}>
@@ -476,7 +476,7 @@ function TestField({ bare = false, dry = false }: { bare?: boolean; dry?: boolea
     <group position={[at[0], 0, at[1]]}>
       <Static>
         <Box size={[w, 0.1, d]} color="#8a6238" shadow={false} />
-        {[-0.78, -0.26, 0.26, 0.78].map((x, row) => (
+        {[-0.52, 0, 0.52].map((x, row) => (
           <group key={x}>
             <Box size={[0.3, 0.06, d - 0.2]} at={[x, 0.1, 0]} color="#75512d" shadow={false} />
             {!bare &&

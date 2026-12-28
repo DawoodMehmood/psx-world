@@ -38,6 +38,12 @@ describe.each(sites)('%s site footprints', (_, footprints) => {
 });
 
 describe('fertilizer site', () => {
+  it('leaves room between the sphere, the sacks and the second row\'s hall', () => {
+    const { sacks, spheres, sphereR, halls, hall } = FERT;
+    expect(sacks.at[0] - sacks.w / 2 - (spheres[0][0] + sphereR)).toBeGreaterThan(0.7);
+    expect(halls[2][0] - hall.w / 2 - (sacks.at[0] + sacks.w / 2)).toBeGreaterThan(1.4);
+  });
+
   it('spaces the three rows of halls evenly, the second still on the middle site', () => {
     const [first, , second, third] = FERT.halls.map(([, z]) => z);
     expect(second - first).toBeCloseTo(third - second);
