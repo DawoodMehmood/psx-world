@@ -48,7 +48,7 @@ const LANES: Lane[][] = [
   ],
   [
     [11.15, 7.3, 11.15, 9.6],
-    [3.6, 9.75, 10.4, 9.75],
+    [6.2, 7.55, 10.4, 7.55],
   ],
   [
     [11.15, 10.4, 11.15, 13.6],
@@ -101,7 +101,7 @@ const sphereSlot = (index: number, crane: [number, number]): SlotDesign => {
 const SLOTS: SlotDesign[] = [
   hallSlot(1, [5.3, 6.15]),
   sphereSlot(0, [3.55, 6.8]),
-  hallSlot(2, [5.85, 6.9]),
+  hallSlot(2, [5.85, 7.4]),
   hallSlot(3, [5.95, 10.9]),
   sphereSlot(1, [3.5, 10.4]),
   {

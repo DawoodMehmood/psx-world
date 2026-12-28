@@ -187,7 +187,8 @@ export const FERT = {
   halls: [
     [7.4, 5.9],
     [3.2, 5.9],
-    [7.8, 8.2],
+    // halfway between the rows behind and in front of it
+    [7.8, 9.05],
     [7.8, 12.2],
   ],
   hall: { w: 3.6, d: 1.5, h: 1.15 },
@@ -201,7 +202,7 @@ export const FERT = {
     [2.0, 12.1],
   ],
   sphereR: 1.25,
-  sacks: { at: [4.7, 8.2], w: 1.8, d: 2.0 },
+  sacks: { at: [4.7, 8.7], w: 1.8, d: 2.0 },
   field: { at: [4.7, 12.1], w: 2.2, d: 3.2 },
 } as const;
 
