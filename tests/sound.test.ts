@@ -186,11 +186,17 @@ describe('proximity', () => {
     for (let from = 0; from < 21; from += 1) if (from + 0.5 < horn || from > horn + 0.4) expect(loudest(from), `${from} s`).toBeLessThan(0.02);
   });
 
-  it('is nearly silent between the sounds of the car plant: a steady bed of air sounds like static', () => {
+  it('keeps a soft background going at the car plant, made of low notes and not of static', () => {
     let seed = 1;
     const loop = sectorLoop('autos', 8000, () => (seed = (seed * 16807) % 2147483647) / 2147483647);
-    const loud = Array.from({ length: loop.length / 800 }, (_, i) => Math.sqrt(loop.subarray(i * 800, (i + 1) * 800).reduce((s, v) => s + v * v, 0) / 800)).sort((a, b) => a - b);
-    expect(loud[Math.floor(loud.length * 0.2)]).toBeLessThan(loud[Math.floor(loud.length * 0.9)] / 20);
+    const rms = (a: Float32Array) => Math.sqrt(a.reduce((s, v) => s + v * v, 0) / a.length);
+    const loud = Array.from({ length: loop.length / 800 }, (_, i) => rms(loop.subarray(i * 800, (i + 1) * 800)));
+    const quietest = Math.min(...loud);
+    expect(quietest).toBeGreaterThan(0.03);
+    // hiss is what changes from one sample to the next: next to none in the quietest moment
+    const at = loud.indexOf(quietest) * 800;
+    const bed = loop.subarray(at, at + 800);
+    expect(rms(bed.map((v, i) => (i ? v - bed[i - 1] : 0)))).toBeLessThan(quietest * 0.2);
   });
 
   it('has no steady beat in the sites that once sounded like a train', () => {

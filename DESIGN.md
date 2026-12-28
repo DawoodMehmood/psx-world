@@ -528,7 +528,7 @@ Open the **Lab tab of the bottom dock** (next to Player; or press **B**, or "Ope
 - **The site follows the work from left to right** (29 December 2026, after the user's review: the line was hidden behind a shed and led away from the tower): parts, body hall, paint shop, final assembly hall, tower, then the yard beside the transporters. Bodies leave the first booth in bare metal, pass the welding robots, leave the paint booth in color and end at the tower's foot. Only low things stand in front of the line; tests check the order and the view.
 - **Block:** `[1, 1]`, nearest the camera. In the opening view the player bar covers part of it.
 - **Maps saved before the sector existed are kept:** `sanitizeCells` gives a sector that is missing from a saved map its usual block, or a free one if the viewer has moved something there.
-- **Sound:** single sounds with near silence between them: a hand ratchet, a door shutting, an engine started, revved and driven off, and one soft double toot. A bed of hall air with an air wrench was tried first; the user heard only static. Tested for whine, steady beats and quiet gaps.
+- **Sound:** a low, continuous drone of motors (notes from 58 to 233 Hz, very little air), and over it a metal part set down, a door shutting, an engine started, revved and driven off, and one soft double toot. Tried and dropped after the user listened: brighter hall air with an air wrench (static), no background at all (too empty), a hand ratchet (a frog). Tested for whine, steady beats and hiss.
 
 ## 12. Items to tune by eye, and open questions
 

@@ -268,22 +268,26 @@ function engine(out: Float32Array, rate: number, at: number, seconds: number, ra
 }
 
 /**
- * A car plant, told by single sounds with near silence between them, since a
- * steady bed of air came out as static: a hand ratchet clicking a nut tight, a
- * door shutting, an engine started, revved and driven off, and one short
- * double toot as a horn is tested.
+ * A car plant: the low drone of the line's motors, always there, and over it a
+ * metal part set down now and then, a door shutting, an engine started, revved
+ * and driven off, and one short double toot as a horn is tested. The drone is
+ * notes, with only a little deep air: more air, or brighter, is heard as
+ * static. No quick runs of clicks either: a ratchet came out as a frog.
  */
 function assembly(out: Float32Array, rate: number, seconds: number, random: Random) {
-  const ratchet = (at: number) => {
-    const pitch = 2450 + random() * 350;
-    // three or four strokes of the handle, each a quick run of even clicks
-    for (let stroke = 0, t = at; stroke < 3 + Math.floor(random() * 2); stroke++, t += 0.24 + random() * 0.16) {
-      const clicks = 6 + Math.floor(random() * 3);
-      for (let k = 0; k < clicks; k++, t += 0.034) {
-        const size = 0.26 + random() * 0.08;
-        strike(out, rate, t, 0.03, (s) => size * Math.exp(-s * 330) * (Math.sin(TAU * pitch * s) + 0.6 * Math.sin(TAU * pitch * 1.47 * s)));
-      }
-    }
+  const hall = noise(out.length, rate, 160, random);
+  const MOTORS = [[58, 0.07], [87, 0.06], [116, 0.07], [147, 0.035], [174, 0.045], [233, 0.025]];
+  for (let i = 0; i < out.length; i++) {
+    const t = i / rate;
+    let v = hall[i] * 0.16;
+    MOTORS.forEach(([hz, level], m) => (v += level * (1 + 0.25 * Math.sin((TAU * ((m % 3) + 1) * t) / seconds + m * 2)) * Math.sin(TAU * hz * t + m)));
+    out[i] = v;
+  }
+  const part = (at: number) => {
+    const hz = 480 + random() * 260;
+    // one end lands, then the other, and the hall answers
+    for (const [t, size] of [[0, 0.75], [0.11 + random() * 0.06, 0.45]])
+      burst(out, rate, at + t, 0.9, hz, ringing(420, rate), random, (s) => size * Math.min(1, s * 300) * (0.7 * Math.exp(-s * 20) + 0.2 * Math.exp(-s * 4)));
   };
   const door = (at: number) => {
     burst(out, rate, at, 0.35, 105, ringing(70, rate), random, (s) => 1.1 * Math.min(1, s * 500) * Math.exp(-s * 20));
@@ -301,11 +305,11 @@ function assembly(out: Float32Array, rate: number, seconds: number, random: Rand
       (s) => pitch * between([[0, 11], [0.75, 12], [0.85, 48], [1.15, 74], [1.7, 34], [3.0, 28], [3.4, 40], [4.4, 78], [5.6, 62]], s),
       (s) => between([[0, 0.55], [0.75, 0.6], [0.95, 0.9], [1.2, 1], [1.8, 0.65], [3.0, 0.55], [3.8, 0.85], [4.5, 0.7], [5.6, 0]], s),
     );
-  ratchet(0.02 * seconds);
+  part(0.03 * seconds);
   door(0.12 * seconds);
   drive(0.15 * seconds, 1);
-  ratchet(0.44 * seconds);
-  ratchet(0.54 * seconds);
+  part(0.45 * seconds);
+  part(0.56 * seconds);
   door(0.63 * seconds);
   drive(0.66 * seconds, 0.86);
   for (const t of [0, 0.2])
