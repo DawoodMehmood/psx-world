@@ -266,10 +266,12 @@ function BoilerHouse({ accent }: { accent: string }) {
 
 const CLOTH_Y = 0.42;
 const WARP_Y = 1.0;
-const RIBS = 22;
+const RIBS = 24;
 /** How fast the cloth moves along the line. */
 const CLOTH_SPEED = 0.35;
 const ROLL_R = 0.2;
+/** How far round the last roller the pattern is followed: over the top, down the far side and out of sight underneath. */
+const WRAP = Math.PI * 1.15;
 
 /** Thread runs from the turning cones into the loom; the cloth leaves it white, is printed, and is taken up by the last roller. */
 function ClothLine({ accent }: { accent: string }) {
@@ -282,6 +284,7 @@ function ClothLine({ accent }: { accent: string }) {
   const colors = cloths(accent);
   const from = loom + 0.3;
   const length = end - from;
+  const path = length + WRAP * ROLL_R;
   useLayoutEffect(() => {
     for (let i = 0; i < RIBS; i++) ribs.current?.setColorAt(i, tint.set('#ffffff'));
   }, []);
@@ -294,12 +297,16 @@ function ClothLine({ accent }: { accent: string }) {
     if (roll.current) roll.current.rotation.z = (-motion.t * CLOTH_SPEED) / ROLL_R;
     const m = ribs.current;
     if (!m) return;
-    dummy.rotation.set(0, 0, 0);
     for (let i = 0; i < RIBS; i++) {
-      const x = from + (((motion.t * CLOTH_SPEED) / length + i / RIBS) % 1) * length;
+      const along = (((motion.t * CLOTH_SPEED) / path + i / RIBS) % 1) * path;
+      const x = from + along;
+      // past the end of the line it goes round with the roller
+      const round = Math.max(0, along - length) / ROLL_R;
       const printed = x > printer;
       // every other printed stripe is a broken one, so it reads as a pattern
-      dummy.position.set(x, CLOTH_Y + 0.045, z);
+      if (round > 0) dummy.position.set(end + Math.sin(round) * (ROLL_R + 0.005), CLOTH_Y + 0.04 - ROLL_R + Math.cos(round) * (ROLL_R + 0.005), z);
+      else dummy.position.set(x, CLOTH_Y + 0.045, z);
+      dummy.rotation.set(0, 0, -round);
       dummy.scale.set(printed ? 0.1 : 0.03, 0.02, printed ? w * (i % 2 ? 0.96 : 0.45) : w * 0.96);
       dummy.updateMatrix();
       m.setMatrixAt(i, dummy.matrix);
@@ -350,15 +357,12 @@ function ClothLine({ accent }: { accent: string }) {
           <Box key={dz} size={[0.16, CLOTH_Y - 0.06, 0.06]} at={[end, 0, z + dz]} color={WOOD} />
         ))}
       </Static>
-      {/* the last roller, wound with printed cloth */}
-      <group position={[end, CLOTH_Y + 0.03 - ROLL_R, z]} ref={roll}>
+      {/* the last roller, plain: the pattern on it is the line's own, carried round */}
+      <group position={[end, CLOTH_Y + 0.04 - ROLL_R, z]} ref={roll}>
         <Static moving single>
           <Cyl r={ROLL_R} h={w + 0.04} rot={[Math.PI / 2, 0, 0]} color={accent} center />
-          {[0, 1, 2, 3].map((i) => (
-            <group key={i} rotation={[0, 0, (i * Math.PI) / 2]}>
-              <Box size={[0.1, 0.025, i % 2 ? w * 0.96 : w * 0.45]} at={[0, ROLL_R - 0.012, 0]} color={i % 2 ? '#fff3cf' : '#f2b632'} shadow={false} />
-            </group>
-          ))}
+          {/* a spoke across each end, so its turning shows */}
+          <Box size={[0.3, 0.07, w + 0.08]} at={[0, -0.035, 0]} color={WOOD} shadow={false} />
           <Cyl r={0.06} h={w + 0.2} rot={[Math.PI / 2, 0, 0]} color={WOOD} center low />
         </Static>
       </group>
