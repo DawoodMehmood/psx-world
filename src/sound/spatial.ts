@@ -1,4 +1,4 @@
-import { lotCenter } from '../config/layout';
+import { lotCenter, OPENING_HALF, VIEW_HALF } from '../config/layout';
 import type { Roster } from '../config/roster';
 import { SECTORS, type SectorId } from '../config/sectors';
 
@@ -12,11 +12,11 @@ export interface Listener {
   /** The point on the ground at the middle of the screen. */
   x: number;
   z: number;
-  /** Camera zoom as a multiple of the zoom that fits the whole island: about 1.4 when the app opens, 3.4 at a company. */
+  /** Camera zoom as a multiple of zoom 1 (VIEW_HALF in layout.ts): about 1.1 when the app opens, 3.4 at a company. */
   zoom: number;
 }
 
-export const OPENING: Listener = { x: 0, z: 0, zoom: 60 / 44 };
+export const OPENING: Listener = { x: 0, z: 0, zoom: VIEW_HALF / OPENING_HALF };
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 const smooth = (v: number) => v * v * (3 - 2 * v);

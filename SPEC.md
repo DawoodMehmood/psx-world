@@ -50,13 +50,13 @@ Rules:
 ## 3. World layout
 
 - A tile grid (1 tile = 1 world unit). Everything is placed on tile coordinates.
-- The **PSX Exchange** sits in the center on a plaza.
-- A ring road around the plaza, with four **districts** off it, and more in a grid behind them: one block per district, an avenue between neighbours, and room to add blocks on any side:
+- The city is a grid of blocks with an avenue between neighbours. The **PSX Exchange** has the middle block to itself: a domed building on a square with gardens and fountains.
+- The **districts** take the blocks around it, one each. Banks, tech, oil and cement have the four sides and power a corner; the other three corners are open ground for the next sectors, and further blocks can be added outside:
   - Commercial Banks: tidy downtown, glass towers, plazas
   - Oil & Gas (exploration, marketing and refining): dusty industrial yard, rigs, tanks, pipelines
   - Cement: quarry, kilns, silos, conveyors, truck yard
   - Tech & Communication: campus, data centers, antenna towers, network lines
-  - Power (behind tech): cooling towers, generator halls, pylons, coal yard
+  - Power (the corner between tech and cement): cooling towers, generator halls, pylons, coal yard
 - Each company gets a **lot**: a 14×14 piece of land reserved for its biggest possible site, with streets on all four sides. A district is a 3×3 grid of cells: eight lots and a park in the far corner. Six lots are in use; the other two are open ground.
 - Lots are separate from companies: a **roster** says who stands where (§4).
 - Inside its lot, a company occupies a **site** whose depth depends on its **level** (§8). The site spans the lot's full width, starts at the lot's back edge (farthest from the camera) and grows toward the camera, so new buildings always appear in front of old ones. Land it hasn't grown into yet is grass and trees in front of it.
@@ -256,7 +256,7 @@ Later: IPO (a new company built through the full construction lifecycle), announ
 **As built:**
 - Sector and market state are computed every tick in `engine/aggregate.ts`; thresholds live in `AGGREGATE_RULES`. A mood must hold 2 ticks before it shows. Market mood is BROAD_RALLY / BROAD_SELLOFF at breadth ±0.5, QUIET when average activity is low, else NORMAL; `stormy` is a separate flag (a quarter of companies WILD, or 60% CHOPPY or worse), never set during a broad rally.
 - District landmarks sit in each park: bank fountain (jets rise with activity), oil flare tower (flame grows), cement water tower (lamp spins faster), tech lattice mast, power wind turbine (turns faster). Around each: lamp posts that shine brighter as breadth rises, a sunlit or shaded patch over the park, bunting only in a sector rally, and cars on the district's outer streets (count and speed follow sector activity).
-- The Exchange: a dome light that brightens with market breadth, a sunlit or shaded patch over the plaza, and a plaza crowd that follows market activity.
+- The Exchange: a dome light that brightens with market breadth, a sunlit or shaded patch over its square, and a crowd and fountains that follow market activity.
 - The sky gradient and sunlight ease toward the market mood; rain falls when stormy.
 - Scenario plans can `gap` at the open, so a rally can show from the first tick of the day.
 
@@ -377,7 +377,7 @@ All companies (12 then, 30 on the map now, with growth and decline visuals for b
 *Done when:* every row of the §14 table can be seen happening.
 
 **M4 — Polish** *(under way)*
-Done: the level ladder with its art for every sector, a fifth sector (power) and a city grid that takes more, light patches in place of flags, the lab, six companies per sector with swaps, the asset gallery and editor, reduced-motion support, proximity sound, a desktop performance pass (~960 draw calls in the opening view then, ~1,130 with the power district).
+Done: the level ladder with its art for every sector, a fifth sector (power), a city grid with the Exchange in the middle and room for more sectors, light patches in place of flags, the lab, six companies per sector with swaps, the asset gallery and editor, reduced-motion support, proximity sound, a desktop performance pass (~960 draw calls in the opening view then, ~1,180 with the power district and the new layout).
 Open: nothing scheduled. The app is desktop first; phone performance (`?perf` on a real phone) is parked.
 
 **M5 — Real data ready** *(done)*
@@ -398,5 +398,5 @@ The adapter from daily PSX prices to the engine (`src/data/psxSource.ts`), its s
 ## 19. Open questions
 
 - Day/night cycle tied to market hours? It looks nice but might compete with the "lit windows = activity" channel.
-- Which sectors come next (fertilizer, autos)? The block beside power is free next; README has the steps.
+- Which sectors come next (fertilizer, autos)? Three corner blocks are free; README has the steps.
 - Do we eventually want a real PSX data source, and which one? It needs a licence or PSX's written permission first (DESIGN §10).

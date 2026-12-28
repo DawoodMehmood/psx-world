@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { RootState } from '@react-three/fiber';
 import type { DirectionalLight, Object3D } from 'three';
 import { isDefaultRoster } from '../config/roster';
-import { lotCenter } from '../config/layout';
+import { CITY_HALF, lotCenter, VIEW_HALF } from '../config/layout';
 import { TICKS_PER_DAY } from '../engine/types';
 import { useRosterStore } from '../store/useRosterStore';
 import { useSimStore } from '../store/useSimStore';
@@ -20,7 +20,7 @@ import { report, summarize, throttled, type Sample, type StepResult } from './st
 
 interface Step {
   name: string;
-  /** Zoom as a multiple of the view that fits the whole island; unset is the opening view. */
+  /** Zoom as a multiple of zoom 1 (VIEW_HALF in layout.ts); unset is the opening view. */
   zoom?: number;
   at?: [number, number];
   /** Scenario tick to show. */
@@ -35,7 +35,7 @@ const tick = (day: number, t = 0) => (day - 1) * TICKS_PER_DAY + t;
 
 const STEPS: Step[] = [
   { name: 'Opening view' },
-  { name: 'Whole city', zoom: 1 },
+  { name: 'Whole city', zoom: VIEW_HALF / CITY_HALF },
   { name: 'Close up', zoom: 3.4, at: lotCenter('cement', 0) },
   { name: 'Storm, day 15', index: tick(15, 6) },
   { name: 'Day 40', index: tick(40) },

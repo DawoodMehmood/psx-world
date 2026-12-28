@@ -7,7 +7,7 @@ import { COMPANY_BY_TICKER } from '../../config/companies';
 import { LOTS_PER_DISTRICT, plotOf } from '../../config/roster';
 import { SECTORS } from '../../config/sectors';
 import { useRosterStore } from '../../store/useRosterStore';
-import { LAND, lotCenter, WORLD_HALF } from '../../config/layout';
+import { LAND, lotCenter, OPENING_HALF, VIEW_HALF } from '../../config/layout';
 import { useWorldStore } from '../../store/useWorldStore';
 import { Exchange } from '../buildings/Exchange';
 import { CompanyPlot } from '../CompanyPlot';
@@ -27,8 +27,8 @@ const PAN_X = span(LAND.flatMap((r) => [r.minX, r.maxX]));
 const PAN_Z = span(LAND.flatMap((r) => [r.minZ, r.maxZ]));
 const PAN_INSET = 6;
 
-/** Zoom at which the original square fits: the measure for every other zoom, so new blocks don't change them. At this angle its screen footprint is about 2.9 × 1.85 world-half-widths. */
-export const fitZoom = (width: number, height: number) => Math.min(width / (WORLD_HALF * 2.9), height / (WORLD_HALF * 1.85));
+/** Zoom 1: the measure for every other zoom, so new blocks don't change them. At this angle a square's screen footprint is about 2.9 × 1.85 half-widths. */
+export const fitZoom = (width: number, height: number) => Math.min(width / (VIEW_HALF * 2.9), height / (VIEW_HALF * 1.85));
 
 /** All the land on screen, in world units: x runs to the lower right and z to the lower left. The height has room for the tallest buildings. */
 const CITY_WIDTH = (span(LAND.flatMap((r) => [r.maxX - r.minZ, r.minX - r.maxZ])).half * 2) / Math.SQRT2;
@@ -72,11 +72,10 @@ function Plots() {
   );
 }
 
-/** The view the app opens on: the Exchange and the first lots of every district, about what the old whole-island view showed. */
-const START_HALF = 44;
-export const startZoom = (width: number, height: number) => Math.min(width / (START_HALF * 2.9), height / (START_HALF * 1.85));
+/** The view the app opens on: the Exchange's square and the near side of the districts around it. */
+export const startZoom = (width: number, height: number) => Math.min(width / (OPENING_HALF * 2.9), height / (OPENING_HALF * 1.85));
 
-/** Zoom to the opening view (the whole island is still one zoom-out away). */
+/** Zoom to the opening view (the whole city is one zoom-out away). */
 function FitOnResize() {
   const { camera, size } = useThree();
   useEffect(() => {
@@ -147,7 +146,7 @@ function Ears() {
   return null;
 }
 
-/** How close the camera gets when it flies to a company, as a multiple of the whole-island zoom. */
+/** How close the camera gets when it flies to a company, as a multiple of fitZoom. */
 const FLY_ZOOM = 3.4;
 
 /**

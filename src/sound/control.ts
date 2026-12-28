@@ -31,8 +31,9 @@ function setAmbience() {
     const c = effectiveCompany(s, ticker);
     return c.halted ? 0 : ACTIVITY_INTENSITY[c.activity];
   });
-  // the city's hum steps back as you get close to something; rain falls everywhere
-  engine.ambience({ city: city * (1 - 0.85 * closeness(listener)), rain, sectors });
+  // the city's hum steps back as you get close to something, except the Exchange, where the whole market is what you hear; rain falls everywhere
+  const elsewhere = 1 - hear(listener, 0, 0).gain;
+  engine.ambience({ city: city * (1 - 0.85 * closeness(listener) * elsewhere), rain, sectors });
 }
 
 /** How a company sounds from where the camera is. */

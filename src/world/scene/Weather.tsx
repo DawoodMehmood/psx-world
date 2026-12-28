@@ -117,11 +117,11 @@ export function Weather() {
   );
 }
 
-/** Raindrops over the original square, and over each new block. */
-const DROPS = { square: 700, block: 200 };
+/** Raindrops over the middle nine blocks, and over each outer one. */
+const DROPS = { middle: 1500, block: 200 };
 /** The land each drop falls on, mixed evenly so a light shower (only the first drops are drawn) still covers every block. */
 const DROP_LAND = LAND.flatMap((land, i) => {
-  const count = i === 0 ? DROPS.square : DROPS.block;
+  const count = i === 0 ? DROPS.middle : DROPS.block;
   return Array.from({ length: count }, (_, k) => ({ land, order: (k + 0.5) / count }));
 })
   .sort((a, b) => a.order - b.order)

@@ -177,8 +177,8 @@ function Bunting({ mood, color }: { mood: SectorMood; color: string }) {
   );
 }
 
-/** Banks: a tiered fountain. Its jets rise with district activity. */
-function Fountain() {
+/** Banks, and the Exchange's square: a tiered fountain. Its jets rise with activity. */
+export function Fountain() {
   const motion = useMotion();
   const jets = useRef<(Mesh | null)[]>([]);
   useFrame(() => {

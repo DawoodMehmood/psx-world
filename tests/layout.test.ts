@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { COMPANIES, SITE_TIERS } from '../src/config/companies';
 import { DEFAULT_ROSTER, LOTS_PER_DISTRICT, ROSTER_SIZE } from '../src/config/roster';
 import { SECTORS } from '../src/config/sectors';
-import { LOT_COUNT, lotCenter, districtRect, districtStreets, inflate, LAND, LOT_SIZE, lotRect, mainRoads, overlaps, parkRect, signSpot, siteRect, type Rect } from '../src/config/layout';
+import { LOT_COUNT, lotCenter, districtRect, districtStreets, inflate, LAND, LOT_SIZE, lotRect, mainRoads, overlaps, parkRect, signSpot, siteRect, SQUARE_HALF, type Rect } from '../src/config/layout';
 import { footprintTier, MAX_LEVEL } from '../src/engine/ladder';
 import { shadowRadius } from '../src/world/scene/shadowFit';
 
@@ -31,19 +31,22 @@ describe('city layout', () => {
     });
   });
 
-  it('gives every district its own block, attached to another, on land and joined by road', () => {
-    const cells = SECTORS.map((s) => s.cell.join());
-    expect(new Set(cells).size).toBe(SECTORS.length);
-    for (const s of SECTORS) {
-      const mine = districtRect(s.id);
-      expect(LAND.some((land) => inside(mine, land)), s.id).toBe(true);
-      const [col, row] = s.cell;
-      const next = SECTORS.filter((o) => Math.abs(o.cell[0] - col) + Math.abs(o.cell[1] - row) === 1);
-      expect(next.length, `${s.id} touches another block`).toBeGreaterThan(0);
-      for (const o of SECTORS) if (o !== s) expect(overlaps(mine, districtRect(o.id))).toBe(false);
-      // a block outside the original square has streets running straight into the one it is attached to
-      if (LAND.slice(1).some((land) => inside(mine, land))) expect(mainRoads().filter((r) => overlaps(r, inflate(mine, 0.9)) && next.some((o) => overlaps(r, inflate(districtRect(o.id), 0.9)))), s.id).toHaveLength(2);
+  it('gives every district its own block round the Exchange, on land and joined by road to every neighbour', () => {
+    const exchange: Rect = { minX: -SQUARE_HALF, maxX: SQUARE_HALF, minZ: -SQUARE_HALF, maxZ: SQUARE_HALF };
+    const blocks = [{ id: 'exchange', cell: [0, 0], rect: exchange }, ...SECTORS.map((s) => ({ id: s.id, cell: s.cell, rect: districtRect(s.id) }))];
+    expect(new Set(blocks.map((b) => b.cell.join())).size).toBe(blocks.length);
+    for (const b of blocks) {
+      expect(LAND.some((land) => inside(b.rect, land)), b.id).toBe(true);
+      const next = blocks.filter((o) => Math.abs(o.cell[0] - b.cell[0]) + Math.abs(o.cell[1] - b.cell[1]) === 1);
+      expect(next.length, `${b.id} touches another block`).toBeGreaterThan(0);
+      for (const o of blocks) if (o !== b) expect(overlaps(b.rect, o.rect)).toBe(false);
+      // two streets run straight over the avenue to each neighbour
+      for (const o of next) expect(mainRoads().filter((r) => overlaps(r, inflate(b.rect, 0.9)) && overlaps(r, inflate(o.rect, 0.9))), `${b.id} to ${o.id}`).toHaveLength(2);
     }
+  });
+
+  it('keeps the Exchange in the exact middle of the city', () => {
+    expect([LAND[0].minX + LAND[0].maxX, LAND[0].minZ + LAND[0].maxZ]).toEqual([0, 0]);
   });
 
   it('keeps every road on land', () => {

@@ -4,7 +4,7 @@ import { Exchange } from '../world/buildings/Exchange';
 import { ToLet } from '../world/buildings/shared';
 import { Scaffold, TowerCrane } from '../world/construction/ConstructionSlot';
 import { LightPool } from '../world/effects/LightPool';
-import { CashVan, MixerTruck, OfficeWorker, Tanker, Van, Worker } from '../world/agents';
+import { CashVan, CoalTruck, MixerTruck, OfficeWorker, Tanker, Van, Worker } from '../world/agents';
 import { Box, Car, Tree, Trees, type TreeSpec } from '../world/kit';
 import { Static } from '../world/Static';
 import { COMPANIES, SITE_TIERS, type Archetype } from '../config/companies';
@@ -186,6 +186,15 @@ export const ASSETS: AssetDef[] = [
     symbol: 'Tanker',
     params: [{ key: 'cab', label: 'Cab', type: 'color', def: '#e0682b' }],
     render: (v) => <Tanker cab={str(v, 'cab')} />,
+  },
+  {
+    id: 'coal-truck',
+    name: 'Coal truck',
+    group: 'People and vehicles',
+    file: '/src/world/agents.tsx',
+    symbol: 'CoalTruck',
+    params: [{ key: 'cab', label: 'Cab', type: 'color', def: '#e0682b' }],
+    render: (v) => <CoalTruck cab={str(v, 'cab')} />,
   },
   {
     id: 'mixer',

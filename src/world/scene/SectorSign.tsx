@@ -15,8 +15,11 @@ const PX_PER_UNIT = 280;
  * isometric camera, so the name reads straight on.
  */
 export function SectorSign({ sector }: { sector: SectorDefinition }) {
-  const [x, z] = signSpot(sector.id);
-  const texture = useSignTexture(sector.name);
+  return <Sign at={signSpot(sector.id)} text={sector.name} color={sector.color} />;
+}
+
+export function Sign({ at: [x, z], text, color }: { at: [number, number]; text: string; color: string }) {
+  const texture = useSignTexture(text);
   return (
     <group position={[x, 0, z]} rotation={[0, Math.PI / 4, 0]}>
       {/* posts and stone footings */}
@@ -28,7 +31,7 @@ export function SectorSign({ sector }: { sector: SectorDefinition }) {
       ))}
       {/* frame and board */}
       <Box size={[BOARD_W + 0.16, BOARD_H + 0.16, 0.1]} at={[0, BOARD_Y - 0.08, 0]} color="#7a4b2a" rounded={0.04} />
-      <Box size={[BOARD_W, BOARD_H, 0.14]} at={[0, BOARD_Y, 0]} color={sector.color} rounded={0.05} />
+      <Box size={[BOARD_W, BOARD_H, 0.14]} at={[0, BOARD_Y, 0]} color={color} rounded={0.05} />
       <mesh position={[0, BOARD_Y + BOARD_H / 2, 0.075]}>
         <planeGeometry args={[BOARD_W - 0.15, BOARD_H - 0.15]} />
         <meshBasicMaterial map={texture} transparent toneMapped={false} />

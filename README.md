@@ -73,7 +73,7 @@ Building height comes from company size (market cap, which moves slowly) and fin
 
 Power, the fifth, is the example to follow; TypeScript points out most of the places that need an entry.
 
-1. **Land:** add the sector to `src/config/sectors.ts`, last, with a `cell`: its block in the city grid. It must touch a block in use. Its land, avenues, streets to the neighbour, trees and rain, and the widest zoom, all follow from that (`src/config/layout.ts`). Next free block: `[-1, -2]`, beside power, which squares off the back of the city.
+1. **Land:** add the sector to `src/config/sectors.ts`, last, with a `cell`: its block in the city grid, where the Exchange is `[0, 0]`. Free blocks: `[-1, -1]`, `[-1, 1]` and `[1, 1]`; after those, blocks further out (a 2 or -2) add their own land. Avenues, streets to the neighbours, trees, rain and the widest zoom all follow (`src/config/layout.ts`).
 2. **Companies:** at least six in `companies.ts`, plus `ARCHETYPE_OF`, `SITE_TIERS`, the default roster and `CYCLES`.
 3. **Art:** a file in `src/world/buildings/` with all ten levels and the decline, its footprints in `siteFootprints.ts` (and `FOOTPRINTS` in `effects/posts.ts`), its vehicle in `agents.tsx`, and the park landmark in `scene/District.tsx`.
 4. **Events, sound, words:** `SECTOR_EFFECTS` in `EventEffects.tsx`, a loop in `src/sound/loops.ts`, `src/ui/explain.ts`, the legend, and a gallery entry.

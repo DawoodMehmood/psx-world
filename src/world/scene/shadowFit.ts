@@ -1,6 +1,6 @@
 /**
  * The shadow camera only needs to cover what is on screen, plus a margin for
- * tall things just outside it whose shadows fall in. With the whole island
+ * tall things just outside it whose shadows fall in. With the whole city
  * under one fixed box, every lot is drawn into the shadow map even when you are
  * looking at a corner of the city.
  */
