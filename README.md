@@ -54,6 +54,7 @@ Every archetype uses the same site plan (a vehicle strip along the side street, 
 | `src/store/` | `useSimStore.ts`: playback state (snapshots, current tick, speed, overrides). `useRosterStore.ts`: your lot swaps. `useWorldStore.ts`: selection and open panels |
 | `src/world/motion.ts` | Per-plot animation state eased toward the company's levels |
 | `src/world/effects/`, `src/world/construction/`, `src/world/agents.tsx` | Event effects, the building-site lifecycle, workers and trucks |
+| `src/perf/` | Performance test, in the live build too: open the site with `?perf`, press Start, copy the result. About 36 s, eight views; nothing is sent anywhere |
 | `src/gallery/`, `tools/` | Dev-only asset gallery and visual editor: run `npm run dev` and open `/psx-world/?assets` (add an asset in `src/gallery/assets.tsx`). Tick *Edit parts*, click a shape, change it, Save: the source file is rewritten. `tools/editorParts.ts` is the tested rewriter, `tools/assetEditor.ts` the Vite plugin |
 
 ## Add a company

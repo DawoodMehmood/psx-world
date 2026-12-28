@@ -370,7 +370,7 @@ All companies (12 then, 24 on the map now, with growth and decline visuals for b
 
 **M4 — Polish** *(under way)*
 Done: the level ladder with its art for all four sectors, light patches in place of flags, the lab, six companies per sector with swaps, the asset gallery and editor, reduced-motion support, a desktop performance pass (~960 draw calls in the opening view).
-Open: measuring on a real phone, further performance work if that needs it, sound (optional).
+Open: running the performance test (`?perf`) on a real phone, further performance work if that needs it, sound (optional).
 
 **M5 — Real data ready**
 A `PsxSource` stub plus docs on the adapter boundary (findings so far: DESIGN §10). No live feed unless we decide to build one. *(Not started.)*

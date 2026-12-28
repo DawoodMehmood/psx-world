@@ -1,5 +1,5 @@
 import { WorldCanvas } from './world/scene/WorldCanvas';
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { InfoPanel, OverrideBanner } from './ui/InfoPanel';
 import { useSimStore } from './store/useSimStore';
 import { useWorldStore } from './store/useWorldStore';
@@ -8,6 +8,9 @@ import { DemoBar, Playback } from './ui/DemoBar';
 import { Legend, LegendButton } from './ui/Legend';
 import { DistrictPanel } from './ui/DistrictPanel';
 import { useLabKey } from './ui/LabPanel';
+import { PERF } from './perf/flag';
+
+const PerfCard = lazy(() => import('./perf/PerfCard').then((m) => ({ default: m.PerfCard })));
 
 export default function App() {
   useLabKey();
@@ -29,9 +32,15 @@ export default function App() {
       <InfoPanel />
       <DistrictPanel />
       <OverrideBanner />
-      <DemoBar />
+      {PERF ? (
+        <Suspense>
+          <PerfCard />
+        </Suspense>
+      ) : (
+        <DemoBar />
+      )}
       <Playback />
-      <div className="hint">Drag to pan · scroll or pinch to zoom · click a company or a district park</div>
+      {!PERF && <div className="hint">Drag to pan · scroll or pinch to zoom · click a company or a district park</div>}
     </div>
   );
 }

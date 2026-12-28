@@ -15,6 +15,7 @@ import { Ground } from './Ground';
 import { Scenery } from './Scenery';
 import { Weather } from './Weather';
 import { isCalm, useCalm } from '../calm';
+import { PERF } from '../../perf/flag';
 import { LabelProjector } from '../labels';
 
 /** Camera sits on the (1, 1, 1) diagonal: a true isometric view. */
@@ -34,7 +35,7 @@ export function WorldCanvas() {
       }}>
       <OrthographicCamera makeDefault position={[CAM_DIST, CAM_DIST, CAM_DIST]} near={1} far={500} />
       <FitOnResize />
-      {import.meta.env.DEV && <DebugHandle />}
+      {(import.meta.env.DEV || PERF) && <DebugHandle />}
       <IsoControls />
       <CameraFly />
       <Weather />
@@ -61,7 +62,7 @@ function Plots() {
 
 /** The view the app opens on: the Exchange and the first lots of every district, about what the old whole-island view showed. */
 const START_HALF = 44;
-const startZoom = (width: number, height: number) => Math.min(width / (START_HALF * 2.9), height / (START_HALF * 1.85));
+export const startZoom = (width: number, height: number) => Math.min(width / (START_HALF * 2.9), height / (START_HALF * 1.85));
 
 /** Zoom to the opening view (the whole island is still one zoom-out away). */
 function FitOnResize() {
@@ -111,7 +112,7 @@ function IsoControls() {
   );
 }
 
-/** Dev only: exposes the camera and controls as window.__psx for inspection. */
+/** Dev and ?perf only: exposes the camera and controls as window.__psx for inspection. */
 function DebugHandle() {
   const state = useThree();
   useEffect(() => {

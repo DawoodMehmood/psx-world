@@ -424,6 +424,53 @@ body {
   cursor: pointer;
 }
 
+.perf {
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(420px, calc(100% - 24px));
+  max-height: calc(100% - 90px);
+  overflow: auto;
+  padding: 12px 14px;
+  font-size: 14px;
+}
+.perf p {
+  margin: 6px 0 10px;
+}
+.perf table {
+  width: 100%;
+  margin-bottom: 10px;
+  border-collapse: collapse;
+}
+.perf th,
+.perf td {
+  padding: 2px 4px;
+  text-align: right;
+}
+.perf th:first-child,
+.perf td:first-child {
+  text-align: left;
+}
+.perf textarea {
+  width: 100%;
+  height: 90px;
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+.perf button {
+  font: 600 14px 'Fredoka', system-ui, sans-serif;
+  margin-right: 8px;
+  padding: 6px 14px;
+  border: 2px solid var(--edge);
+  border-radius: 999px;
+  background: #ffd23f;
+  color: var(--ink);
+  cursor: pointer;
+}
+.perf strong + button {
+  float: right;
+}
+
 .hint {
   position: absolute;
   top: 24px;
