@@ -214,7 +214,7 @@ The same channels apply everywhere, but each district shows *activity* in its ow
 | 1 | HQ tower, plaza, ATM | drilling rig, tank, flare, control hut, pumpjack | kiln line, quarry, conveyor, silos, hall | glass HQ, antenna, network line | cooling tower, boiler house and stack, generator hall, switchyard, pylon | prilling tower, ammonia plant, bagging hall with its belt |
 | 2 | branch hall | pumpjack | silo bay | data center | generator hall | bagging hall |
 | 3 (upgrade) | HQ gains 2 floors, plaza fountain | taller derrick | raised silos, bucket elevator | HQ gains 2 floors, taller mast | taller stack | taller prilling tower |
-| 4 (site grows) | second tower | pumpjack | second kiln line | office block | cooling tower, coal heap | ammonia sphere, sack yard |
+| 4 (site grows) | second tower | pumpjack | second kiln line | office block | cooling tower, coal bay with a belt to the boiler house | ammonia sphere, sack yard |
 | 5 | office wing | tank pair | two silo bays | data center | generator hall | bagging hall |
 | 6 (upgrade) | second tower gains 2 floors, planters | taller flare, bigger burner | taller preheaters and stack, second cyclone | relay nodes, cooling fans | bigger switchyard, second pylon and lines down the yard | third converter, gas drum |
 | 7 (site grows) | third, tallest tower | pumpjack | third kiln line | lab dome | generator hall | bagging hall |

@@ -151,6 +151,7 @@ export function PowerPlant(props: ArchetypeProps) {
       <BayVehicles bays={open} vehicle={(i) => <CoalTruck cab={i % 2 === 0 ? accent : '#f2b632'} />} />
 
       {tier >= 2 && <CoalHeap />}
+      {tier >= 2 && <CoalBelt accent={accent} />}
       <Slots designs={SLOTS} props={props} />
 
       <Workers lanes={LANES.slice(0, tier).flat()} max={crewMax(4 + tier * 3, h)} />
@@ -359,13 +360,11 @@ const LOWER_ARM_Y = PYLON_H - 1.4;
 const HANG = 0.28;
 const WIRE_Y = ARM_Y - HANG;
 
-/** A pylon's outline, [height, half-width]: splayed legs up to a waist, then a slim body, then a point. The bracing crosses between each two. */
+/** A pylon's outline, [height, half-width]: splayed legs up to a waist, then a slim body, then a point. */
 const PYLON_PROFILE: [number, number][] = [
   [0, PYLON_BASE],
-  [1.15, 0.4],
-  [2.1, 0.27],
-  [2.85, 0.17],
-  [LOWER_ARM_Y, 0.15],
+  [1.65, 0.33],
+  [2.9, 0.17],
   [ARM_Y, 0.12],
   [PYLON_H, 0.02],
 ];
@@ -390,8 +389,9 @@ function Pylon({ at, lower }: { at: [number, number]; lower: boolean }) {
         {PYLON_PROFILE.slice(1).map((_, k) =>
           CORNERS.map((_, i) => (
             <group key={`${k}${i}`}>
-              <Rope from={corner(k, i)} to={corner(k + 1, i)} color={steel} r={k < 3 ? 0.05 : 0.04} shadow />
-              {k < 5 && (
+              <Rope from={corner(k, i)} to={corner(k + 1, i)} color={steel} r={k < 2 ? 0.05 : 0.04} shadow />
+              {/* one big X a section, only on the two faces the camera sees: with all four the lines pile up */}
+              {k < 3 && (i === 0 || i === 3) && (
                 <>
                   <Rope from={corner(k, i)} to={corner(k + 1, i + 1)} color="#94a0a7" r={0.026} shadow />
                   <Rope from={corner(k, i + 1)} to={corner(k + 1, i)} color="#94a0a7" r={0.026} shadow />
@@ -488,11 +488,55 @@ function CoalHeap() {
   return (
     <group position={[x, 0, z]}>
       <Static>
-        <Cone r={0.92} h={0.95} color="#33302e" />
+        {/* low walls on the two back sides, with a gap where the belt starts */}
+        <Box size={[0.12, 0.55, 1.9]} at={[-0.9, 0, 0]} color="#b9b5a8" />
+        <Box size={[1.15, 0.55, 0.12]} at={[-0.32, 0, -0.89]} color="#b9b5a8" />
+        <Cone r={0.86} h={0.95} color="#33302e" />
         <Blob size={[0.3, 0.22, 0.28]} at={[0.62, 0.1, 0.45]} color="#413d3a" shadow={false} />
         <Blob size={[0.22, 0.18, 0.2]} at={[-0.6, 0.08, 0.55]} color="#413d3a" shadow={false} />
       </Static>
     </group>
+  );
+}
+
+const LUMPS = 8;
+
+/** The sloping belt from the coal heap up into the boiler house, busier with Activity. */
+function CoalBelt({ accent }: { accent: string }) {
+  const motion = useMotion();
+  const lumps = useRef<InstancedMesh>(null);
+  const { x, w, from, to } = POWER.coalBelt;
+  const run = from[0] - to[0];
+  const rise = to[1] - from[1];
+  const slope = Math.atan2(rise, run);
+  useFrame(() => {
+    const m = lumps.current;
+    if (!m) return;
+    m.count = agentCount(motion, LUMPS, 2);
+    for (let i = 0; i < m.count; i++) {
+      const p = (motion.t * 0.09 + i / m.count) % 1;
+      dummy.position.set(x, from[1] + rise * p + 0.13, from[0] - run * p);
+      dummy.scale.set(0.13, 0.1, 0.17);
+      dummy.updateMatrix();
+      m.setMatrixAt(i, dummy.matrix);
+    }
+    m.instanceMatrix.needsUpdate = true;
+  });
+  return (
+    <>
+      <Static>
+        <group position={[x, (from[1] + to[1]) / 2, (from[0] + to[0]) / 2]} rotation={[slope, 0, 0]}>
+          <Box size={[w, 0.1, Math.hypot(run, rise)]} color="#5b656a" />
+          <Box size={[0.05, 0.08, Math.hypot(run, rise)]} at={[w / 2, 0.08, 0]} color={accent} shadow={false} />
+        </group>
+        {[6.5, 3.4].map((z) => (
+          <Box key={z} size={[0.1, from[1] + (rise * (from[0] - z)) / run, 0.1]} at={[x, 0, z]} color="#75828a" />
+        ))}
+        {/* the opening in the boiler house wall */}
+        <Box size={[w + 0.14, 0.5, 0.06]} at={[x, to[1] - 0.1, to[0]]} color="#3f4548" shadow={false} />
+      </Static>
+      <instancedMesh ref={lumps} args={[GEO.blob, mat('#33302e'), LUMPS]} frustumCulled={false} />
+    </>
   );
 }
 

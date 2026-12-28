@@ -154,6 +154,8 @@ export const POWER = {
     [10.4, 6.75],
   ],
   coal: { at: [4.9, 8.1], r: 0.95 },
+  /** The belt that lifts coal to the boiler house, through the gap between the first two halls: x, and [z, height] at each end. */
+  coalBelt: { x: 5.5, w: 0.36, from: [7.15, 0.5], to: [2.5, 2.2] },
   solar: { at: [4.8, 12.1], w: 2.0, d: 3.2 },
 } as const;
 
@@ -168,6 +170,7 @@ export function powerFootprints(): Rect[] {
     rect('switchyard', switchyard.at[0], switchyard.at[1], switchyard.w, switchyard.d),
     ...POWER.pylons.map((p, i) => rect(`pylon ${i}`, p[0], p[1], PYLON_BASE * 2 + 0.1, PYLON_BASE * 2 + 0.1)),
     rect('coal heap', coal.at[0], coal.at[1], coal.r * 2, coal.r * 2),
+    { name: 'coal belt', minX: POWER.coalBelt.x - POWER.coalBelt.w / 2, maxX: POWER.coalBelt.x + POWER.coalBelt.w / 2, minZ: POWER.coalBelt.to[0], maxZ: POWER.coalBelt.from[0] },
     rect('solar field', solar.at[0], solar.at[1], solar.w, solar.d),
     ...bays(),
   ];
