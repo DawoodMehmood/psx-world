@@ -320,10 +320,10 @@ function assembly(out: Float32Array, rate: number, seconds: number, random: Rand
 export const HORN = 0.94;
 
 /**
- * A weaving hall: the low drone of its machines, a wooden shuttle knocking from
- * one side of a loom to the other, and long cloth flapping in the wind. A real
- * loom clatters in an even beat, but here that is a train, and fast runs of
- * clicks (a sewing machine) are a frog, so the knocks come in uneven pairs.
+ * A textile mill: the low drone of its machines, a sewing machine that runs in
+ * bursts, and long cloth flapping in the wind. The sewing machine is a soft
+ * purr: its motor speeds up, runs and slows down, and the stitches are a
+ * swelling of a low note rather than clicks, as fast runs of clicks are a frog.
  */
 function weaving(out: Float32Array, rate: number, seconds: number, random: Random) {
   const hall = noise(out.length, rate, 160, random);
@@ -335,11 +335,21 @@ function weaving(out: Float32Array, rate: number, seconds: number, random: Rando
     MACHINES.forEach(([hz, level], m) => (v += level * (1 + 0.3 * Math.sin((TAU * ((m % 3) + 2) * t) / seconds + m * 1.7)) * Math.sin(TAU * hz * t + m)));
     out[i] = v;
   }
-  const knock = (at: number, hz: number, size: number) => burst(out, rate, at, 0.22, hz, ringing(150, rate), random, (s) => size * Math.min(1, s * 700) * Math.exp(-s * 38));
-  for (const at of scattered(7, seconds, random)) {
-    const size = 0.4 + random() * 0.3;
-    knock(at, 330 + random() * 50, size);
-    knock(at + 0.2 + random() * 0.34, 250 + random() * 40, size * 0.8);
+  // four seams, of uneven length, with a pause after each
+  for (let k = 0; k < 4; k++) {
+    const length = 1.3 + random() * 1.6;
+    const top = 15 + random() * 3;
+    let stitches = 0;
+    const rub = noise(Math.ceil(length * rate), rate, 500, random);
+    strike(out, rate, ((k + random() * 0.3) / 4) * seconds, length, (s) => {
+      // stitches a second: the foot goes down, wavers a little, and lets go
+      const speed = Math.min(1, s / 0.45) ** 0.7 * Math.min(1, (length - s) / 0.6) ** 0.8;
+      stitches += (top * (0.25 + 0.75 * speed) * (1 + 0.04 * Math.sin(s * 5.3 + k))) / rate;
+      const stitch = (0.5 + 0.5 * Math.cos(TAU * stitches)) ** 2;
+      const motor = Math.sin(TAU * stitches * 10) + 0.45 * Math.sin(TAU * stitches * 20 + 1) + 0.12 * Math.sin(TAU * stitches * 30 + 2);
+      const level = Math.min(1, s * 12, (length - s) * 6) * (0.45 + 0.55 * speed);
+      return level * (0.16 * motor * (0.45 + 0.75 * stitch) + 0.3 * stitch * (rub[Math.floor(s * rate)] ?? 0));
+    });
   }
   for (const at of scattered(3, seconds, random)) {
     // one length of cloth: two or three soft folds of air, each lower than the last
