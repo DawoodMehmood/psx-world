@@ -653,7 +653,8 @@ function DryingTower({ height, accent, seed, faded, studio }: { height: number; 
             </group>
           );
         })}
-        <Box size={[TEX.tower.w + 0.36, 0.14, TEX.tower.w + 0.36]} at={[0, height, 0]} color={TRIM} />
+        {/* slate like the mill's roof: a pale top is lost against the next site's floor */}
+        <Box size={[TEX.tower.w + 0.36, 0.14, TEX.tower.w + 0.36]} at={[0, height, 0]} color={TILE} />
         <Box size={[TEX.tower.w + 0.4, 0.09, TEX.tower.w + 0.4]} at={[0, height + 0.02, 0]} color={accent} shadow={false} />
         {studio ? <Studio y={height + 0.14} accent={accent} lit={!faded} /> : <Roof w={1.5} d={1.5} h={0.55} at={[0, height + 0.14, 0]} color={BRICK_DARK} />}
       </Static>
