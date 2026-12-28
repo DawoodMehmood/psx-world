@@ -11,12 +11,13 @@ import { ACTIVITY_INTENSITY, createMotion, MotionContext } from '../motion';
 import { ambient, wobble } from '../calm';
 import { Fountain } from '../scene/District';
 import { Sign } from '../scene/SectorSign';
+import { ChargingBull } from './Bull';
 
 /*
  * The Exchange and its square: the middle block of the city (layout.ts). The
  * building stands in the centre on a stepped podium. A paved cross runs from it
  * to the middle of each side, with a fountain on the two sides facing the
- * camera, and a garden fills each corner.
+ * camera, and a garden fills each corner. The front one has the bull.
  */
 
 const GREEN = '#2e7d5b';
@@ -127,6 +128,7 @@ export function Exchange() {
             <Fountain />
           </group>
         ))}
+        <ChargingBull at={[GARDEN - 0.6, 0.14, GARDEN - 0.6]} />
         <Sign at={[GARDEN + 3.2, GARDEN + 3.2]} text="Pakistan Stock Exchange" color={GREEN} />
 
         <LightPool at={[0, 0.14, 0]} w={PAVED} d={PAVED} />
@@ -196,17 +198,25 @@ function Building() {
 /** A corner garden: a hedged lawn with trees and a flower bed, open toward the building. */
 function Garden({ corner: [cx, cz] }: { corner: [number, number] }) {
   const edge = GARDEN_W / 2 - 0.25;
+  // the bull stands here: paving in place of the flowers, and only the trees beside and behind it
+  const front = cx > 0 && cz > 0;
   return (
     <group position={[cx * GARDEN, 0, cz * GARDEN]}>
       <Static>
         <Box size={[GARDEN_W, 0.11, GARDEN_W]} color="#84c561" shadow={false} />
         <Box size={[0.5, 0.55, GARDEN_W]} at={[cx * edge, 0.05, 0]} color="#4c9e46" shadow={false} />
         <Box size={[GARDEN_W, 0.55, 0.5]} at={[0, 0.05, cz * edge]} color="#4c9e46" shadow={false} />
-        <Cyl r={1.5} h={0.2} at={[0, 0.05, 0]} color="#d9cfb8" shadow={false} />
-        <Cyl r={1.25} h={0.3} at={[0, 0.05, 0]} color="#e8748a" shadow={false} />
-        <Cyl r={0.7} h={0.42} at={[0, 0.05, 0]} color="#ffd23f" shadow={false} />
+        {front ? (
+          <Cyl r={4.1} h={0.1} at={[0, 0.05, 0]} color="#dccfb2" shadow={false} />
+        ) : (
+          <>
+            <Cyl r={1.5} h={0.2} at={[0, 0.05, 0]} color="#d9cfb8" shadow={false} />
+            <Cyl r={1.25} h={0.3} at={[0, 0.05, 0]} color="#e8748a" shadow={false} />
+            <Cyl r={0.7} h={0.42} at={[0, 0.05, 0]} color="#ffd23f" shadow={false} />
+          </>
+        )}
       </Static>
-      {GARDEN_TREES.map(([x, z]) => (
+      {GARDEN_TREES.slice(0, front ? 3 : undefined).map(([x, z]) => (
         <Tree key={`${x}${z}`} at={[x * cx, 0.1, z * cz]} size={1.05} />
       ))}
     </group>

@@ -1,5 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
 import { ARCHETYPES } from '../world/buildings';
+import { ChargingBull } from '../world/buildings/Bull';
 import { Exchange } from '../world/buildings/Exchange';
 import { ToLet } from '../world/buildings/shared';
 import { Scaffold, TowerCrane } from '../world/construction/ConstructionSlot';
@@ -130,6 +131,14 @@ export const ASSETS: AssetDef[] = [
     symbol: 'Exchange',
     // it follows the market, not a company, so the company state controls do not reach it
     render: () => <Exchange />,
+  },
+  {
+    id: 'bull',
+    name: 'Charging bull',
+    group: 'Buildings',
+    file: '/src/world/buildings/Bull.tsx',
+    symbol: 'ChargingBull',
+    render: () => <ChargingBull at={[0, 0, 0]} />,
   },
 
   {
