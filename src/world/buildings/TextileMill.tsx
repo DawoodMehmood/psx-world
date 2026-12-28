@@ -267,6 +267,9 @@ function BoilerHouse({ accent }: { accent: string }) {
 const CLOTH_Y = 0.42;
 const WARP_Y = 1.0;
 const RIBS = 22;
+/** How fast the cloth moves along the line. */
+const CLOTH_SPEED = 0.35;
+const ROLL_R = 0.2;
 
 /** Thread runs from the turning cones into the loom; the cloth leaves it white, is printed, and is taken up by the last roller. */
 function ClothLine({ accent }: { accent: string }) {
@@ -275,6 +278,7 @@ function ClothLine({ accent }: { accent: string }) {
   const spools = useRef<(Group | null)[]>([]);
   const reed = useRef<Group>(null);
   const ribs = useRef<InstancedMesh>(null);
+  const roll = useRef<Group>(null);
   const colors = cloths(accent);
   const from = loom + 0.3;
   const length = end - from;
@@ -286,11 +290,13 @@ function ClothLine({ accent }: { accent: string }) {
       if (g) g.rotation.y = motion.t * (2.4 + i * 0.3);
     });
     if (reed.current) reed.current.position.x = 0.16 + Math.sin(motion.t * 5) * 0.1;
+    // winds the cloth on over its top, as fast as the cloth arrives
+    if (roll.current) roll.current.rotation.z = (-motion.t * CLOTH_SPEED) / ROLL_R;
     const m = ribs.current;
     if (!m) return;
     dummy.rotation.set(0, 0, 0);
     for (let i = 0; i < RIBS; i++) {
-      const x = from + (((motion.t * 0.35) / length + i / RIBS) % 1) * length;
+      const x = from + (((motion.t * CLOTH_SPEED) / length + i / RIBS) % 1) * length;
       const printed = x > printer;
       // every other printed stripe is a broken one, so it reads as a pattern
       dummy.position.set(x, CLOTH_Y + 0.045, z);
@@ -339,12 +345,23 @@ function ClothLine({ accent }: { accent: string }) {
           <Cyl key={c} r={0.12} h={0.26} at={[printer - 0.28 + i * 0.28, CLOTH_Y + 0.84, z]} color={c} />
         ))}
         {[-0.38, 0.38].flatMap((dx) => [-0.36, 0.36].map((dz) => <Box key={`${dx}${dz}`} size={[0.1, CLOTH_Y + 0.12, 0.1]} at={[printer + dx, 0, z + dz]} color="#7c847f" shadow={false} />))}
-        {/* the last roller */}
-        <Cyl r={0.2} h={w + 0.04} at={[end, CLOTH_Y, z]} rot={[Math.PI / 2, 0, 0]} color={accent} center />
+        {/* the stand of the last roller */}
         {[-0.42, 0.42].map((dz) => (
-          <Box key={dz} size={[0.16, CLOTH_Y + 0.08, 0.06]} at={[end, 0, z + dz]} color={WOOD} />
+          <Box key={dz} size={[0.16, CLOTH_Y - 0.06, 0.06]} at={[end, 0, z + dz]} color={WOOD} />
         ))}
       </Static>
+      {/* the last roller, wound with printed cloth */}
+      <group position={[end, CLOTH_Y + 0.03 - ROLL_R, z]} ref={roll}>
+        <Static moving single>
+          <Cyl r={ROLL_R} h={w + 0.04} rot={[Math.PI / 2, 0, 0]} color={accent} center />
+          {[0, 1, 2, 3].map((i) => (
+            <group key={i} rotation={[0, 0, (i * Math.PI) / 2]}>
+              <Box size={[0.1, 0.025, i % 2 ? w * 0.96 : w * 0.45]} at={[0, ROLL_R - 0.012, 0]} color={i % 2 ? '#fff3cf' : '#f2b632'} shadow={false} />
+            </group>
+          ))}
+          <Cyl r={0.06} h={w + 0.2} rot={[Math.PI / 2, 0, 0]} color={WOOD} center low />
+        </Static>
+      </group>
       <instancedMesh ref={ribs} args={[GEO.box, mat('#ffffff'), RIBS]} frustumCulled={false} />
       <group position={[loom, 0, z]}>
         <group ref={reed}>
