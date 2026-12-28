@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { districtRect, districtStreets, mainRoads, center, BACK_AVENUE_END, LAND, WORLD_HALF, type Rect } from '../../config/layout';
+import { avenues, districtRect, districtStreets, mainRoads, center, LAND, overlaps, type Rect } from '../../config/layout';
 import { SECTORS } from '../../config/sectors';
 import { Box } from '../kit';
 import { Static, StaticScope } from '../Static';
@@ -44,15 +44,23 @@ export function Ground() {
   );
 }
 
-/** Cream dashes down the middle of the avenues. */
+/** Cream dashes down the middle of the avenues, left out where another road crosses. */
 function LaneDashes() {
+  const roads = mainRoads();
   const dashes: ReactNode[] = [];
-  for (let d = 10.5; d < BACK_AVENUE_END - 0.5; d += 2) {
-    const onIsland = d < WORLD_HALF - 1;
-    for (const sign of [-1, 1]) {
-      if (onIsland) dashes.push(<Box key={`x${d}${sign}`} size={[1, 0.02, 0.15]} at={[sign * d, 0.06, 0]} color="#f3ead2" shadow={false} />);
-      if (onIsland || sign < 0) dashes.push(<Box key={`z${d}${sign}`} size={[0.15, 0.02, 1]} at={[0, 0.06, sign * d]} color="#f3ead2" shadow={false} />);
+  avenues().forEach((avenue, a) => {
+    const alongX = avenue.maxX - avenue.minX > avenue.maxZ - avenue.minZ;
+    const [from, to] = alongX ? [avenue.minX, avenue.maxX] : [avenue.minZ, avenue.maxZ];
+    const [cx, cz] = center(avenue);
+    // one tile long, every other tile counted from the Exchange, so they run on evenly from one block to the next
+    for (let d = Math.ceil(from); d < to; d++) {
+      const mid = d + 0.5;
+      if (Math.floor(Math.abs(mid)) % 2) continue;
+      const [x, z] = alongX ? [mid, cz] : [cx, mid];
+      const spot: Rect = { minX: x - 0.5, maxX: x + 0.5, minZ: z - 0.5, maxZ: z + 0.5 };
+      if (roads.some((r) => overlaps(r, spot) && !(alongX ? r.minZ === avenue.minZ : r.minX === avenue.minX))) continue;
+      dashes.push(<Box key={`${a}-${d}`} size={alongX ? [1, 0.02, 0.15] : [0.15, 0.02, 1]} at={[x, 0.06, z]} color="#f3ead2" shadow={false} />);
     }
-  }
+  });
   return <>{dashes}</>;
 }

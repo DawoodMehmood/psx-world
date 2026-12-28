@@ -19,8 +19,7 @@ export const DEFAULT_ROSTER: Roster = {
   oil: ['OGDC', 'PPL', 'MARI', 'POL', 'PSO', 'SNGP'],
   cement: ['LUCK', 'DGKC', 'FCCL', 'BWCL', 'MLCF', 'CHCC'],
   tech: ['SYS', 'TRG', 'AVN', 'PTC', 'AIRLINK', 'NETSOL'],
-  // the middle lot on the front row is at the end of the avenue
-  power: ['KEL', 'HUBC', 'KAPCO', 'NPL', 'PKGP', 'EPQL'],
+  power: ['HUBC', 'KEL', 'KAPCO', 'NPL', 'PKGP', 'EPQL'],
 };
 
 export const cloneRoster = (r: Roster): Roster => Object.fromEntries(SECTORS.map((s) => [s.id, [...r[s.id]]])) as Roster;

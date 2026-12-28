@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { COMPANIES, SITE_TIERS } from '../src/config/companies';
 import { DEFAULT_ROSTER, LOTS_PER_DISTRICT, ROSTER_SIZE } from '../src/config/roster';
 import { SECTORS } from '../src/config/sectors';
-import { LOT_COUNT, lotCenter, districtRect, districtStreets, LAND, LOT_SIZE, lotRect, mainRoads, overlaps, parkRect, signSpot, siteRect, type Rect } from '../src/config/layout';
+import { LOT_COUNT, lotCenter, districtRect, districtStreets, inflate, LAND, LOT_SIZE, lotRect, mainRoads, overlaps, parkRect, signSpot, siteRect, type Rect } from '../src/config/layout';
 import { footprintTier, MAX_LEVEL } from '../src/engine/ladder';
 import { shadowRadius } from '../src/world/scene/shadowFit';
 
@@ -31,13 +31,26 @@ describe('city layout', () => {
     });
   });
 
-  it('connects every district to the main roads, and districts never overlap', () => {
+  it('gives every district its own block, attached to another, on land and joined by road', () => {
+    const cells = SECTORS.map((s) => s.cell.join());
+    expect(new Set(cells).size).toBe(SECTORS.length);
     for (const s of SECTORS) {
-      expect(LAND.some((land) => inside(districtRect(s.id), land)), s.id).toBe(true);
-      for (const o of SECTORS) if (o !== s) expect(overlaps(districtRect(s.id), districtRect(o.id))).toBe(false);
+      const mine = districtRect(s.id);
+      expect(LAND.some((land) => inside(mine, land)), s.id).toBe(true);
+      const [col, row] = s.cell;
+      const next = SECTORS.filter((o) => Math.abs(o.cell[0] - col) + Math.abs(o.cell[1] - row) === 1);
+      expect(next.length, `${s.id} touches another block`).toBeGreaterThan(0);
+      for (const o of SECTORS) if (o !== s) expect(overlaps(mine, districtRect(o.id))).toBe(false);
+      // a block outside the original square has streets running straight into the one it is attached to
+      if (LAND.slice(1).some((land) => inside(mine, land))) expect(mainRoads().filter((r) => overlaps(r, inflate(mine, 0.9)) && next.some((o) => overlaps(r, inflate(districtRect(o.id), 0.9)))), s.id).toHaveLength(2);
     }
-    // the back avenue meets the second island's front street
-    expect(districtStreets('power').some((street) => mainRoads().some((road) => road.minZ === street.maxZ && road.minX < street.maxX && road.maxX > street.minX))).toBe(true);
+  });
+
+  it('keeps every road on land', () => {
+    for (const r of roads()) {
+      const corners = [[r.minX, r.minZ], [r.minX, r.maxZ], [r.maxX, r.minZ], [r.maxX, r.maxZ]];
+      for (const [x, z] of corners) expect(LAND.some((land) => inside({ minX: x, maxX: x, minZ: z, maxZ: z }, land)), JSON.stringify(r)).toBe(true);
+    }
   });
 
   it('fits every site tier inside its lot, each tier deeper than the last, the last filling the lot', () => {

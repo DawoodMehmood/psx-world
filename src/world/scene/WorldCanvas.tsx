@@ -21,16 +21,20 @@ import { LabelProjector } from '../labels';
 
 /** Camera sits on the (1, 1, 1) diagonal: a true isometric view. */
 const CAM_DIST = 100;
-/** How far the middle of the view can go: a little inside the land's outer edges. */
-const PAN = {
-  minX: Math.min(...LAND.map((r) => r.minX)) + 6,
-  maxX: Math.max(...LAND.map((r) => r.maxX)) - 6,
-  minZ: Math.min(...LAND.map((r) => r.minZ)) + 6,
-  maxZ: Math.max(...LAND.map((r) => r.maxZ)) - 6,
-};
+/** The middle of the city's land, and how far from it the view can go: a little inside the outer edges. */
+const span = (values: number[]) => ({ mid: (Math.min(...values) + Math.max(...values)) / 2, half: (Math.max(...values) - Math.min(...values)) / 2 });
+const PAN_X = span(LAND.flatMap((r) => [r.minX, r.maxX]));
+const PAN_Z = span(LAND.flatMap((r) => [r.minZ, r.maxZ]));
+const PAN_INSET = 6;
 
-/** Zoom at which the main island fits; the measure for every other zoom, so it leaves the second island out (minZoom shows everything). At this angle its screen footprint is about 2.9 × 1.85 world-half-widths. */
+/** Zoom at which the original square fits: the measure for every other zoom, so new blocks don't change them. At this angle its screen footprint is about 2.9 × 1.85 world-half-widths. */
 export const fitZoom = (width: number, height: number) => Math.min(width / (WORLD_HALF * 2.9), height / (WORLD_HALF * 1.85));
+
+/** All the land on screen, in world units: x runs to the lower right and z to the lower left. The height has room for the tallest buildings. */
+const CITY_WIDTH = (span(LAND.flatMap((r) => [r.maxX - r.minZ, r.minX - r.maxZ])).half * 2) / Math.SQRT2;
+const CITY_HEIGHT = (span(LAND.flatMap((r) => [r.maxX + r.maxZ, r.minX + r.minZ])).half * 2) / Math.sqrt(6) + 13;
+/** The widest zoom: every block in view with a margin round it, however many there are. */
+const widestZoom = (width: number, height: number) => 0.82 * Math.min(width / CITY_WIDTH, height / CITY_HEIGHT);
 
 export function WorldCanvas() {
   const select = useWorldStore((s) => s.select);
@@ -88,6 +92,7 @@ function IsoControls() {
   const calm = useCalm();
   const { size } = useThree();
   const fit = fitZoom(size.width, size.height);
+  const widest = widestZoom(size.width, size.height);
   return (
     <MapControls
       ref={controls}
@@ -96,7 +101,7 @@ function IsoControls() {
       enableDamping={!calm}
       dampingFactor={0.12}
       screenSpacePanning={false}
-      minZoom={fit * 0.8}
+      minZoom={widest}
       maxZoom={fit * 6}
       zoomToCursor
       zoomSpeed={1.6}
@@ -107,10 +112,11 @@ function IsoControls() {
         if (!c) return;
         const t = c.target;
         // The pan limit grows with zoom: fully zoomed out the city stays near the middle, closer in you can pan to any edge.
-        const zoomed = ((c.object as { zoom: number }).zoom / fit - 0.8) / 0.7;
-        const share = (0.25 + 0.75 * Math.max(0, Math.min(1, zoomed)));
-        const cx = Math.max(PAN.minX * share, Math.min(PAN.maxX * share, t.x));
-        const cz = Math.max(PAN.minZ * share, Math.min(PAN.maxZ * share, t.z));
+        const zoomed = ((c.object as { zoom: number }).zoom - widest) / (fit * 1.5 - widest);
+        const share = 0.25 + 0.75 * Math.max(0, Math.min(1, zoomed));
+        const within = (v: number, { mid, half }: { mid: number; half: number }) => mid + Math.max(-1, Math.min(1, (v - mid) / ((half - PAN_INSET) * share))) * (half - PAN_INSET) * share;
+        const cx = within(t.x, PAN_X);
+        const cz = within(t.z, PAN_Z);
         t.set(cx, 0, cz);
         // Keep the camera at its fixed isometric offset. Zoom-to-cursor also nudges an orthographic
         // camera's position, and over many zooms that drift carried the city past the far plane.

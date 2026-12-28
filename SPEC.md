@@ -51,12 +51,12 @@ Rules:
 
 - A tile grid (1 tile = 1 world unit). Everything is placed on tile coordinates.
 - The **PSX Exchange** sits in the center on a plaza.
-- A ring road around the plaza, with four **districts** off it, one per quadrant, and a fifth on its own island across a causeway at the end of the back avenue:
+- A ring road around the plaza, with four **districts** off it, and more in a grid behind them: one block per district, an avenue between neighbours, and room to add blocks on any side:
   - Commercial Banks: tidy downtown, glass towers, plazas
   - Oil & Gas (exploration, marketing and refining): dusty industrial yard, rigs, tanks, pipelines
   - Cement: quarry, kilns, silos, conveyors, truck yard
   - Tech & Communication: campus, data centers, antenna towers, network lines
-  - Power (the second island): cooling towers, generator halls, pylons, coal yard
+  - Power (behind tech): cooling towers, generator halls, pylons, coal yard
 - Each company gets a **lot**: a 14×14 piece of land reserved for its biggest possible site, with streets on all four sides. A district is a 3×3 grid of cells: eight lots and a park in the far corner. Six lots are in use; the other two are open ground.
 - Lots are separate from companies: a **roster** says who stands where (§4).
 - Inside its lot, a company occupies a **site** whose depth depends on its **level** (§8). The site spans the lot's full width, starts at the lot's back edge (farthest from the camera) and grows toward the camera, so new buildings always appear in front of old ones. Land it hasn't grown into yet is grass and trees in front of it.
@@ -377,8 +377,8 @@ All companies (12 then, 30 on the map now, with growth and decline visuals for b
 *Done when:* every row of the §14 table can be seen happening.
 
 **M4 — Polish** *(under way)*
-Done: the level ladder with its art for every sector, a fifth sector (power) on its own island, light patches in place of flags, the lab, six companies per sector with swaps, the asset gallery and editor, reduced-motion support, proximity sound, a desktop performance pass (~960 draw calls in the opening view then, ~1,130 with the power district).
-Open: running the performance test (`?perf`) on a real phone, further performance work if that needs it.
+Done: the level ladder with its art for every sector, a fifth sector (power) and a city grid that takes more, light patches in place of flags, the lab, six companies per sector with swaps, the asset gallery and editor, reduced-motion support, proximity sound, a desktop performance pass (~960 draw calls in the opening view then, ~1,130 with the power district).
+Open: nothing scheduled. The app is desktop first; phone performance (`?perf` on a real phone) is parked.
 
 **M5 — Real data ready** *(done)*
 The adapter from daily PSX prices to the engine (`src/data/psxSource.ts`), its snapshot format and the open questions about a feed (DESIGN §10). No live feed: showing PSX prices in public needs a licence first.
@@ -398,5 +398,5 @@ The adapter from daily PSX prices to the engine (`src/data/psxSource.ts`), its s
 ## 19. Open questions
 
 - Day/night cycle tied to market hours? It looks nice but might compete with the "lit windows = activity" channel.
-- Which sectors come next (fertilizer, autos)? Three avenue ends are still free; README has the steps.
+- Which sectors come next (fertilizer, autos)? The block beside power is free next; README has the steps.
 - Do we eventually want a real PSX data source, and which one? It needs a licence or PSX's written permission first (DESIGN §10).

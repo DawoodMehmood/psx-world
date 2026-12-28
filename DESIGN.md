@@ -451,7 +451,7 @@ Open the **Lab tab of the bottom dock** (next to Player; or press **B**, or "Ope
 
 ### More companies per sector: lots and rosters (built)
 
-- **Lots are separate from companies.** A district is a 3×3 grid of cells (eight lots plus the park in the far corner); the main island is 120 wide. `config/roster.ts` says who stands where: six per district by default (hand-picked for variety of size, not top-N by cap), chosen from a pool of 46 real companies (10 banks, 9 oil and gas, 9 cement, 8 tech, 10 power). Oil is now "Oil & Gas" and includes marketing and refining names, since only four exploration companies are listed.
+- **Lots are separate from companies.** A district is a 3×3 grid of cells (eight lots plus the park in the far corner); the original square of four is 120 wide. `config/roster.ts` says who stands where: six per district by default (hand-picked for variety of size, not top-N by cap), chosen from a pool of 46 real companies (10 banks, 9 oil and gas, 9 cement, 8 tech, 10 power). Oil is now "Oil & Gas" and includes marketing and refining names, since only four exploration companies are listed.
 - **Swaps are personal.** The company card has "Company on this lot": pick any company of that sector; choosing one already on another lot trades places. Saved in this browser only (`psx-world-roster`); "Back to the default city" clears it. Pure logic and tests in `config/roster.ts`. A swap changes the lot instantly: the site snaps to the new company's level, with no wind-down and rebuild yet.
 - **Sectors read all their companies.** Sector breadth and mood use the whole pool, shown or not, so the district's mood does not change when you swap. The demo scenario has every pool company follow a leader in its sector.
 - **Per-company random streams** in the generator, so adding a company never changes anyone else's numbers.
@@ -461,8 +461,8 @@ Open the **Lab tab of the bottom dock** (next to Player; or press **B**, or "Ope
 
 ### A fifth sector: power (built)
 
-- **Its own island.** The four quadrants were full, so power stands at the end of the back avenue, across a short causeway. Nothing that was there moved: a sector can now have an `origin`, and `LAND` lists the pieces of land. It began as a peninsula touching the main island; the sound test caught that banks and tech could then be heard from it, so there is a gap.
-- **Zoom and hearing distance are still measured from the main island**, so the opening view and the sound are unchanged. Zooming right out shows both islands.
+- **A city grid.** The first four blocks were full, so the city became a grid with one block per district, 68 tiles from one avenue to the next. A sector gives its `cell`, and its land, avenues, streets across to its neighbour, trees and rain follow. Power is at `[0, -2]`, behind tech, and shares an avenue with it. (It first stood on an island at the end of the back avenue; changed after review so that new sectors attach to old ones.) The tests were run with power in each of the other seven free blocks and passed.
+- **Zoom and hearing distance are still measured from the original square**, so the opening view and the sound are unchanged. The widest zoom, the panning limits and the reach of the shadows grow with the land.
 - **Companies:** ten, with prices and share counts read from dps.psx.com.pk on 28 December 2026. The same licence question as for the other companies' figures applies (§10).
 - **Sound:** mains hum that stops at 200 Hz, a low turbine rumble and an uneven sigh of steam. A test checks that nothing whines above it.
 - **Cost:** 25% more companies on the map for about 13% more draw calls and 14% more triangles in the opening view. Figures are in the skill's 2026-12-28 entry.

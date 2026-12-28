@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import type { Group } from 'three';
 import { createRng } from '../../engine/rng';
 import { ROSTER_SIZE } from '../../config/roster';
-import { inflate, mainRoads, overlaps, parkRect, lotRect, districtStreets, center, signSpot, LAND, LOT_SIZE, PLAZA_HALF, type Rect } from '../../config/layout';
+import { inflate, mainRoads, overlaps, parkRect, lotRect, districtStreets, center, outward, signSpot, LAND, LOT_SIZE, PLAZA_HALF, type Rect } from '../../config/layout';
 import { SECTORS } from '../../config/sectors';
 import { Box, Car, Cyl, Trees, Ball, type Vec3 } from '../kit';
 import { Static } from '../Static';
@@ -30,8 +30,8 @@ function blockedRects(): Rect[] {
   return [...plots, plaza, ...roads, ...signs, ...landmarks].map((r) => inflate(r, 0.7));
 }
 
-/** Trees on each piece of land in LAND. */
-const FOREST = [280, 60, 0];
+/** Trees on the original square, and on each new block. */
+const FOREST = { square: 280, block: 70 };
 
 /** Seeded trees on the free grass of one piece of land. */
 function scatter(land: Rect, count: number, seed: number, blocked: Rect[]) {
@@ -53,14 +53,14 @@ function scatter(land: Rect, count: number, seed: number, blocked: Rect[]) {
 export function Scenery() {
   const trees = useMemo(() => {
     const blocked = blockedRects();
-    return LAND.flatMap((land, i) => scatter(land, FOREST[i], 42 + i, blocked));
+    return LAND.flatMap((land, i) => scatter(land, i === 0 ? FOREST.square : FOREST.block, 42 + i, blocked));
   }, []);
 
   return (
     <group>
       {SECTORS.map((s) => (
         <group key={s.id}>
-          <Park rect={parkRect(s.id)} quadrant={s.quadrant} />
+          <Park rect={parkRect(s.id)} corner={outward(s.id)} />
           <SectorSign sector={s} />
           <District sector={s} />
         </group>
@@ -72,7 +72,7 @@ export function Scenery() {
 }
 
 /** District park: a path cross with planters. The outer corner is left clear for the district sign. */
-function Park({ rect, quadrant }: { rect: Rect; quadrant: [number, number] }) {
+function Park({ rect, corner }: { rect: Rect; corner: [number, number] }) {
   const [x, z] = center(rect);
   return (
     <group position={[x, 0, z]}>
@@ -86,7 +86,7 @@ function Park({ rect, quadrant }: { rect: Rect; quadrant: [number, number] }) {
         [-4.5, 4.5],
         [4.5, -4.5],
       ]
-        .filter(([dx, dz]) => !(Math.sign(dx) === quadrant[0] && Math.sign(dz) === quadrant[1]))
+        .filter(([dx, dz]) => !(Math.sign(dx) === corner[0] && Math.sign(dz) === corner[1]))
         .map(([dx, dz]) => (
         <Ball key={`${dx}${dz}`} r={0.55} at={[dx, 0.4, dz]} color="#4c9e46" />
       ))}
