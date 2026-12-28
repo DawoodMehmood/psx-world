@@ -100,7 +100,7 @@ const sphereSlot = (index: number, crane: [number, number]): SlotDesign => {
 
 const SLOTS: SlotDesign[] = [
   hallSlot(1, [5.3, 6.15]),
-  sphereSlot(0, [3.55, 6.8]),
+  sphereSlot(0, [3.55, 7.2]),
   hallSlot(2, [5.85, 7.4]),
   hallSlot(3, [5.95, 10.9]),
   sphereSlot(1, [3.5, 10.4]),

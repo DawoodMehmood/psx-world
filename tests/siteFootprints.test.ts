@@ -41,7 +41,12 @@ describe('fertilizer site', () => {
   it('spaces the three rows of halls evenly, the second still on the middle site', () => {
     const [first, , second, third] = FERT.halls.map(([, z]) => z);
     expect(second - first).toBeCloseTo(third - second);
-    expect(second + FERT.hall.d / 2).toBeLessThan(SITE_TIERS.fertilizer[1].depth);
+    const front = second + FERT.hall.d / 2;
+    expect(front).toBeLessThan(SITE_TIERS.fertilizer[1].depth);
+    // the sphere and the sacks of that row stand level with it
+    const sphere = FERT.spheres[0][1] + FERT.sphereR;
+    expect(sphere).toBeLessThan(SITE_TIERS.fertilizer[1].depth);
+    for (const z of [sphere, FERT.sacks.at[1] + FERT.sacks.d / 2]) expect(Math.abs(z - front)).toBeLessThan(0.2);
   });
 
   it('keeps the fertilizer plant\'s first two halls on its smallest site', () => {

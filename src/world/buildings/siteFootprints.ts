@@ -198,7 +198,8 @@ export const FERT = {
   beltEnd: 10.9,
   /** Ammonia spheres (slots 1 and 4). */
   spheres: [
-    [2.0, 8.1],
+    // as far forward as the middle site goes, its front in line with the second row's
+    [2.0, 8.7],
     [2.0, 12.1],
   ],
   sphereR: 1.25,
