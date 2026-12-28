@@ -366,7 +366,8 @@ function DistrictTraffic({ id }: { id: SectorId }) {
       if (!g) return;
       g.visible = i < count;
       if (!g.visible) return;
-      const s = (((motion.t * 0.012 + i / DISTRICT_CARS) % 1) + 1) % 1;
+      // round the loop backwards: that keeps the district on their left, as in Pakistan
+      const s = (((i / DISTRICT_CARS - motion.t * 0.012) % 1) + 1) % 1;
       const side = Math.floor(s * 4);
       const f = s * 4 - side;
       const loop = loops[i % 2];
@@ -375,7 +376,7 @@ function DistrictTraffic({ id }: { id: SectorId }) {
       const dx = x1 - x0;
       const dz = z1 - z0;
       g.position.set(x0 + dx * f, 0.05, z0 + dz * f);
-      g.rotation.y = Math.atan2(-dz, dx);
+      g.rotation.y = Math.atan2(dz, -dx);
     });
   });
   return (

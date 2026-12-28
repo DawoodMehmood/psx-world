@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { COMPANIES, SITE_TIERS } from '../src/config/companies';
 import { DEFAULT_ROSTER, LOTS_PER_DISTRICT, MAX_ROSTER } from '../src/config/roster';
 import { SECTORS } from '../src/config/sectors';
-import { AVENUE_HALF, LOT_COUNT, lotCenter, districtRect, districtStreets, avenues, inflate, LAND, LOT_SIZE, lotRect, centerLines, edgeLines, overlaps, parkRect, signSpot, siteRect, SQUARE_HALF, type Rect } from '../src/config/layout';
+import { AVENUE_HALF, LOT_COUNT, lotCenter, districtRect, districtStreets, avenues, inflate, LAND, LOT_SIZE, lotRect, centerLines, overlaps, parkRect, signSpot, siteRect, SQUARE_HALF, type Rect } from '../src/config/layout';
 import { footprintTier, MAX_LEVEL } from '../src/engine/ladder';
 import { shadowRadius } from '../src/world/scene/shadowFit';
 
@@ -67,18 +67,6 @@ describe('city layout', () => {
       // the way straight over the avenue from a street stays open
       for (const s of streets) expect(overlaps(m, inflate(s, AVENUE_HALF)) && (m.maxX - m.minX > m.maxZ - m.minZ ? s.minX < m.maxX && s.maxX > m.minX : s.minZ < m.maxZ && s.maxZ > m.minZ)).toBe(false);
     }
-  });
-
-  it('breaks the line at an avenue\'s side only where a street or avenue comes in on that side', () => {
-    const joins = [...avenues(), ...SECTORS.flatMap((s) => districtStreets(s.id))];
-    for (const line of edgeLines()) {
-      const flat = line.maxX - line.minX > line.maxZ - line.minZ;
-      // step sideways off the avenue: no street may start there
-      const side = inflate(line, 0.12);
-      for (const r of joins) if (r.maxX - r.minX > r.maxZ - r.minZ !== flat) expect(overlaps(flat ? { ...side, minX: line.minX, maxX: line.maxX } : { ...side, minZ: line.minZ, maxZ: line.maxZ }, r)).toBe(false);
-    }
-    // the Exchange has no streets, so each side of its block is one unbroken line
-    expect(edgeLines().filter((l) => overlaps(l, { minX: -SQUARE_HALF - 0.3, maxX: SQUARE_HALF + 0.3, minZ: -SQUARE_HALF - 0.3, maxZ: SQUARE_HALF + 0.3 }))).toHaveLength(4);
   });
 
   it('keeps every road on land', () => {

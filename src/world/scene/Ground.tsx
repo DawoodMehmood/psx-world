@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { alongX, avenues, CARRIAGEWAY_AT, centerLines, districtRect, districtStreets, center, edgeLines, LAND, overlaps, type Rect } from '../../config/layout';
+import { alongX, avenues, CARRIAGEWAY_AT, centerLines, districtRect, districtStreets, center, LAND, overlaps, type Rect } from '../../config/layout';
 import { SECTORS } from '../../config/sectors';
 import { Box } from '../kit';
 import { Static, StaticScope } from '../Static';
@@ -47,7 +47,7 @@ export function Ground() {
 const YELLOW = '#f5b82e';
 const WHITE = '#f7f3e8';
 
-/** Paint on the avenues, as on a real undivided double road: a double yellow line down the middle, broken white between lanes, solid white at the sides. */
+/** Paint on the avenues, as on a real undivided double road: a double yellow line down the middle and broken white between lanes. */
 function AvenueLines() {
   return (
     <>
@@ -56,9 +56,6 @@ function AvenueLines() {
         const pair: Rect[] = alongX(r) ? [{ ...r, maxZ: r.minZ + w }, { ...r, minZ: r.maxZ - w }] : [{ ...r, maxX: r.minX + w }, { ...r, minX: r.maxX - w }];
         return pair.map((line, j) => <Slab key={`${i}-${j}`} rect={line} y={0.06} h={0.02} color={YELLOW} />);
       })}
-      {edgeLines().map((r, i) => (
-        <Slab key={`e${i}`} rect={r} y={0.06} h={0.02} color={WHITE} />
-      ))}
       <LaneDashes />
     </>
   );

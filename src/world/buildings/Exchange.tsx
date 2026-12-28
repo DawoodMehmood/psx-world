@@ -16,8 +16,8 @@ import { ChargingBull } from './Bull';
 /*
  * The Exchange and its square: the middle block of the city (layout.ts). The
  * building stands in the centre on a stepped podium. A paved cross runs from it
- * to the middle of each side, with a fountain on the two sides facing the
- * camera, and a garden fills each corner. The front one has the bull.
+ * to the middle of each side, and a garden fills each corner: the bull's in
+ * front, a fountain in the others.
  */
 
 const GREEN = '#2e7d5b';
@@ -31,7 +31,6 @@ const PODIUM = 10;
 /** Corner gardens: distance of the middle from the axes, and width. */
 const GARDEN = 16.6;
 const GARDEN_W = 11.6;
-const FOUNTAIN_AT = 16.5;
 
 const CORNERS: [number, number][] = [
   [-1, -1],
@@ -40,16 +39,15 @@ const CORNERS: [number, number][] = [
   [1, 1],
 ];
 
-/** Trees in the bull's garden, from its middle; the corner facing outward is left to the sign. */
-const BULL_TREES: [number, number][] = [
+/** Trees in the front garden, from its middle; the corner facing outward is left to the sign. */
+const FRONT_TREES: [number, number][] = [
   [-4, -4],
   [4, -4],
   [-4, 4],
 ];
-/** The other gardens have a pool with a row of trees along the two hedges, meeting in the outer corner. */
-const POOL = 6;
-const ROW = [-4.2, -1.4, 1.4];
-const POOL_TREES: [number, number][] = [[4.2, 4.2], ...ROW.flatMap((d): [number, number][] => [[4.2, d], [d, 4.2]])];
+/** The fountain gardens have a row of trees along the two hedges, meeting in the outer corner. */
+const HEDGE_ROW = 4.5;
+const FOUNTAIN_TREES: [number, number][] = [[HEDGE_ROW, HEDGE_ROW], ...[-4.5, -1.5, 1.5].flatMap((d): [number, number][] => [[HEDGE_ROW, d], [d, HEDGE_ROW]])];
 
 /** Walks round the podium and out along the paved cross. Two at the front come first, so a thin crowd is still in view. */
 const LANES: Lane[] = [
@@ -122,15 +120,6 @@ export function Exchange() {
             <Flag at={[o, 11]} color={i % 2 ? '#ffffff' : GREEN} />
           </group>
         ))}
-        {[
-          [FOUNTAIN_AT, 0],
-          [0, FOUNTAIN_AT],
-        ].map(([x, z]) => (
-          <group key={x} position={[x, 0.08, z]} scale={1.35}>
-            <Fountain />
-          </group>
-        ))}
-        <ChargingBull at={[GARDEN - 0.6, 0.14, GARDEN - 0.6]} />
         <Sign at={[GARDEN + 3.2, GARDEN + 3.2]} text="Pakistan Stock Exchange" color={GREEN} />
 
         <LightPool at={[0, 0.14, 0]} w={PAVED} d={PAVED} />
@@ -198,9 +187,9 @@ function Building() {
 }
 
 /**
- * A corner garden: a hedged lawn open toward the building. The front one is the
- * bull's, on round paving; the others have a still pool with trees in a row on
- * its two outer sides.
+ * A corner garden: a hedged lawn open toward the building, with a round
+ * paved middle. The front one has the bull and the Exchange's sign, the others a
+ * fountain.
  */
 function Garden({ corner: [cx, cz] }: { corner: [number, number] }) {
   const edge = GARDEN_W / 2 - 0.25;
@@ -211,30 +200,18 @@ function Garden({ corner: [cx, cz] }: { corner: [number, number] }) {
         <Box size={[GARDEN_W, 0.11, GARDEN_W]} color="#84c561" shadow={false} />
         <Box size={[0.5, 0.55, GARDEN_W]} at={[cx * edge, 0.05, 0]} color="#4c9e46" shadow={false} />
         <Box size={[GARDEN_W, 0.55, 0.5]} at={[0, 0.05, cz * edge]} color="#4c9e46" shadow={false} />
-        {front ? <Cyl r={4.1} h={0.1} at={[0, 0.05, 0]} color="#dccfb2" shadow={false} /> : <Pool at={[-cx * 1.4, 0.05, -cz * 1.4]} />}
+        <Cyl r={4.1} h={0.1} at={[0, 0.05, 0]} color="#dccfb2" shadow={false} />
       </Static>
-      {(front ? BULL_TREES : POOL_TREES).map(([x, z]) => (
-        <Tree key={`${x}${z}`} at={[x * cx, 0.1, z * cz]} size={1.05} />
-      ))}
-    </group>
-  );
-}
-
-/** A square pool of still water: paving round it, a raised stone rim, and a few lily pads. */
-function Pool({ at }: { at: [number, number, number] }) {
-  const side = POOL / 2 - 0.2;
-  return (
-    <group position={at}>
-      <Box size={[POOL + 1.6, 0.1, POOL + 1.6]} color="#dccfb2" shadow={false} />
-      <Box size={[POOL, 0.22, POOL]} color="#7cc8f0" shadow={false} />
-      {[-1, 1].map((s) => (
-        <group key={s}>
-          <Box size={[0.4, 0.36, POOL]} at={[s * side, 0, 0]} color="#efe7d3" />
-          <Box size={[POOL, 0.36, 0.4]} at={[0, 0, s * side]} color="#efe7d3" />
+      {front ? (
+        // stands back a little, to leave room for the sign
+        <ChargingBull at={[-0.6, 0.14, -0.6]} />
+      ) : (
+        <group position={[0, 0.14, 0]} scale={1.8}>
+          <Fountain />
         </group>
-      ))}
-      {([[-1.6, 0.9, 0.42], [-1.0, 1.7, 0.3], [1.5, -1.3, 0.45], [0.8, -1.8, 0.28], [1.7, 1.2, 0.32]] as const).map(([x, z, r]) => (
-        <Cyl key={x} r={r} h={0.03} at={[x, 0.22, z]} color="#5cb84a" shadow={false} />
+      )}
+      {(front ? FRONT_TREES : FOUNTAIN_TREES).map(([x, z]) => (
+        <Tree key={`${x}${z}`} at={[x * cx, 0.1, z * cz]} size={1.05} />
       ))}
     </group>
   );

@@ -205,21 +205,19 @@ export function avenues(): Rect[] {
 
 export const alongX = (r: Rect) => r.maxX - r.minX > r.maxZ - r.minZ;
 
-/** A strip along an avenue, `at` tiles to one side of its middle, cut where another avenue crosses it or a street comes in on it. */
-function lines(at: number, half: number): Rect[] {
+/** Where the double yellow line runs down the middle of the avenues (both lines fit inside), open where another avenue crosses or a street comes in. */
+export function centerLines(): Rect[] {
   const roads = avenues();
-  const streets = SECTORS.flatMap((s) => districtStreets(s.id));
+  // a street stops at the avenue's edge, so stretch it to the middle
+  const streets = SECTORS.flatMap((s) => districtStreets(s.id)).map((s) => inflate(s, AVENUE_HALF + 0.01));
   return roads.flatMap((avenue) => {
     const flat = alongX(avenue);
     const [from, to] = flat ? [avenue.minX, avenue.maxX] : [avenue.minZ, avenue.maxZ];
     const [cx, cz] = center(avenue);
-    const piece = (a: number, b: number): Rect =>
-      flat ? { minX: a, maxX: b, minZ: cz + at - half, maxZ: cz + at + half } : { minX: cx + at - half, maxX: cx + at + half, minZ: a, maxZ: b };
-    const whole = piece(from, to);
-    // a street stops at the avenue's edge, so stretch it to the line it meets
-    const reach = at === 0 ? AVENUE_HALF : AVENUE_HALF - Math.abs(at);
-    const gaps = [...roads, ...streets.map((s) => inflate(s, reach + 0.01))]
-      .filter((r) => overlaps(r, whole) && alongX(r) !== flat)
+    const m = MEDIAN_HALF;
+    const piece = (a: number, b: number): Rect => (flat ? { minX: a, maxX: b, minZ: cz - m, maxZ: cz + m } : { minX: cx - m, maxX: cx + m, minZ: a, maxZ: b });
+    const gaps = [...roads, ...streets]
+      .filter((r) => overlaps(r, piece(from, to)) && alongX(r) !== flat)
       .map((r) => (flat ? [r.minX, r.maxX] : [r.minZ, r.maxZ]))
       .sort((a, b) => a[0] - b[0]);
     const out: Rect[] = [];
@@ -231,11 +229,6 @@ function lines(at: number, half: number): Rect[] {
     return out;
   });
 }
-
-/** Where the double yellow line runs down the middle of the avenues; both lines fit inside. */
-export const centerLines = () => lines(0, MEDIAN_HALF);
-/** The solid white line along each side of the avenues. */
-export const edgeLines = () => [-1, 1].flatMap((side) => lines(side * (AVENUE_HALF - 0.15), 0.05));
 
 export const center = (r: Rect): [number, number] => [(r.minX + r.maxX) / 2, (r.minZ + r.maxZ) / 2];
 

@@ -121,7 +121,7 @@ function onSquare(h: number, s: number): [number, number, number] {
   }
 }
 
-/** Ambient cars circling the Exchange on the avenues, against the districts' cars on the far carriageway. */
+/** Ambient cars circling the Exchange on the avenues, keeping left, against the districts' cars on the far carriageway. */
 function RingTraffic() {
   const refs = useRef<(Group | null)[]>([]);
   const cars = useMemo(
@@ -138,10 +138,10 @@ function RingTraffic() {
     cars.forEach((c, i) => {
       const g = refs.current[i];
       if (!g) return;
-      const s = (((c.offset - t * RING_SPEED) % 1) + 1) % 1;
+      const s = (((c.offset + t * RING_SPEED) % 1) + 1) % 1;
       const [x, z, heading] = onSquare(RING_LANES[i % 2], s);
       g.position.set(x, 0.05, z);
-      g.rotation.y = heading + Math.PI;
+      g.rotation.y = heading;
     });
   });
   return (
