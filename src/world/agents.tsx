@@ -4,6 +4,7 @@ import { BufferGeometry, Float32BufferAttribute, LatheGeometry, Vector2, type Gr
 import { Ball, Box, Cyl, Dome, mat } from './kit';
 import { Static } from './Static';
 import { agentCount, useMotion } from './motion';
+import { wobble } from './calm';
 import { useDraft } from './editDraft';
 
 const HELMETS = ['#ffcf3a', '#ffffff', '#ff8a2a'];
@@ -54,7 +55,7 @@ export function Workers({ lanes, max, min = 0, office = false }: { lanes: Lane[]
       const raw = motion.t * (0.09 + (i % 3) * 0.025) + i * 0.37;
       const f = raw - Math.floor(raw);
       const s = f < 0.5 ? f * 2 : 2 - f * 2;
-      g.position.set(x1 + (x2 - x1) * s, Math.abs(Math.sin(motion.t * 7 + i)) * 0.04, z1 + (z2 - z1) * s);
+      g.position.set(x1 + (x2 - x1) * s, Math.abs(wobble(Math.sin(motion.t * 7 + i))) * 0.04, z1 + (z2 - z1) * s);
       const dx = (x2 - x1) * (f < 0.5 ? 1 : -1);
       const dz = (z2 - z1) * (f < 0.5 ? 1 : -1);
       g.rotation.y = Math.atan2(dx, dz);

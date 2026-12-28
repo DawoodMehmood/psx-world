@@ -7,6 +7,7 @@ import type { EventType, MarketEvent } from '../../engine/types';
 import { LOT_SIZE } from '../../config/layout';
 import { Ball, Box, Cyl, GEO, mat } from '../kit';
 import { useMotion } from '../motion';
+import { blink, effectTime, isCalm, particles, useCalm, wobble } from '../calm';
 import { BANK, OIL, TECH } from '../buildings/siteFootprints';
 import { eventPosts, postOffset, POST_BASE_R } from './posts';
 
@@ -65,7 +66,7 @@ const CONFETTI = ['#ff5a5f', '#ffd23f', '#3ec1d3', '#7bd389', '#ff9f43', '#b388f
 
 /** Big jump up: confetti bursts over the plot, bigger for bigger moves. */
 function Fireworks({ magnitude, top, seed, palette = CONFETTI }: EffectProps & { palette?: string[] }) {
-  const count = Math.round(24 + magnitude * 40);
+  const count = particles(Math.round(24 + magnitude * 40), useCalm());
   const mesh = useRef<InstancedMesh>(null);
   const material = useMemo(glowMaterial, []);
   const dirs = useMemo(() => {
@@ -89,7 +90,7 @@ function Fireworks({ magnitude, top, seed, palette = CONFETTI }: EffectProps & {
   useFrame(({ clock }) => {
     if (!mesh.current) return;
     const CYCLE = 1.8;
-    const a = age(clock.elapsedTime);
+    const a = effectTime(age(clock.elapsedTime));
     const burst = Math.floor(a / CYCLE);
     const t = a % CYCLE;
     const ox = Math.sin(burst * 2.3) * 1.6;
@@ -115,11 +116,12 @@ function Alarm({ magnitude, top, depth, archetype, smoke = true }: EffectProps &
   const lamp = useMemo(() => new MeshStandardMaterial({ color: '#ff3b2f', emissive: '#ff2a1a', emissiveIntensity: 1, flatShading: true }), []);
   const beams = useRef<Group>(null);
   const puffs = useRef<(Mesh | null)[]>([]);
-  const n = smoke ? Math.round(3 + magnitude * 4) : 0;
+  const calm = useCalm();
+  const n = smoke ? particles(Math.round(3 + magnitude * 4), calm) : 0;
   useFrame(({ clock }) => {
-    const t = clock.elapsedTime;
-    lamp.emissiveIntensity = Math.sin(t * 10) > 0 ? 1.6 : 0.2;
-    if (beams.current) beams.current.rotation.y = t * 5;
+    const t = effectTime(clock.elapsedTime);
+    lamp.emissiveIntensity = blink(Math.sin(t * 10) > 0) ? 1.6 : 0.2;
+    if (beams.current) beams.current.rotation.y = wobble(t * 5);
     puffs.current.forEach((m, i) => {
       if (!m) return;
       const p = (t * 0.3 + i / n) % 1;
@@ -166,8 +168,8 @@ function Spotlights({ magnitude, depth, archetype }: EffectProps) {
   const b = useRef<Group>(null);
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
-    if (a.current) a.current.rotation.set(Math.sin(t * 0.9) * 0.45, 0, -0.3 + Math.sin(t * 0.7) * 0.25);
-    if (b.current) b.current.rotation.set(Math.cos(t * 0.8) * 0.45, 0, 0.3 + Math.cos(t * 0.6) * 0.25);
+    if (a.current) a.current.rotation.set(wobble(Math.sin(t * 0.9)) * 0.45, 0, -0.3 + wobble(Math.sin(t * 0.7)) * 0.25);
+    if (b.current) b.current.rotation.set(wobble(Math.cos(t * 0.8)) * 0.45, 0, 0.3 + wobble(Math.cos(t * 0.6)) * 0.25);
   });
   return (
     <>
@@ -191,7 +193,7 @@ function GoldBeam(props: EffectProps) {
   const geo = useMemo(() => new CylinderGeometry(0.7, 1.4, 22, 20, 1, true).translate(0, 11, 0), []);
   const material = useMemo(() => new MeshBasicMaterial({ color: '#ffd24a', transparent: true, opacity: 0.3, blending: AdditiveBlending, depthWrite: false, toneMapped: false }), []);
   useFrame(({ clock }) => {
-    material.opacity = 0.26 + Math.sin(clock.elapsedTime * 2.2) * 0.05 + props.magnitude * 0.08;
+    material.opacity = 0.26 + wobble(Math.sin(clock.elapsedTime * 2.2)) * 0.05 + props.magnitude * 0.08;
   });
   return (
     <>
@@ -208,8 +210,8 @@ function GoldRing({ top }: EffectProps) {
   const gold = useMemo(() => new MeshStandardMaterial({ color: '#ffcf3a', emissive: '#ffb300', emissiveIntensity: 0.8, metalness: 0.3, roughness: 0.4 }), []);
   useFrame(({ clock }) => {
     if (!ring.current) return;
-    ring.current.rotation.y = clock.elapsedTime * 0.8;
-    ring.current.position.y = top + 1 + Math.sin(clock.elapsedTime * 2) * 0.15;
+    ring.current.rotation.y = wobble(clock.elapsedTime * 0.8);
+    ring.current.position.y = top + 1 + wobble(Math.sin(clock.elapsedTime * 2)) * 0.15;
   });
   return (
     <group ref={ring}>
@@ -224,11 +226,12 @@ function GoldRing({ top }: EffectProps) {
 
 /** New 20-day low: a small rain cloud hangs over the plot. */
 function RainCloud({ top, at = [0, 0] }: EffectProps & { at?: [number, number] }) {
+  const n = particles(10, useCalm());
   const drops = useRef<(Mesh | null)[]>([]);
   useFrame(({ clock }) => {
     drops.current.forEach((m, i) => {
       if (!m) return;
-      const p = (clock.elapsedTime * 0.9 + i * 0.37) % 1;
+      const p = (effectTime(clock.elapsedTime) * 0.9 + i * 0.37) % 1;
       m.position.y = -p * 2.4;
     });
   });
@@ -237,7 +240,7 @@ function RainCloud({ top, at = [0, 0] }: EffectProps & { at?: [number, number] }
       <Ball r={0.8} at={[0, 0, 0]} color="#9aa3ad" />
       <Ball r={0.6} at={[0.8, -0.1, 0.2]} color="#a9b1ba" />
       <Ball r={0.55} at={[-0.8, -0.1, -0.1]} color="#8f98a2" />
-      {Array.from({ length: 10 }, (_, i) => (
+      {Array.from({ length: n }, (_, i) => (
         <group key={i} position={[((i * 37) % 13) / 6.5 - 1, -0.5, ((i * 53) % 11) / 5.5 - 1]}>
           <mesh
             ref={(el) => {
@@ -261,7 +264,8 @@ function ResumePulse() {
   const age = useAge();
   useFrame(({ clock }) => {
     if (!ring.current) return;
-    const p = (age(clock.elapsedTime) % 1.2) / 1.2;
+    // when calm, one still ring instead of a rippling one
+    const p = isCalm() ? 0.6 : (age(clock.elapsedTime) % 1.2) / 1.2;
     ring.current.scale.setScalar(0.5 + p * 6);
     material.opacity = 1 - p;
   });
@@ -270,7 +274,7 @@ function ResumePulse() {
 
 /** Dividend: coins in the company's accent and gold drift down over the plot. */
 function CoinShower({ magnitude, top, accent, seed, size }: EffectProps) {
-  const n = Math.round(14 + magnitude * 16);
+  const n = particles(Math.round(14 + magnitude * 16), useCalm());
   const coins = useRef<(Group | null)[]>([]);
   const spots = useMemo(() => {
     const rng = createRng(seed + 5);
@@ -280,9 +284,9 @@ function CoinShower({ magnitude, top, accent, seed, size }: EffectProps) {
     coins.current.forEach((g, i) => {
       if (!g) return;
       const [x, z, phase] = spots[i];
-      const p = (clock.elapsedTime * 0.35 + phase) % 1;
+      const p = (effectTime(clock.elapsedTime) * 0.35 + phase) % 1;
       g.position.set(x, top + 2.5 - p * (top + 2.3), z);
-      g.rotation.set(clock.elapsedTime * 3 + i, 0, 0.4);
+      g.rotation.set(wobble(clock.elapsedTime * 3) + i, 0, 0.4);
       g.visible = p < 0.97;
     });
   });
@@ -328,7 +332,7 @@ function DustStorm(p: EffectProps) {
 }
 
 function DustCloud({ magnitude, size, seed }: EffectProps) {
-  const n = Math.round(7 + magnitude * 6);
+  const n = particles(Math.round(7 + magnitude * 6), useCalm());
   const puffs = useRef<(Mesh | null)[]>([]);
   const spots = useMemo(() => {
     const rng = createRng(seed + 23);
@@ -339,8 +343,8 @@ function DustCloud({ magnitude, size, seed }: EffectProps) {
     puffs.current.forEach((m, i) => {
       if (!m) return;
       const { z, phase, lift, r } = spots[i];
-      const p = (clock.elapsedTime * 0.12 + phase) % 1;
-      m.position.set(-span / 2 + p * span, lift + Math.sin(clock.elapsedTime * 1.3 + i) * 0.15, z);
+      const p = (effectTime(clock.elapsedTime) * 0.12 + phase) % 1;
+      m.position.set(-span / 2 + p * span, lift + wobble(Math.sin(clock.elapsedTime * 1.3 + i)) * 0.15, z);
       m.scale.setScalar(r * (0.5 + Math.sin(Math.PI * p) * 0.9));
     });
   });
@@ -380,7 +384,7 @@ function PlazaRain(p: EffectProps) {
 
 /** Oil, big move up: a gusher shoots black crude up from the wellhead beside the rig. */
 function Gusher({ magnitude, seed, depth }: EffectProps) {
-  const n = Math.round(18 + magnitude * 14);
+  const n = particles(Math.round(18 + magnitude * 14), useCalm());
   const drops = useRef<(Mesh | null)[]>([]);
   const [wx, wz] = postOffset([OIL.wellhead[0], OIL.wellhead[1]], depth);
   const spread = useMemo(() => {
@@ -392,7 +396,7 @@ function Gusher({ magnitude, seed, depth }: EffectProps) {
     drops.current.forEach((m, i) => {
       if (!m) return;
       const { a, r, phase, s } = spread[i];
-      const p = (clock.elapsedTime * 0.7 + phase) % 1;
+      const p = (effectTime(clock.elapsedTime) * 0.7 + phase) % 1;
       // up the middle, then out and down in an arc
       const up = Math.sin(Math.PI * Math.min(1, p * 1.05));
       m.position.set(Math.cos(a) * r * p * 1.6, up * reach, Math.sin(a) * r * p * 1.6);
@@ -420,12 +424,12 @@ const reachColumn = (magnitude: number) => 3.2 + magnitude * 1.2;
 
 /** Oil, big move down: the sirens, and a tall column of black smoke rising from the yard. */
 function SmokeColumn(p: EffectProps) {
-  const n = 12;
+  const n = particles(12, useCalm());
   const puffs = useRef<(Mesh | null)[]>([]);
   useFrame(({ clock }) => {
     puffs.current.forEach((m, i) => {
       if (!m) return;
-      const q = (clock.elapsedTime * 0.18 + i / n) % 1;
+      const q = (effectTime(clock.elapsedTime) * 0.18 + i / n) % 1;
       m.position.set(Math.sin(q * 3 + i) * 0.35 * q * 3, q * 9, Math.cos(q * 2 + i) * 0.3 * q * 3);
       m.scale.setScalar((0.5 + q * 1.5) * Math.sin(Math.PI * Math.min(1, q * 1.05)));
     });
@@ -451,12 +455,12 @@ function SmokeColumn(p: EffectProps) {
 
 /** Tech, big move up: a swarm of lit drones above the HQ circles and weaves in a slow light show. */
 function DroneShow({ top, accent, depth }: EffectProps) {
-  const n = 26;
+  const n = particles(26, useCalm());
   const dots = useRef<(Mesh | null)[]>([]);
   const [hx, hz] = postOffset([TECH.show[0], TECH.show[1]], depth);
   const mats = useMemo(() => [accent, '#fff3b0', '#9fd3ee'].map((c) => new MeshBasicMaterial({ color: c, toneMapped: false })), [accent]);
   useFrame(({ clock }) => {
-    const t = clock.elapsedTime;
+    const t = effectTime(clock.elapsedTime);
     dots.current.forEach((m, i) => {
       if (!m) return;
       const ring = i % 2;

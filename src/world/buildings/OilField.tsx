@@ -12,6 +12,7 @@ import { UpgradeSite } from '../construction/UpgradeSite';
 import { OIL } from './siteFootprints';
 import { derrickBands, derrickHeight, flareHeight } from './sitePlan';
 import { crewMax } from '../../engine/visual';
+import { wobble } from '../calm';
 import type { ArchetypeProps } from './types';
 
 /*
@@ -375,7 +376,7 @@ function Flare({ at, lit, big = false }: { at: [number, number]; lit: boolean; b
   const glow = useMemo(() => new MeshStandardMaterial({ color: '#ffb340', emissive: '#ff7a1a', emissiveIntensity: 1.2, flatShading: true }), []);
   useFrame(({ clock }) => {
     if (!flame.current) return;
-    const flicker = 1 + Math.sin(clock.elapsedTime * 9) * 0.08;
+    const flicker = 1 + wobble(Math.sin(clock.elapsedTime * 9)) * 0.08;
     const size = motion.halted ? 0.2 : (0.35 + motion.intensity * 0.9) * flicker;
     const grow = big ? 1.45 : 1;
     flame.current.scale.set(size * grow, size * 1.6 * grow, size * grow);

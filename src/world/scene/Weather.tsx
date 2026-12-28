@@ -5,6 +5,7 @@ import { WORLD_HALF } from '../../config/layout';
 import type { MarketMood } from '../../engine/types';
 import { useMarketVisual } from '../../store/useSimStore';
 import { shadowRadius } from './shadowFit';
+import { effectTime, particles, useCalm } from '../calm';
 
 /**
  * The sky and the light follow the market (SPEC §11): brighter and warmer in
@@ -131,17 +132,18 @@ function Rain({ on }: { on: boolean }) {
   );
   const dummy = useMemo(() => new Object3D(), []);
   const amount = useRef(0);
+  const calm = useCalm();
   useFrame((_, frameDt) => {
     const m = mesh.current;
     if (!m) return;
     const dt = Math.min(frameDt, 0.1);
     amount.current += ((on ? 1 : 0) - amount.current) * (1 - Math.exp(-dt * 1.5));
-    const visible = Math.round(amount.current * DROPS);
+    const visible = Math.round(amount.current * particles(DROPS, calm));
     m.visible = visible > 0;
     m.count = visible;
     for (let i = 0; i < visible; i++) {
       const d = drops[i];
-      d.y -= d.speed * dt;
+      d.y -= d.speed * effectTime(dt);
       if (d.y < 0) d.y += RAIN_TOP;
       dummy.position.set(d.x, d.y, d.z);
       dummy.updateMatrix();

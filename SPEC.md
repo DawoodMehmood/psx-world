@@ -330,7 +330,7 @@ Days below are when a change shows at that day's close.
 - **Legend toggle** (§7).
 - **Bottom dock**, two tabs. **Player:** scenario picker, play/pause, speed, step tick/day forward and back, scrubber, reset. **Lab** (`B`): force any level, build stage, state or event on the selected company, or step through every state of the ladder; the camera flies to the company and playback pauses while it is open.
 - **Overrides:** the lab, or Force state in the company card. While anything is forced, a clear "Override active" banner is shown.
-- Respect `prefers-reduced-motion`: fewer particles. *(Not built yet.)*
+- Respect `prefers-reduced-motion` (`world/calm.ts`), live: sirens, lamps and searchlights hold still instead of flashing or sweeping, bursts, showers and rain are sparse and slow, people and vehicles move at half speed, and the camera jumps instead of gliding. Counts, light and every event stay readable. In dev, `__calm(true)` in the console forces it.
 
 ## 16. Project layout
 
@@ -369,8 +369,8 @@ All companies (12 then, 24 on the map now, with growth and decline visuals for b
 *Done when:* every row of the §14 table can be seen happening.
 
 **M4 — Polish** *(under way)*
-Done: the level ladder with its art for all four sectors, light patches in place of flags, the lab, six companies per sector with swaps, the asset gallery and editor, a desktop performance pass (~960 draw calls in the opening view).
-Open: measuring on a real phone, further performance work if that needs it, `prefers-reduced-motion`, sound (optional).
+Done: the level ladder with its art for all four sectors, light patches in place of flags, the lab, six companies per sector with swaps, the asset gallery and editor, reduced-motion support, a desktop performance pass (~960 draw calls in the opening view).
+Open: measuring on a real phone, further performance work if that needs it, sound (optional).
 
 **M5 — Real data ready**
 A `PsxSource` stub plus docs on the adapter boundary (findings so far: DESIGN §10). No live feed unless we decide to build one. *(Not started.)*

@@ -11,6 +11,7 @@ import { ActivityWindows, BAY_Z, BayLines, BayVehicles, BUILD_W, ClosedBay, clos
 import { UpgradeSite } from '../construction/UpgradeSite';
 import { flowPhase } from '../flow';
 import { crewMax } from '../../engine/visual';
+import { blink, wobble } from '../calm';
 import type { ArchetypeProps } from './types';
 
 /*
@@ -212,7 +213,8 @@ function DataCenter({ at, accent, seed, closed, upgrades }: ArchetypeProps & { a
   const lights = useRef<Group>(null);
   useFrame(() => {
     if (!lights.current) return;
-    const t = motion.t * (1 + motion.intensity * 3);
+    // when calm the lights hold one pattern: how many are lit still follows activity
+    const t = wobble(motion.t * (1 + motion.intensity * 3));
     lights.current.children.forEach((child, i) => {
       child.visible = !closed && Math.sin(t * (2 + (i % 3)) + i * 1.7 + seed) > 0.4 - motion.intensity * 1.2;
     });
@@ -345,7 +347,7 @@ export function Antenna({ at, height = MAST_H }: { at: [number, number]; height?
   }, [height]);
   const beacon = useRef<Mesh>(null);
   useFrame(({ clock }) => {
-    if (beacon.current) beacon.current.visible = clock.elapsedTime % 1.6 < 0.8;
+    if (beacon.current) beacon.current.visible = blink(clock.elapsedTime % 1.6 < 0.8);
   });
   const deck = height - 0.9;
   const dishY = deck - 0.8;
@@ -473,7 +475,7 @@ function Drones({ center, y }: { center: [number, number]; y: number }) {
       if (!g.visible) return;
       const a = motion.t * 0.5 + (i * Math.PI * 2) / 3;
       const r = 2.6 + i * 0.5;
-      g.position.set(center[0] + Math.cos(a) * r, y + i * 0.6 + Math.sin(clock.elapsedTime * 3 + i) * 0.08, center[1] + Math.sin(a) * r);
+      g.position.set(center[0] + Math.cos(a) * r, y + i * 0.6 + wobble(Math.sin(clock.elapsedTime * 3 + i)) * 0.08, center[1] + Math.sin(a) * r);
       g.rotation.y = -a;
     });
   });

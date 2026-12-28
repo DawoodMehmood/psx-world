@@ -8,6 +8,7 @@ import { Static, StaticScope } from '../Static';
 import { glowFor } from '../../engine/visual';
 import { LightPool } from '../effects/LightPool';
 import { ACTIVITY_INTENSITY, createMotion, MotionContext } from '../motion';
+import { ambient, wobble } from '../calm';
 
 const GREEN = '#2e7d5b';
 
@@ -43,9 +44,9 @@ export function Exchange() {
     motion.jitter += ((m.stormy ? 0.6 : 0) - motion.jitter) * k;
     motion.pool += (m.breadth - motion.pool) * (1 - Math.exp(-dt * 1.4));
     motion.speed = 0.4 + motion.intensity;
-    motion.t += dt * motion.speed;
+    motion.t += ambient(dt) * motion.speed;
     if (beacon.current) {
-      beacon.current.scale.setScalar(0.35 + Math.sin(clock.elapsedTime * (1.2 + motion.intensity * 2.5)) * 0.04);
+      beacon.current.scale.setScalar(0.35 + wobble(Math.sin(clock.elapsedTime * (1.2 + motion.intensity * 2.5))) * 0.04);
       beaconMat.emissiveIntensity = 0.3 + glowFor(motion.pool) * 1.6;
     }
   });

@@ -753,6 +753,11 @@ body {
   bottom: 0;
   transition: left 0.4s, width 0.4s;
 }
+@media (prefers-reduced-motion: reduce) {
+  .breadth-fill {
+    transition: none;
+  }
+}
 
 .breadth-mid {
   position: absolute;

@@ -14,6 +14,7 @@ import { Box } from './kit';
 import { Static, StaticScope } from './Static';
 import { pace } from '../engine/visual';
 import { createMotion, MotionContext } from './motion';
+import { ambient, wobble } from './calm';
 import { ReservedLand, SiteExpansion } from './site';
 
 /**
@@ -58,7 +59,7 @@ export function CompanyPlot({ company, plot, index }: { company: CompanyDefiniti
     // Frantic plots run: people and vehicles move faster, the more irregular the price.
     const speed = v.halted ? 0 : (0.3 + motion.intensity * 1.2) * pace(motion.jitter);
     motion.speed += (speed - motion.speed) * (1 - Math.exp(-dt * 6));
-    motion.t += dt * motion.speed;
+    motion.t += ambient(dt) * motion.speed;
   });
 
   const buildings = useMemo(
@@ -112,7 +113,7 @@ export function CompanyPlot({ company, plot, index }: { company: CompanyDefiniti
 function SelectionRing({ w, d, strong }: { w: number; d: number; strong: boolean }) {
   const ring = useRef<Group>(null);
   useFrame(({ clock }) => {
-    if (ring.current) ring.current.position.y = 0.2 + (strong ? Math.sin(clock.elapsedTime * 4) * 0.05 : 0);
+    if (ring.current) ring.current.position.y = 0.2 + (strong ? wobble(Math.sin(clock.elapsedTime * 4)) * 0.05 : 0);
   });
   const hx = w / 2 + 0.15;
   const hz = d / 2 + 0.15;

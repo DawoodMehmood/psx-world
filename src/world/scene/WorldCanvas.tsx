@@ -14,6 +14,7 @@ import { CompanyPlot } from '../CompanyPlot';
 import { Ground } from './Ground';
 import { Scenery } from './Scenery';
 import { Weather } from './Weather';
+import { isCalm, useCalm } from '../calm';
 import { LabelProjector } from '../labels';
 
 /** Camera sits on the (1, 1, 1) diagonal: a true isometric view. */
@@ -75,6 +76,7 @@ function FitOnResize() {
 /** Pan and zoom only. Rotation is locked so the isometric angle never changes. The pan limit grows with zoom. */
 function IsoControls() {
   const controls = useRef<MapControlsImpl>(null);
+  const calm = useCalm();
   const { size } = useThree();
   const fit = fitZoom(size.width, size.height);
   return (
@@ -82,7 +84,7 @@ function IsoControls() {
       ref={controls}
       makeDefault
       enableRotate={false}
-      enableDamping
+      enableDamping={!calm}
       dampingFactor={0.12}
       screenSpacePanning={false}
       minZoom={fit * 0.8}
@@ -156,7 +158,8 @@ function CameraFly() {
     const g = goal.current;
     const c = controls as unknown as MapControlsImpl | null;
     if (!g || !c) return;
-    const k = 1 - Math.exp(-Math.min(frameDt, 0.1) * 4);
+    // reduced motion: straight there, no glide
+    const k = isCalm() ? 1 : 1 - Math.exp(-Math.min(frameDt, 0.1) * 4);
     const t = c.target;
     const ortho = camera as unknown as { zoom: number; updateProjectionMatrix: () => void };
     const x = t.x + (g.x - t.x) * k;

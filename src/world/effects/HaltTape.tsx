@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { MeshStandardMaterial } from 'three';
 import { Box, Cyl, GEO } from '../kit';
+import { blink } from '../calm';
 
 const SEGMENT = 0.6;
 
@@ -11,7 +12,7 @@ export function HaltTape({ w, d }: { w: number; d: number }) {
   const hz = d / 2 - 0.15;
   const lamp = useMemo(() => new MeshStandardMaterial({ color: '#ffb000', emissive: '#ff9900', emissiveIntensity: 1, flatShading: true }), []);
   useFrame(({ clock }) => {
-    lamp.emissiveIntensity = Math.sin(clock.elapsedTime * 4) > 0 ? 1.4 : 0.15;
+    lamp.emissiveIntensity = blink(Math.sin(clock.elapsedTime * 4) > 0) ? 1.4 : 0.15;
   });
   const along = (half: number) => Array.from({ length: Math.round((half * 2) / SEGMENT) }, (_, i) => -half + SEGMENT * (i + 0.5));
   const corners: [number, number][] = [

@@ -9,6 +9,7 @@ import { Box, Car, Cyl, Trees, Ball, type Vec3 } from '../kit';
 import { Static } from '../Static';
 import { District } from './District';
 import { SectorSign } from './SectorSign';
+import { ambient } from '../calm';
 
 const TREE_GREENS = ['#4fa83d', '#5cb84a', '#3f9a3a', '#6cc04f'];
 
@@ -120,8 +121,9 @@ function RingTraffic() {
       })),
     [],
   );
-  useFrame(({ clock }) => {
-    const t = clock.elapsedTime;
+  const time = useRef(0);
+  useFrame((_, frameDt) => {
+    const t = (time.current += ambient(Math.min(frameDt, 0.1)));
     cars.forEach((c, i) => {
       const g = refs.current[i];
       if (!g) return;

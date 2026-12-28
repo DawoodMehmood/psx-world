@@ -12,6 +12,7 @@ import { Static, StaticScope } from '../Static';
 import { glowFor } from '../../engine/visual';
 import { LightPool } from '../effects/LightPool';
 import { ACTIVITY_INTENSITY, agentCount, createMotion, MotionContext, useMotion } from '../motion';
+import { ambient, wobble } from '../calm';
 
 /*
  * A district's shared life (SPEC §11), in its park: a landmark that works
@@ -42,7 +43,7 @@ export function District({ sector }: { sector: SectorDefinition }) {
     motion.pool += (s.breadth - motion.pool) * (1 - Math.exp(-dt * 1.4));
     motion.jitter = glowFor(s.breadth);
     motion.speed = 0.3 + motion.intensity * 1.2;
-    motion.t += dt * motion.speed;
+    motion.t += ambient(dt) * motion.speed;
   });
   const [px, pz] = center(parkRect(sector.id));
   const selected = useWorldStore((s) => s.selectedSector === sector.id);
@@ -150,7 +151,7 @@ function Bunting({ mood, color }: { mood: SectorMood; color: string }) {
     g.visible = shown.current > 0.02;
     g.scale.y = shown.current;
     g.children.forEach((c, i) => {
-      if (c.userData.pennant) c.rotation.x = Math.sin(motion.t * 4 + i) * 0.25;
+      if (c.userData.pennant) c.rotation.x = wobble(Math.sin(motion.t * 4 + i)) * 0.25;
     });
   });
   const y = LAMP_H - 0.05;
@@ -181,7 +182,7 @@ function Fountain() {
     const h = 0.3 + motion.intensity * 1.6;
     jets.current.forEach((m, i) => {
       if (!m) return;
-      const bob = 1 + Math.sin(motion.t * 5 + i * 1.3) * 0.08;
+      const bob = 1 + wobble(Math.sin(motion.t * 5 + i * 1.3)) * 0.08;
       m.scale.set(i === 0 ? 0.1 : 0.06, h * (i === 0 ? 1.4 : 0.8) * bob, i === 0 ? 0.1 : 0.06);
       m.position.y = (i === 0 ? 1.05 : 0.45) + m.scale.y / 2;
     });
@@ -224,7 +225,7 @@ function FlareTower({ color }: { color: string }) {
   const glow = useMemo(() => new MeshStandardMaterial({ color: '#ffb340', emissive: '#ff7a1a', emissiveIntensity: 1.3, flatShading: true }), []);
   useFrame(({ clock }) => {
     if (!flame.current) return;
-    const size = (0.4 + motion.intensity * 1.1) * (1 + Math.sin(clock.elapsedTime * 9) * 0.08);
+    const size = (0.4 + motion.intensity * 1.1) * (1 + wobble(Math.sin(clock.elapsedTime * 9)) * 0.08);
     flame.current.scale.set(size, size * 1.7, size);
   });
   return (
@@ -260,7 +261,7 @@ function WaterTower({ color }: { color: string }) {
   const motion = useMotion();
   const lamp = useRef<Group>(null);
   useFrame(() => {
-    if (lamp.current) lamp.current.rotation.y = motion.t * 3;
+    if (lamp.current) lamp.current.rotation.y = wobble(motion.t * 3);
   });
   return (
     <group>
