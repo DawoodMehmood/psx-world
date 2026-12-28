@@ -62,7 +62,7 @@ Every archetype uses the same site plan (a vehicle strip along the side street, 
 ## Add a company
 
 1. Add an entry to `RAW_COMPANIES` in `src/config/companies.ts`: ticker, name, sector, market cap (Rs billions) and shares outstanding. The accent color is optional (one is derived from the ticker), and `scale` and the archetype are computed.
-2. It is now in its sector's pool, so it can be swapped in from a company's card. To put it in the default city, list it in `DEFAULT_ROSTER` in `src/config/roster.ts` (six per sector).
+2. It is now in its sector's pool, so it can be swapped in from a company's card. To put it in the default city, list it in `PICKS` in `src/config/roster.ts` (six per sector). Lots are given out by size, biggest at the back.
 3. Give it a starting point in `CYCLES` in `src/sim/capSeeds.ts` (0–1, where it stands in its own 5-year range). Without one its size can't be computed. A part in the scenarios is optional; `twoMonths.ts` picks up new companies as followers in their sector.
 
 Each district has eight lots and uses six; the count is `ROSTER_SIZE`. The level ladder is in `src/engine/ladder.ts`, and each archetype's art and decline are in its file in `src/world/buildings/`.

@@ -1,11 +1,13 @@
 import { COMPANIES, COMPANY_BY_TICKER } from './companies';
+import { lotDepth } from './layout';
 import { SECTORS, type SectorId } from './sectors';
 
 /*
  * Which company stands on which lot (DESIGN.md: lots are separate from
  * companies). A district has room for LOTS_PER_DISTRICT lots, nearest the
  * Exchange first; the roster fills the first ROSTER_SIZE of them. The default
- * is hand-picked for variety of size, not the biggest N. A viewer can swap
+ * six are hand-picked for variety of size, not the biggest N, and stand with the
+ * biggest at the back so nobody is hidden (SPEC §3). A viewer can swap
  * any lot for another company of the same sector (store/useRosterStore.ts).
  */
 
@@ -14,13 +16,29 @@ export const LOTS_PER_DISTRICT = 8;
 
 export type Roster = Record<SectorId, string[]>;
 
-export const DEFAULT_ROSTER: Roster = {
+/** The companies on the map by default. Their order here doesn't matter. */
+const PICKS: Roster = {
   banks: ['MEBL', 'HBL', 'UBL', 'MCB', 'BAFL', 'BOP'],
   oil: ['OGDC', 'PPL', 'MARI', 'POL', 'PSO', 'SNGP'],
   cement: ['LUCK', 'DGKC', 'FCCL', 'BWCL', 'MLCF', 'CHCC'],
   tech: ['SYS', 'TRG', 'AVN', 'PTC', 'AIRLINK', 'NETSOL'],
   power: ['HUBC', 'KEL', 'KAPCO', 'NPL', 'PKGP', 'EPQL'],
 };
+
+/**
+ * Gives each company a lot by size: the biggest gets the lot furthest from the
+ * camera, the smallest the nearest. Which lots are at the back depends on the
+ * sector's block, so this follows if the sector moves.
+ */
+function backToFront(sectorId: SectorId, tickers: string[]): string[] {
+  const bySize = [...tickers].sort((a, b) => COMPANY_BY_TICKER[b].marketCap - COMPANY_BY_TICKER[a].marketCap);
+  const lots = tickers.map((_, plot) => plot).sort((a, b) => lotDepth(sectorId, a) - lotDepth(sectorId, b) || a - b);
+  const out: string[] = [];
+  lots.forEach((plot, i) => (out[plot] = bySize[i]));
+  return out;
+}
+
+export const DEFAULT_ROSTER: Roster = Object.fromEntries(SECTORS.map((s) => [s.id, backToFront(s.id, PICKS[s.id])])) as Roster;
 
 export const cloneRoster = (r: Roster): Roster => Object.fromEntries(SECTORS.map((s) => [s.id, [...r[s.id]]])) as Roster;
 

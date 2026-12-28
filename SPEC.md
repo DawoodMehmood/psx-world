@@ -60,7 +60,7 @@ Rules:
 - Each company gets a **lot**: a 14×14 piece of land reserved for its biggest possible site, with streets on all four sides. A district is a 3×3 grid of cells: eight lots and a park in the far corner. Six lots are in use; the other two are open ground.
 - Lots are separate from companies: a **roster** says who stands where (§4).
 - Inside its lot, a company occupies a **site** whose depth depends on its **level** (§8). The site spans the lot's full width, starts at the lot's back edge (farthest from the camera) and grows toward the camera, so new buildings always appear in front of old ones. Land it hasn't grown into yet is grass and trees in front of it.
-- **Height rule:** from this camera a tall thing only hides what is behind it, toward the lot's back corner (a point *k* tiles behind at height *y* is hidden by something of height *h* when *k + y < h*). So tall buildings stand along the lot's two back edges, where nothing is behind them, and low buildings fill the middle and front.
+- **Height rule:** from this camera a tall thing only hides what is behind it, toward the lot's back corner (a point *k* tiles behind at height *y* is hidden by something of height *h* when *k + y < h*). So tall buildings stand along the lot's two back edges, where nothing is behind them, and low buildings fill the middle and front. The same goes for companies in a district: the biggest stand on the lots furthest back, the smallest nearest the camera.
 - Each site depth (**tier** 1–3: 6, 10 or 14 rows) is designed up front, like a building level in a tycoon game:
   - core buildings
   - one **truck bay** (or parking space) per vehicle, so vehicles never share a spot (3, 5 or 7 by tier)

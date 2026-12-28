@@ -112,6 +112,12 @@ export function lotBackCorner(sectorId: SectorId, plot: number): [number, number
   return [lot.minX, lot.minZ];
 }
 
+/** How near the camera a lot is: it looks from +x, +z, so a lot with a smaller number is further back, and a taller one in front can hide it. */
+export function lotDepth(sectorId: SectorId, plot: number): number {
+  const [x, z] = lotBackCorner(sectorId, plot);
+  return x + z;
+}
+
 /** Centre of a lot on the ground: where the camera looks when it flies to a company. */
 export function lotCenter(sectorId: SectorId, plot: number): [number, number] {
   return center(lotRect(sectorId, plot));

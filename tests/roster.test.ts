@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { COMPANIES } from '../src/config/companies';
-import { candidatesOf, cloneRoster, isDefaultRoster, DEFAULT_ROSTER, placedTickers, plotOf, ROSTER_SIZE, sanitizeRoster, swapInto } from '../src/config/roster';
+import { candidatesOf, cloneRoster, isDefaultRoster, DEFAULT_ROSTER, placedTickers, ROSTER_SIZE, sanitizeRoster, swapInto } from '../src/config/roster';
+import { lotDepth } from '../src/config/layout';
 import { SECTORS } from '../src/config/sectors';
 
 describe('roster', () => {
@@ -14,11 +15,14 @@ describe('roster', () => {
     expect(new Set(placedTickers(DEFAULT_ROSTER)).size).toBe(ROSTER_SIZE * SECTORS.length);
   });
 
-  it('keeps the original twelve on their original lots', () => {
-    expect(plotOf(DEFAULT_ROSTER, 'MEBL')).toBe(0);
-    expect(plotOf(DEFAULT_ROSTER, 'UBL')).toBe(2);
-    expect(plotOf(DEFAULT_ROSTER, 'LUCK')).toBe(0);
-    expect(plotOf(DEFAULT_ROSTER, 'AVN')).toBe(2);
+  it('stands bigger companies behind smaller ones, so nobody is hidden', () => {
+    const cap = (t: string) => COMPANIES.find((c) => c.ticker === t)!.marketCap;
+    for (const s of SECTORS)
+      DEFAULT_ROSTER[s.id].forEach((a, i) =>
+        DEFAULT_ROSTER[s.id].forEach((b, j) => {
+          if (lotDepth(s.id, i) < lotDepth(s.id, j)) expect(cap(a), `${a} behind ${b}`).toBeGreaterThanOrEqual(cap(b));
+        }),
+      );
   });
 
   it('offers every sector more companies than it has lots, so there is something to swap in', () => {
@@ -26,24 +30,26 @@ describe('roster', () => {
   });
 
   it('swaps in a company that is not on the map: it takes the lot and the old one leaves', () => {
+    const old = DEFAULT_ROSTER.banks[1];
     const next = swapInto(DEFAULT_ROSTER, 'banks', 1, 'ABL');
     expect(next.banks[1]).toBe('ABL');
-    expect(next.banks).not.toContain('HBL');
+    expect(next.banks).not.toContain(old);
     expect(new Set(next.banks).size).toBe(ROSTER_SIZE);
-    expect(DEFAULT_ROSTER.banks[1]).toBe('HBL');
+    expect(DEFAULT_ROSTER.banks[1]).toBe(old);
   });
 
   it('trades places with a company that is already on another lot', () => {
-    const next = swapInto(DEFAULT_ROSTER, 'cement', 0, 'CHCC');
-    expect(next.cement[0]).toBe('CHCC');
-    expect(next.cement[5]).toBe('LUCK');
+    const [first, last] = [DEFAULT_ROSTER.cement[0], DEFAULT_ROSTER.cement[5]];
+    const next = swapInto(DEFAULT_ROSTER, 'cement', 0, last);
+    expect(next.cement[0]).toBe(last);
+    expect(next.cement[5]).toBe(first);
     expect(new Set(next.cement).size).toBe(ROSTER_SIZE);
   });
 
   it('refuses a company from another sector, a lot that does not exist, and a no-op', () => {
     expect(swapInto(DEFAULT_ROSTER, 'banks', 0, 'LUCK')).toBe(DEFAULT_ROSTER);
     expect(swapInto(DEFAULT_ROSTER, 'banks', 9, 'ABL')).toBe(DEFAULT_ROSTER);
-    expect(swapInto(DEFAULT_ROSTER, 'banks', 0, 'MEBL')).toBe(DEFAULT_ROSTER);
+    expect(swapInto(DEFAULT_ROSTER, 'banks', 0, DEFAULT_ROSTER.banks[0])).toBe(DEFAULT_ROSTER);
   });
 
   it('reads saved rosters safely: bad, partial or tampered data falls back to the defaults', () => {
@@ -52,7 +58,7 @@ describe('roster', () => {
     const good = swapInto(DEFAULT_ROSTER, 'oil', 2, 'ATRL');
     expect(sanitizeRoster(JSON.parse(JSON.stringify(good)))).toEqual(good);
     const duplicate = cloneRoster(DEFAULT_ROSTER);
-    duplicate.banks[1] = 'MEBL';
+    duplicate.banks[1] = duplicate.banks[0];
     expect(sanitizeRoster(duplicate).banks).toEqual(DEFAULT_ROSTER.banks);
     const wrongSector = cloneRoster(DEFAULT_ROSTER);
     wrongSector.tech[0] = 'LUCK';
@@ -64,7 +70,7 @@ describe('roster', () => {
     expect(isDefaultRoster(DEFAULT_ROSTER)).toBe(true);
     expect(isDefaultRoster(cloneRoster(DEFAULT_ROSTER))).toBe(true);
     expect(isDefaultRoster(swapInto(DEFAULT_ROSTER, 'banks', 1, 'ABL'))).toBe(false);
-    expect(isDefaultRoster(swapInto(swapInto(DEFAULT_ROSTER, 'banks', 1, 'ABL'), 'banks', 1, 'HBL'))).toBe(true);
+    expect(isDefaultRoster(swapInto(swapInto(DEFAULT_ROSTER, 'banks', 1, 'ABL'), 'banks', 1, DEFAULT_ROSTER.banks[1]))).toBe(true);
   });
 
   it('gives every company in the pool a name, an accent and a sector', () => {
