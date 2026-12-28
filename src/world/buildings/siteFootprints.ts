@@ -186,6 +186,8 @@ export const FERT = {
     [7.8, 12.2],
   ],
   hall: { w: 3.6, d: 1.7, h: 1.15 },
+  /** The pellet belt: from the foot of the first tower along x, then along z into the first hall's back wall. */
+  feed: { from: 3.05, turn: 6.4, z: 3.2, to: 4.05, w: 0.4 },
   /** Where the belts from the halls beside the truck strip end. */
   beltEnd: 10.9,
   /** Ammonia spheres (slots 1 and 4). */
@@ -199,12 +201,14 @@ export const FERT = {
 } as const;
 
 export function fertilizerFootprints(): Rect[] {
-  const { prill, secondPrill, ammonia, hall, halls, sacks, field, beltEnd } = FERT;
+  const { prill, secondPrill, ammonia, hall, halls, sacks, field, beltEnd, feed } = FERT;
   return [
     ...[prill, secondPrill].map((p, i) => rect(`prilling tower ${i}`, p.at[0], p.at[1], (p.r + 0.15) * 2, (p.r + 0.15) * 2)),
     rect('ammonia plant', ammonia.at[0], ammonia.at[1], ammonia.w, ammonia.d),
     ...halls.map((p, i) => rect(`bagging hall ${i}`, p[0], p[1], hall.w, hall.d)),
     ...halls.filter((_, i) => i !== 1).map((p, i) => ({ name: `sack belt ${i}`, minX: p[0] + hall.w / 2, maxX: beltEnd, minZ: p[1] - 0.25, maxZ: p[1] + 0.25 })),
+    // from the edge of the tower's plinth, which its first bit overhangs
+    { name: 'pellet belt', minX: prill.at[0] + prill.r + 0.15, maxX: feed.turn + feed.w / 2, minZ: feed.z - feed.w / 2, maxZ: feed.to },
     ...FERT.spheres.map((p, i) => rect(`ammonia sphere ${i}`, p[0], p[1], FERT.sphereR * 2, FERT.sphereR * 2)),
     rect('sack yard', sacks.at[0], sacks.at[1], sacks.w, sacks.d),
     rect('test field', field.at[0], field.at[1], field.w, field.d),

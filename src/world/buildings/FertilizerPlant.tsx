@@ -100,7 +100,7 @@ const sphereSlot = (index: number, crane: [number, number]): SlotDesign => {
 };
 
 const SLOTS: SlotDesign[] = [
-  hallSlot(1, [5.2, 3.6]),
+  hallSlot(1, [5.3, 5.3]),
   sphereSlot(0, [3.55, 6.8]),
   hallSlot(2, [5.85, 6.9]),
   hallSlot(3, [5.95, 10.9]),
@@ -132,7 +132,7 @@ export function FertilizerPlant(props: ArchetypeProps) {
       <PrillTower at={[prill.at[0], prill.at[1]]} r={prill.r} height={height} bands={prillTowerBands(scale)} accent={accent} plume={h > 0} />
       {upgradeDone(props, SECOND_TOWER) && <PrillTower at={[secondPrill.at[0], secondPrill.at[1]]} r={secondPrill.r} height={second} bands={1} accent={accent} plume={h > 0} />}
       <AmmoniaPlant accent={accent} second={upgradeDone(props, SECOND_CONVERTER)} />
-      <Gallery />
+      <PelletBelt accent={accent} />
 
       <UpgradeSite state={props.upgrades[TALL_TOWER]} at={[prill.at[0], prill.at[1]]} w={2.6} d={2.6} h={prillTowerHeight(scale, false) + 0.4} />
       <UpgradeSite state={props.upgrades[SECOND_CONVERTER]} at={[ammonia.at[0], ammonia.at[1]]} w={ammonia.w} d={ammonia.d} h={2.6} />
@@ -209,13 +209,44 @@ function PrillTower({ at, r, height, bands, accent, plume }: { at: [number, numb
   );
 }
 
-/** The covered conveyor from the foot of the tower to the first bagging hall. */
-function Gallery() {
+const LOADS = 9;
+
+/** The belt that takes the pellets from the foot of the tower, round one corner and in through the back wall of the first bagging hall. */
+function PelletBelt({ accent }: { accent: string }) {
+  const motion = useMotion();
+  const loads = useRef<InstancedMesh>(null);
+  const { from, turn, z, to, w } = FERT.feed;
+  const along = turn - from;
+  const length = along + (to - z);
+  useFrame(() => {
+    const m = loads.current;
+    if (!m) return;
+    m.count = agentCount(motion, LOADS, 3);
+    for (let i = 0; i < m.count; i++) {
+      const d = ((motion.t * 0.1 + i / m.count) % 1) * length;
+      dummy.position.set(from + Math.min(d, along), 0.5, z + Math.max(0, d - along));
+      dummy.scale.set(0.17, 0.11, 0.14);
+      dummy.updateMatrix();
+      m.setMatrixAt(i, dummy.matrix);
+    }
+    m.instanceMatrix.needsUpdate = true;
+  });
+  const end = turn + w / 2;
   return (
-    <Static>
-      <Rope from={[2.9, 1.0, 3.0]} to={[6.0, 1.35, 4.4]} color="#8d9a96" r={0.2} />
-      <Box size={[0.12, 0.95, 0.12]} at={[4.4, 0, 3.68]} color="#6f7a78" />
-    </Static>
+    <>
+      <Static>
+        <Box size={[end - from, 0.1, w]} at={[(from + end) / 2, 0.36, z]} color="#4b4f52" />
+        <Box size={[w, 0.1, to - z]} at={[turn, 0.36, (z + to) / 2]} color="#4b4f52" />
+        <Box size={[end - from, 0.07, 0.05]} at={[(from + end) / 2, 0.45, z - w / 2]} color={accent} shadow={false} />
+        <Box size={[0.05, 0.07, to - z + w / 2]} at={[end, 0.45, (z - w / 2 + to) / 2]} color={accent} shadow={false} />
+        {[from + 0.5, (from + turn) / 2 + 0.2, turn].map((x) => (
+          <Box key={x} size={[0.08, 0.36, w - 0.08]} at={[x, 0, z]} color="#7c847f" />
+        ))}
+        {/* the opening in the hall's back wall */}
+        <Box size={[w + 0.16, 0.5, 0.06]} at={[turn, 0.3, to]} color="#3f4548" shadow={false} />
+      </Static>
+      <instancedMesh ref={loads} args={[GEO.blob, mat('#ffffff', 0.15), LOADS]} frustumCulled={false} />
+    </>
   );
 }
 
