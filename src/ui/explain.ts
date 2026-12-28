@@ -50,6 +50,12 @@ const ACTIVITY_LOOK: Record<Archetype, Record<Activity, string>> = {
     BUSY: 'pellets pouring down the tower, full belts, more sack trucks',
     FRENZY: 'pellets streaming, every window lit, sack trucks in every bay',
   },
+  auto: {
+    QUIET: 'a couple of vehicles on a slow line, few lit windows',
+    NORMAL: 'the line, the robots and the tower lift working steadily',
+    BUSY: 'a full line, faster robots, more test drivers and transporters',
+    FRENZY: 'the line flat out, every window lit, transporters in every bay',
+  },
 };
 
 /** What weak and struggling health look like on each kind of site (SPEC §8, decline). */
@@ -77,6 +83,10 @@ const DECLINE_LOOK: Record<Archetype, Partial<Record<Health, string>>> = {
   fertilizer: {
     WEAK: 'the newest bagging hall is shut down, an ammonia sphere is left to rust, a truck bay is closed and the crew is cut back',
     STRUGGLING: 'only the first bagging hall runs, the crop has withered and weeds grow in the yard',
+  },
+  auto: {
+    WEAK: 'the newest hall is shut down, a transporter bay is closed and the crew is cut back',
+    STRUGGLING: 'only the first hall runs, unsold vehicles stand under dust sheets, the showroom is dark and weeds grow in the yard',
   },
 };
 

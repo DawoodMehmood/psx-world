@@ -161,3 +161,10 @@ export const PYLON_BASE = 0.55;
 /** The prilling tower: taller, with more bands, for a bigger company; the level-3 upgrade raises it. */
 export const prillTowerHeight = (scale: number, upgraded: boolean) => 5 + scale * 2.4 + (upgraded ? 1.2 : 0);
 export const prillTowerBands = (scale: number) => 1 + Math.round(scale * 5);
+
+// ── automobiles ──────────────────────────────────────────────────────────────
+
+/** The vehicle tower: more floors for a bigger company; the level-3 upgrade adds two. */
+export const towerFloors = (scale: number, upgraded: boolean) => 3 + Math.round(scale * 4) + (upgraded ? 2 : 0);
+export const TOWER_FLOOR_H = 0.74;
+export const towerHeight = (scale: number, upgraded: boolean) => 0.2 + towerFloors(scale, upgraded) * TOWER_FLOOR_H;

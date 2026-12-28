@@ -10,7 +10,7 @@ import type { SectorId } from '../config/sectors';
  */
 
 /** Long enough that the uneven details don't become a pattern of their own. */
-const LOOP_SECONDS: Record<SectorId, number> = { banks: 14, oil: 2 * 6.36, cement: 12, tech: 4, power: 13, fertilizer: 15 };
+const LOOP_SECONDS: Record<SectorId, number> = { banks: 14, oil: 2 * 6.36, cement: 12, tech: 4, power: 13, fertilizer: 15, autos: 16 };
 const TAU = Math.PI * 2;
 
 /** Low-passed noise that joins up with its own start, about 0.3 rms whatever the cutoff. */
@@ -234,10 +234,40 @@ function bagging(out: Float32Array, rate: number, seconds: number, random: Rando
   }
 }
 
-/** Evens the sites out: the hall is mostly quiet, the factory never is. */
-const LEVEL: Record<SectorId, number> = { banks: 1.6, oil: 1.1, cement: 1, tech: 1, power: 1.1, fertilizer: 1.2 };
+/**
+ * An assembly hall: soft air, a wrench rattling a wheel nut home in quick dull
+ * ticks, a puff of air as it lets go, and now and then a new engine turning
+ * over, catching and settling. The engine stays under 200 Hz: any higher and it buzzes.
+ */
+function assembly(out: Float32Array, rate: number, seconds: number, random: Random) {
+  const air = noise(out.length, rate, 260, random);
+  for (let i = 0; i < out.length; i++) out[i] = air[i] * 0.3;
+  const breath = noise(out.length, rate, 900, random);
+  for (const at of scattered(5, seconds, random)) {
+    let t = at;
+    const ticks = 6 + Math.floor(random() * 6);
+    const size = 0.16 + random() * 0.14;
+    for (let k = 0; k < ticks; k++, t += 0.045 + random() * 0.03) burst(out, rate, t, 0.09, 620 + random() * 260, ringing(480, rate), random, (s) => size * Math.min(1, s * 900) * Math.exp(-s * 60));
+    const from = Math.floor(random() * breath.length);
+    strike(out, rate, t + 0.08, 0.35, (s) => 0.2 * Math.sin(Math.PI * Math.sqrt(s / 0.35)) ** 2 * breath[(from + Math.floor(s * rate)) % breath.length]);
+  }
+  for (const at of scattered(2, seconds, random)) {
+    const long = 3.4;
+    let turn = 0;
+    strike(out, rate, at, long, (s) => {
+      // slow while the starter turns it, a rise as it catches, then a steady idle
+      const hz = between([[0, 14], [0.6, 16], [0.95, 46], [1.5, 30], [long, 28]], s);
+      turn += hz / rate;
+      const level = between([[0, 0], [0.08, 0.5], [0.6, 0.5], [0.95, 1], [1.6, 0.7], [2.5, 0.6], [long, 0]], s);
+      return level * 0.1 * (Math.sin(TAU * turn) + 0.8 * Math.sin(TAU * 2 * turn) + 0.45 * Math.sin(TAU * 3 * turn + 1) + 0.2 * Math.sin(TAU * 4 * turn + 2));
+    });
+  }
+}
 
-const SITES: Record<SectorId, typeof bank> = { banks: bank, oil: pumpjack, cement: factory, tech: servers, power: station, fertilizer: bagging };
+/** Evens the sites out: the hall is mostly quiet, the factory never is. */
+const LEVEL: Record<SectorId, number> = { banks: 1.6, oil: 1.1, cement: 1, tech: 1, power: 1.1, fertilizer: 1.2, autos: 1.2 };
+
+const SITES: Record<SectorId, typeof bank> = { banks: bank, oil: pumpjack, cement: factory, tech: servers, power: station, fertilizer: bagging, autos: assembly };
 
 export function sectorLoop(id: SectorId, rate: number, random: Random = Math.random): Float32Array {
   const out = new Float32Array(Math.round(rate * LOOP_SECONDS[id]));

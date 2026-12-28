@@ -175,6 +175,19 @@ describe('map editor moves', () => {
         }
   });
 
+  it('keeps a saved map made before a sector was added, and gives the new sector a free block', () => {
+    const { autos, ...before } = moveSector(DEFAULT_CITY, 'oil', [-1, -1]).cells;
+    expect(sanitizeCells(before)).toEqual({ ...before, autos });
+    // its own block was taken in that map
+    const taken = sanitizeCells({ ...before, oil: DEFAULT_CELLS.autos });
+    expect(taken.oil).toEqual(DEFAULT_CELLS.autos);
+    expect(new Set(SECTORS.map((s) => taken[s.id].join())).size).toBe(SECTORS.length);
+  });
+
+  it('says what every automobile company makes, and nobody else', () => {
+    for (const c of COMPANIES) expect(c.makes !== undefined, c.ticker).toBe(c.sectorId === 'autos');
+  });
+
   it('refuses the Exchange\'s block and blocks off the map', () => {
     expect(moveSector(DEFAULT_CITY, 'oil', [0, 0])).toBe(DEFAULT_CITY);
     expect(moveSector(DEFAULT_CITY, 'oil', [2, 0])).toBe(DEFAULT_CITY);

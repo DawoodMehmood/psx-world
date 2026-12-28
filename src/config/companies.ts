@@ -1,7 +1,10 @@
 import { logPosition } from '../engine/size';
 import { SECTOR_BY_ID, type SectorId } from './sectors';
 
-export type Archetype = 'bank' | 'oil' | 'cement' | 'tech' | 'power' | 'fertilizer';
+export type Archetype = 'bank' | 'oil' | 'cement' | 'tech' | 'power' | 'fertilizer' | 'auto';
+
+/** What an automobile plant builds: it shows on its line, in its yard and on its transporters. */
+export type Makes = 'cars' | 'bikes' | 'tractors' | 'trucks';
 
 export interface CompanyDefinition {
   ticker: string;
@@ -15,6 +18,8 @@ export interface CompanyDefinition {
   archetype: Archetype;
   /** Shares in issue, for market cap (price × shares). From dps.psx.com.pk, Oct–Dec 2026. */
   sharesOutstanding: number;
+  /** Automobile companies only: what comes off the line. */
+  makes?: Makes;
 }
 
 type RawCompany = Omit<CompanyDefinition, 'scale' | 'accent' | 'archetype'> & { accent?: string };
@@ -27,7 +32,7 @@ export function accentFor(ticker: string): string {
   return `hsl(${hue} 62% 46%)`;
 }
 
-const ARCHETYPE_OF: Record<SectorId, Archetype> = { banks: 'bank', oil: 'oil', cement: 'cement', tech: 'tech', power: 'power', fertilizer: 'fertilizer' };
+const ARCHETYPE_OF: Record<SectorId, Archetype> = { banks: 'bank', oil: 'oil', cement: 'cement', tech: 'tech', power: 'power', fertilizer: 'fertilizer', autos: 'auto' };
 
 /**
  * Every company the city can show: the candidates for each district's lots.
@@ -92,6 +97,18 @@ const RAW_COMPANIES: RawCompany[] = [
   { ticker: 'EFERT', name: 'Engro Fertilizers', sectorId: 'fertilizer', marketCap: 297.5, accent: '#2f74c9', sharesOutstanding: 1335299375 },
   { ticker: 'AHCL', name: 'Arif Habib Corporation', sectorId: 'fertilizer', marketCap: 54.8, accent: '#8a52b8', sharesOutstanding: 4216967470 },
   { ticker: 'AGL', name: 'Agritech', sectorId: 'fertilizer', marketCap: 26.7, accent: '#e0982a', sharesOutstanding: 599084224 },
+
+  // automobile assemblers, all ten that trade on PSX (price × shares, dps.psx.com.pk, 28 Dec 2026)
+  { ticker: 'INDU', name: 'Indus Motor (Toyota)', sectorId: 'autos', marketCap: 141.2, accent: '#d6372e', sharesOutstanding: 78600000, makes: 'cars' },
+  { ticker: 'ATLH', name: 'Atlas Honda', sectorId: 'autos', marketCap: 200.2, accent: '#c22f4e', sharesOutstanding: 124087935, makes: 'bikes' },
+  { ticker: 'MTL', name: 'Millat Tractors', sectorId: 'autos', marketCap: 116.5, accent: '#e2622a', sharesOutstanding: 399031894, makes: 'tractors' },
+  { ticker: 'SAZEW', name: 'Sazgar Engineering (Haval)', sectorId: 'autos', marketCap: 74.9, accent: '#2f6fc4', sharesOutstanding: 60445961, makes: 'cars' },
+  { ticker: 'GHNI', name: 'Ghandhara Industries (Isuzu)', sectorId: 'autos', marketCap: 46.2, accent: '#7a55c0', sharesOutstanding: 42608844, makes: 'trucks' },
+  { ticker: 'GAL', name: 'Ghandhara Automobiles', sectorId: 'autos', marketCap: 27.7, accent: '#2c9a8f', sharesOutstanding: 57002500, makes: 'cars' },
+  { ticker: 'HCAR', name: 'Honda Atlas Cars', sectorId: 'autos', marketCap: 26.8, accent: '#2a8fc9', sharesOutstanding: 142800000, makes: 'cars' },
+  { ticker: 'AGTL', name: 'Al-Ghazi Tractors', sectorId: 'autos', marketCap: 24, accent: '#3f7fd0', sharesOutstanding: 57964201, makes: 'tractors' },
+  { ticker: 'HINO', name: 'Hinopak Motors', sectorId: 'autos', marketCap: 7.4, accent: '#3f9a55', sharesOutstanding: 24801120, makes: 'trucks' },
+  { ticker: 'DFML', name: 'Dewan Farooque Motors', sectorId: 'autos', marketCap: 4.4, accent: '#d99a2b', sharesOutstanding: 299991686, makes: 'trucks' },
 ];
 
 /** Scale is each company's place in its sector's cap range, so UBL (Rs 1,026B) reads bigger than MEBL (Rs 955B), and TRG far smaller than a placeholder would have said. */
@@ -132,6 +149,7 @@ export const SITE_TIERS: Record<Archetype, SiteTier[]> = {
   power: STANDARD_TIERS,
   // one row deeper from the start: the belt from the tower needs open ground in front of it
   fertilizer: [{ depth: 7, slots: 1 }, ...STANDARD_TIERS.slice(1)],
+  auto: STANDARD_TIERS,
 };
 
 export const siteTier = (c: CompanyDefinition, tier: number) => SITE_TIERS[c.archetype][Math.min(tier, SITE_TIERS[c.archetype].length) - 1];

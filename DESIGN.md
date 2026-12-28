@@ -249,6 +249,21 @@ Level 1 is the core site and always exists. **Footprint** (rows of the 14×14 lo
 | 9 | B | test field |
 | 10 | U | second prilling tower |
 
+### Automobiles (automobile plant)
+
+| Lvl | Type | Adds |
+|---|---|---|
+| 1 | core | vehicle tower with its lift, assembly hall and line, yard of new vehicles |
+| 2 | B | body hall |
+| 3 | U | two more floors on the tower |
+| 4 | B + site | engine hall |
+| 5 | B | round showroom |
+| 6 | U | paint shop with a chimney |
+| 7 | B + site | fourth hall |
+| 8 | B | test track |
+| 9 | B | second yard |
+| 10 | U | giant model turning on the tower |
+
 ### Adding another sector
 
 A sector is complete when it defines: **the 10-level ladder, its closure order (§6), its activity actors, its hard-up effect, its hard-down effect, and its district landmark.** Everything else is shared. The files to touch are listed in README, *Add a sector*.
@@ -301,6 +316,7 @@ Closure applies to the newest ⌈⅓⌉ (WEAK) of built **buildings**; upgrades 
 | **Tech** | front-most building closed: servers dark, TO LET board | only the HQ open; café shut, lawn overgrown |
 | **Power** | newest generator hall shut down: grey, dark, red tag; newest cooling tower cold | only the first hall and cooling tower run; weeds |
 | **Fertilizer** | newest bagging hall shut down: grey, dark, red tag; newest ammonia sphere rusting | only the first hall runs; spheres rusted, crop withered, weeds |
+| **Automobiles** | newest hall shut down: grey, dark, red tag; fewer vehicles on the line | only the first hall runs; unsold vehicles under dust sheets, showroom dark, track empty, weeds |
 
 All archetypes also cone off bays and reduce the crew in proportion.
 
@@ -314,6 +330,7 @@ All archetypes also cone off bays and reduce the crew in proportion.
 | **Tech** | rare data pulses on the network line | rapid pulses, lit server windows, delivery drones over the HQ |
 | **Power** | thin steam, a rare spark on the lines | thick steam, fast generator fans, sparks racing on the lines, coal trucks in every bay |
 | **Fertilizer** | a trickle of pellets, few sacks on the belts | pellets streaming, full belts, sack trucks in every bay |
+| **Automobiles** | a couple of vehicles on a slow line | a full line, fast robots and lift, test drivers out, transporters in every bay |
 
 ### Hard-move effects, per sector
 
@@ -325,6 +342,7 @@ All archetypes also cone off bays and reduce the crew in proportion.
 | **Tech** | drone light show | rain cloud; partial window blackout |
 | **Power** | arcs of electricity from the pylon to the transformer | power cut: windows dark, steam and sparks stop |
 | **Fertilizer** | a beanstalk up the prilling tower, green and gold confetti | a cloud of yellow-green gas over the yard |
+| **Automobiles** | the new vehicles race round a loop of road in the sky, chequered-flag confetti | the vehicles in the yard break down: steam, hazard lights |
 
 ## 7. Timescales and late joiners
 
@@ -469,7 +487,7 @@ Open the **Lab tab of the bottom dock** (next to Player; or press **B**, or "Ope
 
 ### More companies per sector: lots and rosters (built)
 
-- **Lots are separate from companies.** A district is a 3×3 grid of cells (eight lots plus the park in the far corner); the middle nine blocks are 180 wide. `config/roster.ts` says who stands where: up to six per district by default (hand-picked for variety of size, not top-N by cap), chosen from a pool of 46 real companies (10 banks, 4 oil and gas exploration, 9 cement, 8 tech, 10 power, 5 fertilizer).
+- **Lots are separate from companies.** A district is a 3×3 grid of cells (eight lots plus the park in the far corner); the middle nine blocks are 180 wide. `config/roster.ts` says who stands where: up to six per district by default (hand-picked for variety of size, not top-N by cap), chosen from a pool of 56 real companies (10 banks, 4 oil and gas exploration, 9 cement, 8 tech, 10 power, 5 fertilizer, 10 automobiles).
 - **One district is one PSX sector** (29 December 2026, the user's rule). Six is a maximum, not a minimum: oil has the four listed exploration companies and fertilizer its five, and the empty lots are open ground. Fuel marketing (PSO, SNGP, APL, SSGC), refining (ATRL) and chemicals (LCI, LOTCHEM, EPCL, GCIL, SITC) are separate PSX sectors that could get blocks of their own; their entries are in git before that date.
 - **Bigger companies stand further back** (28 December 2026), so tall buildings don't hide small ones. The default roster sorts each district's companies by market cap onto its lots, back to front, whichever block the district is in; a test checks it. It uses the starting market cap, so companies keep their lots as they grow or shrink, and a viewer's own swaps stay where they put them.
 - **Swaps are personal.** The company card has "Company on this lot": pick any company of that sector; choosing one already on another lot trades places. Saved in this browser only (`psx-world-roster`); "Back to the default city" clears it. Pure logic and tests in `config/roster.ts`. A swap changes the lot instantly: the site snaps to the new company's level, with no wind-down and rebuild yet.
@@ -501,6 +519,16 @@ Open the **Lab tab of the bottom dock** (next to Player; or press **B**, or "Ope
 - **Block:** `[-1, 1]`, between banks and oil, opposite power.
 - **Events only scale with size:** a small company's crash is too small to fire a hard-move effect, so the day-33 crash belongs to FATIMA, not AGL.
 - **Sound:** a low blower, pellets pouring (separate ticks, not hiss, which sounds like static) and full sacks landing. Tested for whine and steady beats.
+
+### A seventh sector: automobiles (built)
+
+- **Companies:** PSX files ten live companies under *Automobile Assembler*, and all are in the pool, with prices and share counts read from dps.psx.com.pk on 28 December 2026. Pak Suzuki (last traded April 2024) and the old Ghandhara Nissan ticker GHNL (May 2023, now GAL) still have pages there but no longer trade, so they are left out.
+- **Each plant shows what its company makes** (`makes` in `companies.ts`): cars, motorbikes (Atlas Honda), tractors (Millat, Al-Ghazi) or trucks (Hinopak, Ghandhara Industries, Dewan Farooque). A company that makes several things shows one of them. The shapes are in `buildings/products.tsx`: one list per product, drawn as ordinary shapes where they stand still and as instances where they move.
+- **The vehicle tower** is the sector's signature: one floor more for each step of size, a vehicle on each of the two sides the camera sees, and a lift in the front corner. Its floors cast no shadow, or the vehicles under them would be too dark to see.
+- **The line** shows the work: bodies leave the first booth in bare metal, pass the welding robots and leave the paint booth in color.
+- **Block:** `[1, 1]`, nearest the camera. In the opening view the player bar covers part of it.
+- **Maps saved before the sector existed are kept:** `sanitizeCells` gives a sector that is missing from a saved map its usual block, or a free one if the viewer has moved something there.
+- **Sound:** soft hall air, wrenches rattling wheel nuts home (dull uneven ticks and a puff of air) and now and then an engine turning over and catching, under 200 Hz. Tested for whine and steady beats.
 
 ## 12. Items to tune by eye, and open questions
 

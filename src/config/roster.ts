@@ -26,6 +26,7 @@ const PICKS: Record<SectorId, string[]> = {
   tech: ['SYS', 'TRG', 'AVN', 'PTC', 'AIRLINK', 'NETSOL'],
   power: ['HUBC', 'KEL', 'KAPCO', 'NPL', 'PKGP', 'EPQL'],
   fertilizer: ['FFC', 'FATIMA', 'EFERT', 'AHCL', 'AGL'],
+  autos: ['ATLH', 'INDU', 'MTL', 'SAZEW', 'HCAR', 'HINO'],
 };
 
 /**
@@ -158,17 +159,32 @@ export function sanitizeParks(raw: unknown): Parks {
 
 export const isDefaultCells = (cells: Cells) => SECTORS.every((s) => sameCell(cells[s.id], DEFAULT_CELLS[s.id]));
 
-/** Blocks read back from storage: all or nothing, since one bad block can put two sectors in one place. */
+/**
+ * Blocks read back from storage: all or nothing, since one bad block can put two
+ * sectors in one place. A sector added since they were saved gets its usual
+ * block, or a free one if the viewer has moved another sector there.
+ */
 export function sanitizeCells(raw: unknown): Cells {
   if (!raw || typeof raw !== 'object') return DEFAULT_CELLS;
   const out: Partial<Cells> = {};
   const taken = new Set<string>();
+  const added: SectorId[] = [];
   for (const s of SECTORS) {
     const c = (raw as Record<string, unknown>)[s.id];
+    if (c === undefined) {
+      added.push(s.id);
+      continue;
+    }
     const block = Array.isArray(c) && c.length === 2 ? BLOCKS.find((b) => b[0] === c[0] && b[1] === c[1]) : undefined;
     if (!block || taken.has(block.join())) return DEFAULT_CELLS;
     taken.add(block.join());
     out[s.id] = block;
+  }
+  for (const id of added) {
+    const block = [DEFAULT_CELLS[id], ...BLOCKS].find((b) => !taken.has(b.join()));
+    if (!block) return DEFAULT_CELLS;
+    taken.add(block.join());
+    out[id] = block;
   }
   return out as Cells;
 }

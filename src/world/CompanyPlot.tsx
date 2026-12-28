@@ -63,8 +63,8 @@ export function CompanyPlot({ company, plot, index }: { company: CompanyDefiniti
   });
 
   const buildings = useMemo(
-    () => <Buildings scale={company.scale} accent={company.accent} seed={seed} health={visual.health} tier={visual.tier} slots={slots} upgrades={upgrades} />,
-    [Buildings, company.scale, company.accent, seed, visual.health, visual.tier, slots, upgrades],
+    () => <Buildings scale={company.scale} accent={company.accent} seed={seed} health={visual.health} tier={visual.tier} slots={slots} upgrades={upgrades} makes={company.makes} />,
+    [Buildings, company.scale, company.accent, seed, visual.health, visual.tier, slots, upgrades, company.makes],
   );
   const top = archetypeHeight(company.archetype, company.scale);
 
@@ -98,7 +98,7 @@ export function CompanyPlot({ company, plot, index }: { company: CompanyDefiniti
           <group position={[0, 0.18, 0]}>
             {buildings}
             <group position={[LOT_SIZE / 2, 0, depth / 2]}>
-              <EventEffects events={events} top={top} accent={company.accent} depth={depth} archetype={company.archetype} />
+              <EventEffects events={events} top={top} accent={company.accent} depth={depth} archetype={company.archetype} makes={company.makes} />
               {visual.halted && <HaltTape w={LOT_SIZE} d={depth} />}
             </group>
           </group>

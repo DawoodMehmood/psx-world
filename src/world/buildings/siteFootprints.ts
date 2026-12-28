@@ -1,7 +1,7 @@
 import { BAY_Z, PYLON_BASE } from './sitePlan';
 
 /*
- * Ground footprints of everything that can stand on a bank, oil, tech, power or fertilizer site
+ * Ground footprints of everything that can stand on a bank, oil, tech, power, fertilizer or automobile site
  * (every tier, every upgrade), as plain rectangles in site coordinates, so
  * tests can check that nothing overlaps, nothing crowds the pad's edge and the
  * corners stay free for the event poles. Keep them in step with the site code:
@@ -220,6 +220,53 @@ export function fertilizerFootprints(): Rect[] {
     ...FERT.spheres.map((p, i) => rect(`ammonia sphere ${i}`, p[0], p[1], FERT.sphereR * 2, FERT.sphereR * 2)),
     rect('sack yard', sacks.at[0], sacks.at[1], sacks.w, sacks.d),
     rect('test field', field.at[0], field.at[1], field.w, field.d),
+    ...bays(),
+  ];
+}
+
+// ── automobiles ──────────────────────────────────────────────────────────────
+
+export const AUTO = {
+  /** The glass tower the finished vehicles are stored in, square, with its lift in the corner facing the camera. */
+  tower: { at: [2.3, 2.3], w: 2.6 },
+  /** Halls in build order: the assembly hall is there from the start, then slots 0, 1 and 3. */
+  halls: [
+    { at: [6.75, 1.35], w: 5.3, d: 2.1, h: 1.35, teeth: 5 },
+    { at: [8.6, 5.0], w: 4.4, d: 1.4, h: 0.85, teeth: 4 },
+    { at: [7.9, 8.3], w: 5.0, d: 1.9, h: 1.1, teeth: 4 },
+    { at: [8.4, 11.2], w: 4.6, d: 1.5, h: 1.0, teeth: 4 },
+  ],
+  /** The assembly line in front of the first hall: bare bodies come out of one booth, are welded, go through the paint booth and leave through the last. */
+  line: { z: 3.4, w: 0.62, booths: [4.4, 7.7, 10.4], boothW: 0.95 },
+  paintShop: { at: [10.35, 1.35], w: 1.4, d: 2.0 },
+  /** Rows of new vehicles waiting for a transporter: the first from the start, then slot 5. */
+  yards: [
+    { at: [3.2, 5.1], w: 4.6, d: 1.4 },
+    { at: [8.4, 13.05], w: 4.6, d: 1.3 },
+  ],
+  showroom: { at: [2.7, 8.0], r: 1.55 },
+  /** An oval: two half circles joined by straights. `lane` is the radius the drivers keep to at the ends. */
+  track: { at: [3.3, 12.1], w: 4.8, d: 3.2, lane: 1.22 },
+} as const;
+
+/** Where the vehicles in a yard stand: five bays, with two motorbikes to a bay. */
+export function yardSpots(yard: number, bikes: boolean): [number, number][] {
+  const { at, w } = AUTO.yards[yard];
+  const n = bikes ? 10 : 5;
+  return Array.from({ length: n }, (_, i) => [at[0] - w / 2 + (w / n) * (i + 0.5), at[1]]);
+}
+
+export function autoFootprints(): Rect[] {
+  const { tower, halls, line, paintShop, yards, showroom, track } = AUTO;
+  return [
+    rect('vehicle tower', tower.at[0], tower.at[1], tower.w, tower.w),
+    ...halls.map((p, i) => rect(`hall ${i}`, p.at[0], p.at[1], p.w, p.d)),
+    // the robots stand between the line and the hall behind it
+    { name: 'assembly line', minX: line.booths[0] - line.boothW / 2, maxX: line.booths[2] + line.boothW / 2, minZ: 2.45, maxZ: line.z + 0.45 },
+    rect('paint shop', paintShop.at[0], paintShop.at[1], paintShop.w, paintShop.d),
+    ...yards.map((p, i) => rect(`yard ${i}`, p.at[0], p.at[1], p.w, p.d)),
+    rect('showroom', showroom.at[0], showroom.at[1], showroom.r * 2, showroom.r * 2),
+    rect('test track', track.at[0], track.at[1], track.w, track.d),
     ...bays(),
   ];
 }

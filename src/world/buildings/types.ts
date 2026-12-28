@@ -1,3 +1,4 @@
+import type { Makes } from '../../config/companies';
 import type { Health, SlotState } from '../../engine/types';
 
 export interface ArchetypeProps {
@@ -11,4 +12,6 @@ export interface ArchetypeProps {
   slots: SlotState[];
   /** Upgrades to what stands: levels 3, 6 and 10 of the ladder. */
   upgrades: SlotState[];
+  /** What an automobile plant builds; cars if it doesn't say. */
+  makes?: Makes;
 }

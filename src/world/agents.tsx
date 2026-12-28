@@ -1,6 +1,8 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { BufferGeometry, Float32BufferAttribute, LatheGeometry, Vector2, type Group } from 'three';
+import type { Makes } from '../config/companies';
+import { Product } from './buildings/products';
 import { Ball, Blob, Box, Cyl, Dome, mat } from './kit';
 import { Static } from './Static';
 import { agentCount, useMotion } from './motion';
@@ -258,6 +260,28 @@ export function CoalTruck(props: { cab: string; __src?: string }) {
         <Blob size={[0.62, 0.32, 0.36]} at={[-0.35, 1.0, 0]} color="#33302e" />
         {[-0.7, 0.85].map((x) => (
           <Cyl key={x} r={0.2} h={0.9} at={[x, 0.2, 0]} rot={[Math.PI / 2, 0, 0]} color="#2c2c34" low center shadow={false} />
+        ))}
+      </Static>
+    </group>
+  );
+}
+
+/** Two-deck transporter, nose along +x, loaded with new vehicles. */
+export function Transporter(props: { cab: string; makes: Makes; paint: string[]; __src?: string }) {
+  const { cab, makes, paint, __src } = useDraft(props);
+  const bikes = makes === 'bikes';
+  const along = bikes ? [-0.8, -0.35, 0.1] : [-0.74, 0.02];
+  return (
+    <group userData={__src ? { src: __src } : undefined}>
+      <Static moving single>
+        <Box size={[2.2, 0.16, 0.7]} at={[0, 0.2, 0]} color="#5a544d" />
+        <Box size={[0.5, 0.85, 0.78]} at={[0.88, 0.3, 0]} color={cab} rounded={0.08} />
+        <Box size={[0.06, 0.3, 0.6]} at={[1.13, 0.75, 0]} color="#cfe9f7" shadow={false} />
+        <Box size={[1.62, 0.07, 0.74]} at={[-0.34, 0.95, 0]} color={cab} />
+        {[-1.1, 0.42].flatMap((x) => [-0.34, 0.34].map((z) => <Box key={`${x}${z}`} size={[0.07, 0.62, 0.07]} at={[x, 0.36, z]} color="#d3d9db" shadow={false} />))}
+        {[0.36, 1.02].flatMap((y, deck) => along.map((x, i) => <Product key={`${deck}${i}`} kind={makes} color={paint[(deck * 2 + i) % paint.length]} at={[x, y, 0]} size={0.76} />))}
+        {[-0.75, -0.4, 0.85].map((x) => (
+          <Cyl key={x} r={0.18} h={0.86} at={[x, 0.18, 0]} rot={[Math.PI / 2, 0, 0]} color="#2c2c34" low center shadow={false} />
         ))}
       </Static>
     </group>

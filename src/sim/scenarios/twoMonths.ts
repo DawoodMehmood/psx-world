@@ -16,7 +16,7 @@ const without = (xs: string[], drop: string[]) => xs.filter((t) => !drop.include
 /**
  * Every company the city can show has a part in the story. The three the story
  * is about keep their own beats; the rest of their sector follows a quieter
- * leader (UBL, PPL, DGKC and TRG; the power and fertilizer followers share one each), so district moods read with a full roster.
+ * leader (UBL, PPL, DGKC and TRG; the power, fertilizer and automobile followers share one each), so district moods read with a full roster.
  */
 const OIL = inSector('oil');
 const CEMENT = inSector('cement');
@@ -27,6 +27,8 @@ const POWER = inSector('power');
 const POWER_FOLLOWERS = without(POWER, ['HUBC', 'KEL']);
 const FERTILIZER = inSector('fertilizer');
 const FERTILIZER_FOLLOWERS = without(FERTILIZER, ['FFC', 'EFERT', 'FATIMA']);
+const AUTOS = inSector('autos');
+const AUTO_FOLLOWERS = without(AUTOS, ['SAZEW', 'INDU', 'HCAR']);
 const TECH_FOLLOWERS = without(inSector('tech'), ['SYS', 'TRG', 'AVN']);
 
 const SEGMENTS: Segment[] = [
@@ -76,6 +78,7 @@ const SEGMENTS: Segment[] = [
   // fertilizer has its three days a little later
   [FERTILIZER, 16, 25, { drift: 0.4, volume: 1.1 }],
   [FERTILIZER, 23, 25, { gap: 1, drift: 0.5, volume: 1.7 }],
+  [AUTOS, 16, 25, { drift: 0.4, volume: 1.1 }],
   // a relief rally: nearly everything jumps for a day
   ['*', 17, 17, { gap: 1.2, drift: 0.6, volume: 1.6 }],
   [['MARI'], 16, 40, { drift: 1.1, volume: 1.3 }],
@@ -101,6 +104,15 @@ const SEGMENTS: Segment[] = [
   [['FATIMA'], 26, 32, { drift: -0.3 }],
   [['FATIMA'], 33, 33, { drift: -5.5, volume: 4.5 }],
   [['FATIMA'], 34, 40, { drift: -1, volume: 0.8 }],
+  // the car makers have their three days last; then Sazgar jumps, Indus pays a dividend and Honda Atlas Cars slides
+  [AUTO_FOLLOWERS, 26, 40, { drift: 0.1 }],
+  [['INDU'], 26, 40, { drift: 0.4, volume: 1.1 }],
+  [['SAZEW'], 26, 40, { drift: 0.6, volume: 1.2 }],
+  [['HCAR'], 26, 40, { drift: -0.9, volume: 0.8 }],
+  [AUTOS, 28, 30, { gap: 1, drift: 0.5, volume: 1.7 }],
+  [['INDU'], 34, 34, { drift: 0.4, volume: 1.4, dividendTick: 3 }],
+  [['SAZEW'], 38, 38, { drift: 4.5, volume: 4.5 }],
+  [['HCAR'], 39, 39, { drift: -5.5, volume: 4.5 }],
 ];
 
 function plan(ticker: string, day: number): DayPlan | undefined {
@@ -149,16 +161,16 @@ export const twoMonths: Scenario = {
     27: "HBL and OGDC turn weak: HBL's office wing is TO LET, OGDC shuts in a pumpjack.",
     28: 'MARI is thriving after weeks of steady gains.',
     29: "HBL and OGDC are struggling: only HBL's HQ stays open, and OGDC's flare is out.",
-    30: 'MARI keeps climbing.',
+    30: 'Autos: every company has opened higher for three days, and the district rallies.',
     31: "Cement: FCCL's health is back to steady.",
     32: 'MEBL edges up, while HBL and OGDC sink to new lows.',
     33: 'Fertilizer: FATIMA drops hard on heavy selling, and gas leaks across its yard.',
-    34: 'Tech: SYS keeps growing.',
+    34: 'Autos: INDU announces a dividend. In tech, SYS keeps growing.',
     35: 'Power: HUBC keeps climbing while K-Electric slides, its newest generator shut down.',
     36: 'Fertilizer: EFERT, climbing for weeks, announces a dividend.',
     37: 'Banks hold their gains; HBL and OGDC keep sliding.',
-    38: 'PPL and TRG edge up.',
-    39: 'FCCL and MARI keep climbing.',
+    38: 'Autos: SAZEW jumps on heavy trading, and its cars race round a loop of road in the sky.',
+    39: 'Autos: HCAR drops hard on heavy selling, and the cars in its yard break down. FCCL and MARI keep climbing.',
     40: 'The end of two months: growers have grown, sliders have wound down.',
   },
   plan,

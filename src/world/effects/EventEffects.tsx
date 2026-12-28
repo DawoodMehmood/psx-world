@@ -1,19 +1,20 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { AdditiveBlending, Color, CylinderGeometry, MeshBasicMaterial, MeshStandardMaterial, Object3D, RingGeometry, TorusGeometry, Vector3, type Group, type InstancedMesh, type Material, type Mesh } from 'three';
-import type { Archetype } from '../../config/companies';
+import type { Archetype, Makes } from '../../config/companies';
 import { createRng } from '../../engine/rng';
 import type { EventType, MarketEvent } from '../../engine/types';
 import { LOT_SIZE } from '../../config/layout';
 import { Ball, Box, Cyl, GEO, mat } from '../kit';
 import { useMotion } from '../motion';
 import { blink, effectTime, isCalm, particles, useCalm, wobble } from '../calm';
-import { BANK, FERT, OIL, POWER, TECH } from '../buildings/siteFootprints';
+import { Fleet, paints, type ProductKind } from '../buildings/products';
+import { BANK, FERT, OIL, POWER, TECH, yardSpots } from '../buildings/siteFootprints';
 import { PYLON_H } from '../buildings/sitePlan';
 import { eventPosts, postOffset, POST_BASE_R } from './posts';
 
 /** Effects are placed in coordinates centered on the site; `size` is the site's side. */
-type EffectProps = { magnitude: number; top: number; accent: string; seed: number; size: number; depth: number; archetype: Archetype };
+type EffectProps = { magnitude: number; top: number; accent: string; seed: number; size: number; depth: number; archetype: Archetype; makes?: Makes };
 
 const EFFECTS: Partial<Record<EventType, (p: EffectProps) => React.JSX.Element>> = {
   BIG_UP: Fireworks,
@@ -35,6 +36,7 @@ const SECTOR_EFFECTS: Partial<Record<Archetype, Partial<Record<EventType, (p: Ef
   tech: { BIG_UP: DroneShow, BIG_DOWN: CampusStorm },
   power: { BIG_UP: Surge, BIG_DOWN: PowerCut },
   fertilizer: { BIG_UP: Beanstalk, BIG_DOWN: GasLeak },
+  auto: { BIG_UP: SkyLoop, BIG_DOWN: Breakdown },
 };
 
 /**
@@ -42,13 +44,13 @@ const SECTOR_EFFECTS: Partial<Record<Archetype, Partial<Record<EventType, (p: Ef
  * mounted while its event is active and sized by the event's magnitude.
  * HALT has no entry here: the plot draws barrier tape and freezes instead.
  */
-export function EventEffects({ events, top, accent, depth, archetype }: { events: MarketEvent[]; top: number; accent: string; depth: number; archetype?: Archetype }) {
+export function EventEffects({ events, top, accent, depth, archetype, makes }: { events: MarketEvent[]; top: number; accent: string; depth: number; archetype?: Archetype; makes?: Makes }) {
   const size = Math.min(depth, LOT_SIZE);
   return (
     <>
       {events.map((e) => {
         const Effect = (archetype && SECTOR_EFFECTS[archetype]?.[e.type]) || EFFECTS[e.type];
-        return Effect ? <Effect key={e.id} magnitude={e.magnitude} top={top} accent={accent} seed={e.startIndex} size={size} depth={depth} archetype={archetype ?? 'cement'} /> : null;
+        return Effect ? <Effect key={e.id} magnitude={e.magnitude} top={top} accent={accent} seed={e.startIndex} size={size} depth={depth} archetype={archetype ?? 'cement'} makes={makes} /> : null;
       })}
     </>
   );
@@ -650,6 +652,128 @@ function Surge(p: EffectProps) {
     <>
       <instancedMesh ref={mesh} args={[GEO.box, material, arcs * ARC_STEPS]} frustumCulled={false} />
       <Fireworks {...p} palette={ARC_COLORS} />
+    </>
+  );
+}
+
+const RACERS = 7;
+const LOOP_R = 3.6;
+const ROAD = 44;
+const CHEQUERS = ['#26262c', '#ffffff', '#ffd23f', '#ffffff'];
+
+/** Automobiles, big move up: a loop of road unrolls in the sky over the plant and the new vehicles race round it, in chequered-flag confetti. */
+function SkyLoop(p: EffectProps) {
+  const { magnitude, top, accent, makes = 'cars' } = p;
+  const road = useRef<InstancedMesh>(null);
+  const kerbs = useRef<InstancedMesh>(null);
+  const colors = useMemo(() => paints(accent), [accent]);
+  const kind: ProductKind = makes === 'bikes' ? 'bikeRidden' : makes;
+  const age = useAge();
+  const grown = useRef(0);
+  useLayoutEffect(() => {
+    const c = new Color();
+    for (let i = 0; i < ROAD * 2; i++) kerbs.current?.setColorAt(i, c.set(Math.floor(i / 2) % 2 ? '#ffffff' : accent));
+    if (kerbs.current?.instanceColor) kerbs.current.instanceColor.needsUpdate = true;
+  }, [accent]);
+  useFrame(({ clock }) => {
+    grown.current = isCalm() ? 1 : Math.min(1, age(clock.elapsedTime) / 1.2);
+    const step = (Math.PI * 2) / ROAD;
+    dummy.rotation.set(0, 0, 0);
+    for (let i = 0; i < ROAD; i++) {
+      const a = i * step;
+      const shown = i / ROAD <= grown.current ? 1 : 0.0001;
+      dummy.rotation.y = -a;
+      dummy.position.set(Math.cos(a) * LOOP_R, 0, Math.sin(a) * LOOP_R);
+      dummy.scale.set(1.3 * shown, 0.12 * shown, step * (LOOP_R + 0.65) * 1.02 * shown);
+      dummy.updateMatrix();
+      road.current?.setMatrixAt(i, dummy.matrix);
+      for (const side of [0, 1]) {
+        const r = LOOP_R + (side ? 0.66 : -0.66);
+        dummy.position.set(Math.cos(a) * r, 0.04, Math.sin(a) * r);
+        dummy.scale.set(0.14 * shown, 0.22 * shown, step * r * 1.04 * shown);
+        dummy.updateMatrix();
+        kerbs.current?.setMatrixAt(i * 2 + side, dummy.matrix);
+      }
+    }
+    dummy.rotation.set(0, 0, 0);
+    if (road.current) road.current.instanceMatrix.needsUpdate = true;
+    if (kerbs.current) kerbs.current.instanceMatrix.needsUpdate = true;
+  });
+  return (
+    <>
+      {/* tipped toward the camera, so the whole loop shows */}
+      <group position={[0, top + 2.4, 0]} rotation={[0.16, 0, -0.16]}>
+        <instancedMesh ref={road} args={[GEO.box, mat('#4a4f57'), ROAD]} frustumCulled={false} castShadow />
+        <instancedMesh ref={kerbs} args={[GEO.box, mat('#ffffff'), ROAD * 2]} frustumCulled={false} />
+        <Fleet
+          kind={kind}
+          max={RACERS}
+          place={(o, i, now) => {
+            if (i >= 4 + Math.round(magnitude * 3) || grown.current < 1) return null;
+            // two lanes, the inner one a little faster
+            const inner = i % 2;
+            const a = -effectTime(now) * (inner ? 1.15 : 0.95) - (i / RACERS) * Math.PI * 2;
+            const r = LOOP_R + (inner ? -0.32 : 0.32);
+            o.position.set(Math.cos(a) * r, 0.06, Math.sin(a) * r);
+            o.rotation.y = -a + Math.PI / 2;
+            o.scale.setScalar(1.15);
+            return colors[i % colors.length];
+          }}
+        />
+      </group>
+      <Fireworks {...p} top={top + 1.5} palette={CHEQUERS} />
+    </>
+  );
+}
+
+const STEAM = 8;
+
+/** Automobiles, big move down: the sirens, and the new vehicles in the yard break down: hazard lights blinking, steam pouring from under every bonnet. */
+function Breakdown(p: EffectProps) {
+  const { depth, makes, seed } = p;
+  const lights = useMemo(() => new MeshBasicMaterial({ color: '#ff9a1f', toneMapped: false }), []);
+  const hazards = useRef<InstancedMesh>(null);
+  const steam = useRef<InstancedMesh>(null);
+  const n = particles(STEAM * 5, useCalm());
+  const spots = useMemo(() => yardSpots(0, false).map((s) => postOffset(s, depth)), [depth]);
+  const puffs = useMemo(() => {
+    const rng = createRng(seed + 61);
+    return Array.from({ length: n }, () => [rng(), rng() * Math.PI * 2, rng()]);
+  }, [n, seed]);
+  const wide = makes === 'bikes' ? 0.36 : 0.2;
+  useFrame(({ clock }) => {
+    const t = effectTime(clock.elapsedTime);
+    const on = blink(t % 1 < 0.5) ? 0.13 : 0.0001;
+    spots.forEach(([x, z], i) =>
+      [-1, 1].forEach((side, k) => {
+        dummy.rotation.set(0, 0, 0);
+        dummy.position.set(x + side * wide, 0.36, z + 0.5);
+        dummy.scale.setScalar(on);
+        dummy.updateMatrix();
+        hazards.current?.setMatrixAt(i * 2 + k, dummy.matrix);
+      }),
+    );
+    for (let i = 0; i < n; i++) {
+      const [x, z] = spots[i % spots.length];
+      const [phase, a, big] = puffs[i];
+      const q = (t * (0.26 + big * 0.1) + phase) % 1;
+      // each puff drifts its own way, so they make a cloud and not a string
+      const out = 0.06 + q * 0.4;
+      dummy.position.set(x + Math.sin(a) * out + q * q * 0.6, 0.4 + q * (1.6 + big), z + 0.3 + Math.cos(a) * out - q * q * 0.4);
+      dummy.rotation.set(a, a * 2, 0);
+      dummy.scale.setScalar((0.1 + q * (0.2 + big * 0.22)) * Math.sin(Math.PI * Math.min(1, 0.15 + q * 0.85)));
+      dummy.updateMatrix();
+      dummy.rotation.set(0, 0, 0);
+      steam.current?.setMatrixAt(i, dummy.matrix);
+    }
+    if (hazards.current) hazards.current.instanceMatrix.needsUpdate = true;
+    if (steam.current) steam.current.instanceMatrix.needsUpdate = true;
+  });
+  return (
+    <>
+      <Alarm {...p} smoke={false} />
+      <instancedMesh ref={hazards} args={[GEO.box, lights, spots.length * 2]} frustumCulled={false} />
+      <instancedMesh key={n} ref={steam} args={[GEO.ball, mat('#eceff0', 0.12), n]} frustumCulled={false} />
     </>
   );
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SITE_TIERS } from '../src/config/companies';
 import { LOT_SIZE } from '../src/config/layout';
-import { bankFootprints, FERT, fertilizerFootprints, oilFootprints, powerFootprints, techFootprints, type Rect } from '../src/world/buildings/siteFootprints';
+import { AUTO, autoFootprints, bankFootprints, FERT, fertilizerFootprints, oilFootprints, powerFootprints, techFootprints, type Rect } from '../src/world/buildings/siteFootprints';
 
 const sites: [string, () => Rect[]][] = [
   ['banks', bankFootprints],
@@ -9,6 +9,7 @@ const sites: [string, () => Rect[]][] = [
   ['tech', techFootprints],
   ['power', powerFootprints],
   ['fertilizer', fertilizerFootprints],
+  ['autos', autoFootprints],
 ];
 
 describe.each(sites)('%s site footprints', (_, footprints) => {
@@ -57,5 +58,23 @@ describe('fertilizer site', () => {
 
   it('keeps the fertilizer plant\'s first two halls on its smallest site', () => {
     for (const [, z] of FERT.halls.slice(0, 2)) expect(z + FERT.hall.d / 2).toBeLessThan(SITE_TIERS.fertilizer[0].depth);
+  });
+});
+
+describe('automobile site', () => {
+  it('builds each slot on the land its level opens', () => {
+    const end = (p: { at: readonly [number, number]; d: number }) => p.at[1] + p.d / 2;
+    const [small, middle, whole] = SITE_TIERS.auto.map((t) => t.depth);
+    for (const p of [AUTO.halls[0], AUTO.halls[1], AUTO.yards[0]]) expect(end(p)).toBeLessThan(small);
+    expect(end(AUTO.halls[2])).toBeLessThan(middle);
+    expect(AUTO.showroom.at[1] + AUTO.showroom.r).toBeLessThan(middle);
+    for (const p of [AUTO.halls[3], AUTO.yards[1], AUTO.track]) expect(end(p)).toBeLessThan(whole);
+  });
+
+  it('leaves the assembly line in view over the hall in front of it', () => {
+    const { line, halls } = AUTO;
+    const back = halls[1].at[1] - halls[1].d / 2;
+    // a point k tiles behind something shows above it when its height plus k is more (sitePlan.ts); the roof's teeth add 0.5
+    expect(0.6 + (back - line.z)).toBeGreaterThan(halls[1].h + 0.5);
   });
 });

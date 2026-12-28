@@ -121,6 +121,8 @@ function Landmark({ id, color }: { id: SectorId; color: string }) {
       return <WindTurbine at={[0, 0]} height={6.4} blade={2.6} accent={color} />;
     case 'fertilizer':
       return <Harvest color={color} />;
+    case 'autos':
+      return <BigWheel color={color} />;
   }
 }
 
@@ -278,6 +280,44 @@ function Harvest({ color }: { color: string }) {
             <Cyl r={0.2} h={0.56} at={[-0.46, 0.2, 0]} rot={[Math.PI / 2, 0, 0]} color="#2c2c34" center />
           </Static>
         </group>
+      </group>
+    </group>
+  );
+}
+
+/** Automobiles: a giant wheel standing on a plinth, face to the camera, turning faster with district activity. */
+function BigWheel({ color }: { color: string }) {
+  const motion = useMotion();
+  const wheel = useRef<Group>(null);
+  useFrame(() => {
+    if (wheel.current) wheel.current.rotation.z = -motion.t * 0.5;
+  });
+  const flat: Vec3 = [Math.PI / 2, 0, 0];
+  return (
+    <group rotation={[0, Math.PI / 4, 0]}>
+      <Static>
+        <Cyl r={1.9} h={0.2} color="#c3c7cb" />
+        <Cyl r={1.6} h={0.2} at={[0, 0.2, 0]} color={color} />
+        {/* wedges that hold the tyre */}
+        {[-1, 1].map((s) => (
+          <Box key={s} size={[0.7, 0.5, 1.1]} at={[s * 0.95, 0.35, 0]} rot={[0, 0, s * 0.5]} color="#8d959b" />
+        ))}
+      </Static>
+      <group ref={wheel} position={[0, 2.35, 0]}>
+        <Static moving>
+          <Cyl r={1.9} h={0.8} rot={flat} color="#33333b" center />
+          {Array.from({ length: 20 }, (_, i) => {
+            const a = (i / 20) * Math.PI * 2;
+            return <Box key={i} size={[0.2, 0.26, 0.84]} at={[Math.cos(a) * 1.9, Math.sin(a) * 1.9 - 0.13, 0]} rot={[0, 0, a]} color="#26262c" shadow={false} />;
+          })}
+          <Cyl r={1.3} h={0.86} rot={flat} color="#e4e8ea" center />
+          <Cyl r={1.12} h={0.88} rot={flat} color="#6b747b" center shadow={false} />
+          {[0, 1, 2, 3, 4].map((i) => {
+            const a = (i / 5) * Math.PI * 2;
+            return <Box key={i} size={[1.2, 0.34, 0.96]} at={[Math.cos(a) * 0.6, Math.sin(a) * 0.6 - 0.17, 0]} rot={[0, 0, a]} color="#e4e8ea" shadow={false} />;
+          })}
+          <Cyl r={0.36} h={1.06} rot={flat} color={color} center shadow={false} />
+        </Static>
       </group>
     </group>
   );

@@ -8,7 +8,7 @@ import { LightPool } from '../world/effects/LightPool';
 import { CashVan, CoalTruck, MixerTruck, OfficeWorker, SackTruck, Tanker, Van, Worker } from '../world/agents';
 import { Box, Car, Tree, Trees, type TreeSpec } from '../world/kit';
 import { Static } from '../world/Static';
-import { COMPANIES, SITE_TIERS, type Archetype } from '../config/companies';
+import { COMPANIES, COMPANY_BY_TICKER, SITE_TIERS, type Archetype } from '../config/companies';
 import { SECTOR_BY_ID } from '../config/sectors';
 import { LOT_SIZE } from '../config/layout';
 import type { Activity, Direction, Health, SlotStage, SlotState, Volatility } from '../engine/types';
@@ -74,6 +74,7 @@ const SITE_NAMES: Record<Archetype, { name: string; file: string; symbol: string
   tech: { name: 'Tech campus', file: '/src/world/buildings/TechCampus.tsx', symbol: 'TechCampus' },
   power: { name: 'Power plant', file: '/src/world/buildings/PowerPlant.tsx', symbol: 'PowerPlant' },
   fertilizer: { name: 'Fertilizer plant', file: '/src/world/buildings/FertilizerPlant.tsx', symbol: 'FertilizerPlant' },
+  auto: { name: 'Automobile plant', file: '/src/world/buildings/AutoPlant.tsx', symbol: 'AutoPlant' },
 };
 
 /** A company's site on its pad, as CompanyPlot draws it, centered on the origin. */
@@ -84,8 +85,8 @@ function SitePreview({ archetype, ctx }: { archetype: Archetype; ctx: StateCtx }
   const slots = useMemo<SlotState[]>(() => Array.from({ length: 6 }, () => ({ stage: ctx.slotStage, paused: ctx.paused })), [ctx.slotStage, ctx.paused]);
   const upgrades = useMemo<SlotState[]>(() => Array.from({ length: 3 }, () => ({ stage: ctx.upgradeStage, paused: ctx.paused })), [ctx.upgradeStage, ctx.paused]);
   const buildings = useMemo(
-    () => <Buildings scale={ctx.scale} accent={ctx.accent} seed={3} health={ctx.health} tier={ctx.tier} slots={slots} upgrades={upgrades} />,
-    [Buildings, ctx.scale, ctx.accent, ctx.health, ctx.tier, slots, upgrades],
+    () => <Buildings scale={ctx.scale} accent={ctx.accent} seed={3} health={ctx.health} tier={ctx.tier} slots={slots} upgrades={upgrades} makes={COMPANY_BY_TICKER[ctx.company]?.makes} />,
+    [Buildings, ctx.scale, ctx.accent, ctx.health, ctx.tier, ctx.company, slots, upgrades],
   );
   return (
     <group position={[-LOT_SIZE / 2, 0, -depth / 2]}>
@@ -123,6 +124,7 @@ export const ASSETS: AssetDef[] = [
   siteAsset('tech'),
   siteAsset('power'),
   siteAsset('fertilizer'),
+  siteAsset('auto'),
   {
     id: 'exchange',
     name: 'PSX Exchange',
