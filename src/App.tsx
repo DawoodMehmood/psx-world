@@ -8,12 +8,14 @@ import { DemoBar, Playback } from './ui/DemoBar';
 import { Legend, LegendButton } from './ui/Legend';
 import { DistrictPanel } from './ui/DistrictPanel';
 import { useLabKey } from './ui/LabPanel';
+import { useSoundKey } from './sound/control';
 import { PERF } from './perf/flag';
 
 const PerfCard = lazy(() => import('./perf/PerfCard').then((m) => ({ default: m.PerfCard })));
 
 export default function App() {
   useLabKey();
+  useSoundKey();
   const focus = useSimStore((s) => s.scenario.focus);
   // Open on the scenario's star company so the demo has a subject.
   useEffect(() => {

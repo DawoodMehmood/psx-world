@@ -330,6 +330,7 @@ Days below are when a change shows at that day's close.
 - **Legend toggle** (§7).
 - **Bottom dock**, two tabs. **Player:** scenario picker, play/pause, speed, step tick/day forward and back, scrubber, reset. **Lab** (`B`): force any level, build stage, state or event on the selected company, or step through every state of the ladder; the camera flies to the company and playback pauses while it is open.
 - **Overrides:** the lab, or Force state in the company card. While anything is forced, a clear "Override active" banner is shown.
+- Sound (`src/sound/`) is off until the player presses Sound or M, and is synthesized, with no audio files. You hear what the camera looks at: zoomed out, a soft city hum that follows market activity with every sector faintly in it; over a district, only its companies; at one company, only that one, panned to its side of the screen. A site's loudness and pace follow its activity, and a halt silences it. Rain sounds in a storm. An event in earshot plays one short cue as it starts (at most three per tick); scrubbing and jumping are silent.
 - Respect `prefers-reduced-motion` (`world/calm.ts`), live: sirens, lamps and searchlights hold still instead of flashing or sweeping, bursts, showers and rain are sparse and slow, people and vehicles move at half speed, and the camera jumps instead of gliding. Counts, light and every event stay readable. In dev, `__calm(true)` in the console forces it.
 
 ## 16. Project layout
@@ -369,8 +370,8 @@ All companies (12 then, 24 on the map now, with growth and decline visuals for b
 *Done when:* every row of the §14 table can be seen happening.
 
 **M4 — Polish** *(under way)*
-Done: the level ladder with its art for all four sectors, light patches in place of flags, the lab, six companies per sector with swaps, the asset gallery and editor, reduced-motion support, a desktop performance pass (~960 draw calls in the opening view).
-Open: running the performance test (`?perf`) on a real phone, further performance work if that needs it, sound (optional).
+Done: the level ladder with its art for all four sectors, light patches in place of flags, the lab, six companies per sector with swaps, the asset gallery and editor, reduced-motion support, proximity sound, a desktop performance pass (~960 draw calls in the opening view).
+Open: running the performance test (`?perf`) on a real phone, further performance work if that needs it.
 
 **M5 — Real data ready**
 A `PsxSource` stub plus docs on the adapter boundary (findings so far: DESIGN §10). No live feed unless we decide to build one. *(Not started.)*
@@ -390,6 +391,5 @@ A `PsxSource` stub plus docs on the adapter boundary (findings so far: DESIGN §
 ## 19. Open questions
 
 - Day/night cycle tied to market hours? It looks nice but might compete with the "lit windows = activity" channel.
-- Sound: ambient city noise that rises with market activity?
 - Which sectors come next (fertilizer, power, autos)?
 - Do we eventually want a real PSX data source, and which one?

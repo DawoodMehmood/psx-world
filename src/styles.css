@@ -283,6 +283,18 @@ body {
   margin-bottom: 8px;
 }
 
+.demo .tablist {
+  display: flex;
+  gap: 6px;
+}
+
+.demo .tabs .sound {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
 .demo .tabs button {
   height: auto;
   min-width: 0;

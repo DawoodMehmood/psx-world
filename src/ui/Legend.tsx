@@ -88,6 +88,10 @@ export function Legend() {
         The Exchange's dome light and the light over its plaza follow the whole market; its plaza fills up when trading is busy. The sky warms in a broad rally, clouds over in a broad selloff and rains when the market is stormy.
       </Row>
 
+      <Row icon={<span className="glyph">♪</span>} title="Sound (off until you turn it on)">
+        You hear what you look at. Zoomed out, the whole city hums softly, louder when trading is busy. Zoom in on a district or a company and only its own sound is left: a murmuring bank, thumping pumpjacks, a rumbling kiln or humming servers. A halted company is silent. Events play a short sound as they start: rising for good news, falling for bad.
+      </Row>
+
       <p className="legend-note">Building height comes from company size, never from price.</p>
     </aside>
   );

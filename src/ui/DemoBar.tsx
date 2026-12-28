@@ -5,6 +5,7 @@ import { SCENARIOS } from '../sim/scenarios';
 import { placedTickers } from '../config/roster';
 import { useRosterStore } from '../store/useRosterStore';
 import { useWorldStore } from '../store/useWorldStore';
+import { toggleSound } from '../sound/control';
 import { LabBody } from './LabPanel';
 import { siteNews, siteNewsLine } from './siteNews';
 
@@ -33,6 +34,8 @@ const ICONS = {
   stepBack: 'M19 5v14L9 12zM5 5h3v14H5z',
   dayFwd: 'M3 5v14l8-7zM11 5v14l8-7zM19 5h2.5v14H19z',
   dayBack: 'M21 5v14l-8-7zM13 5v14l-8-7zM2.5 5H5v14H2.5z',
+  soundOn: 'M3 9v6h4l6 5V4L7 9zM15.5 8.5v7a4 4 0 0 0 0-7zM15.5 4.2v2.2a6 6 0 0 1 0 11.2v2.2a8 8 0 0 0 0-15.6z',
+  soundOff: 'M3 9v6h4l6 5V4L7 9zM15.2 9.6l1.4-1.4 2.2 2.2 2.2-2.2 1.4 1.4-2.2 2.2 2.2 2.2-1.4 1.4-2.2-2.2-2.2 2.2-1.4-1.4 2.2-2.2z',
   reset: 'M12 4a8 8 0 1 1-7.4 5h2.2A6 6 0 1 0 12 6v3L7.5 5 12 1z',
 };
 
@@ -50,6 +53,7 @@ export function DemoBar() {
   const days = snapshots.length / TICKS_PER_DAY;
   const lab = useWorldStore((s) => s.showLab);
   const setLab = useWorldStore((s) => s.setShowLab);
+  const sound = useWorldStore((s) => s.sound);
   const bar = useRef<HTMLDivElement>(null);
   // Cards that sit above the bar (company and district cards) read its height from --demo-h, because it grows when its controls wrap.
   useEffect(() => {
@@ -64,12 +68,18 @@ export function DemoBar() {
 
   return (
     <div className={`panel demo${lab ? ' lab-open' : ''}`} ref={bar}>
-      <div className="tabs" role="tablist">
+      <div className="tabs">
+        <div className="tablist" role="tablist">
         <button role="tab" aria-selected={!lab} className={lab ? '' : 'on'} onClick={() => setLab(false)}>
           Player
         </button>
         <button role="tab" aria-selected={lab} className={lab ? 'on' : ''} onClick={() => setLab(true)} title="Lab (B)">
           Lab
+        </button>
+        </div>
+        <button className={`sound${sound ? ' on' : ''}`} aria-pressed={sound} onClick={toggleSound} title={sound ? 'Turn sound off (M)' : 'Turn sound on (M)'}>
+          <Icon d={sound ? ICONS.soundOn : ICONS.soundOff} />
+          Sound
         </button>
       </div>
       {lab ? (

@@ -1,0 +1,127 @@
+import { describe, expect, it } from 'vitest';
+import type { CompanyState, EventType, MarketEvent, Snapshot } from '../src/engine/types';
+import { lotCenter } from '../src/config/layout';
+import { DEFAULT_ROSTER } from '../src/config/roster';
+import { SECTORS } from '../src/config/sectors';
+import { ambience, MAX_CUES, newCues as cuesHeard, type SoundState } from '../src/sound/cues';
+import { sectorLoop } from '../src/sound/loops';
+import { closeness, hear, OPENING, sectorMix, type Heard } from '../src/sound/spatial';
+
+const near: Heard = { gain: 1, pan: 0 };
+const newCues = (a: SoundState, b: SoundState, tickers: string[], hearing: (t: string) => Heard = () => near) => cuesHeard(a, b, tickers, hearing);
+
+const event = (ticker: string, type: EventType, magnitude = 0.5): MarketEvent => ({ id: `${ticker}-${type}-1`, ticker, type, startIndex: 1, durationTicks: 4, magnitude });
+const company = (ticker: string, events: MarketEvent[] = [], halted = false) => ({ ticker, events, halted }) as unknown as CompanyState;
+const shot = (...cs: CompanyState[]) => ({ companies: Object.fromEntries(cs.map((c) => [c.ticker, c])) }) as unknown as Snapshot;
+const quiet = shot(company('A'), company('B'));
+const at = (snapshots: Snapshot[], index: number, overrides: SoundState['overrides'] = {}): SoundState => ({ snapshots, index, overrides });
+const types = (cs: { type: EventType }[]) => cs.map((c) => c.type);
+
+describe('sound cues', () => {
+  it('raises the city noise with activity and adds rain in a storm', () => {
+    const levels = (['QUIET', 'NORMAL', 'BUSY', 'FRENZY'] as const).map((activity) => ambience({ activity, stormy: false }).city);
+    expect(levels).toEqual([...levels].sort((a, b) => a - b));
+    expect(new Set(levels).size).toBe(4);
+    expect([ambience({ activity: 'NORMAL', stormy: false }).rain, ambience({ activity: 'NORMAL', stormy: true }).rain]).toEqual([0, 1]);
+  });
+
+  it('plays an event once, when it starts', () => {
+    const up = shot(company('A', [event('A', 'BIG_UP')]), company('B'));
+    const s = [quiet, up, up];
+    expect(types(newCues(at(s, 0), at(s, 1), ['A', 'B']))).toEqual(['BIG_UP']);
+    expect(newCues(at(s, 1), at(s, 2), ['A', 'B'])).toEqual([]);
+  });
+
+  it('is silent when scrubbing, stepping back or loading a scenario', () => {
+    const up = shot(company('A', [event('A', 'BIG_UP')]), company('B'));
+    const s = [up, quiet, up, up];
+    expect(newCues(at(s, 1), at(s, 3), ['A'])).toEqual([]);
+    expect(newCues(at(s, 1), at(s, 0), ['A'])).toEqual([]);
+    expect(newCues(at([quiet, quiet], 0), at([quiet, up], 1), ['A'])).toEqual([]);
+  });
+
+  it('ignores companies that are not on the map', () => {
+    const s = [quiet, shot(company('A'), company('B', [event('B', 'BIG_DOWN')]))];
+    expect(newCues(at(s, 0), at(s, 1), ['A'])).toEqual([]);
+  });
+
+  it('plays each kind once at its biggest, and never more than the limit', () => {
+    const kinds: EventType[] = ['NEW_HIGH', 'VOLUME_SPIKE', 'DIVIDEND', 'RESUME'];
+    const s = [quiet, shot(company('A', [event('A', 'BIG_UP', 0.2), ...kinds.map((k, i) => event('A', k, 0.3 + i / 10))]), company('B', [event('B', 'BIG_UP', 0.9)]))];
+    const cues = newCues(at(s, 0), at(s, 1), ['A', 'B']);
+    expect(cues).toHaveLength(MAX_CUES);
+    expect(cues[0]).toEqual({ type: 'BIG_UP', magnitude: 0.9, ...near });
+    expect(new Set(types(cues)).size).toBe(MAX_CUES);
+  });
+
+  it('plays a halt when trading stops, and what the lab forces, but not when the lab lets go', () => {
+    const s = [quiet, shot(company('A', [event('A', 'HALT')], true), company('B'))];
+    expect(types(newCues(at(s, 0), at(s, 1), ['A']))).toEqual(['HALT']);
+    const forced = { B: { events: ['DIVIDEND' as const] } };
+    expect(types(newCues(at(s, 0), at(s, 0, forced), ['A', 'B']))).toEqual(['DIVIDEND']);
+    expect(types(newCues(at(s, 0), at(s, 0, { B: { halted: true } }), ['A', 'B']))).toEqual(['HALT']);
+    expect(newCues(at(s, 0, forced), at(s, 0), ['A', 'B'])).toEqual([]);
+  });
+});
+
+describe('proximity', () => {
+  const at = (id: (typeof SECTORS)[number]['id'], plot: number, zoom: number) => {
+    const [x, z] = lotCenter(id, plot);
+    return { x, z, zoom };
+  };
+  const all = () => 1;
+
+  it('hears every company alike in the opening view, softly', () => {
+    for (const s of SECTORS) DEFAULT_ROSTER[s.id].forEach((_, plot) => expect(hear(OPENING, ...lotCenter(s.id, plot)).gain).toBe(1));
+    const mix = sectorMix(OPENING, DEFAULT_ROSTER, all);
+    for (const s of SECTORS) expect(mix[s.id].gain).toBeCloseTo(0.2, 5);
+    expect(closeness({ ...OPENING, zoom: 0.8 })).toBe(0);
+  });
+
+  it('hears only the district in view, whichever one it is', () => {
+    for (const s of SECTORS) {
+      const mix = sectorMix(at(s.id, 4, 2), DEFAULT_ROSTER, all);
+      expect(mix[s.id].gain).toBeGreaterThan(0.9);
+      for (const o of SECTORS) if (o.id !== s.id) expect(mix[o.id].gain).toBeLessThan(0.05);
+    }
+  });
+
+  it('hears only the company the camera has flown to', () => {
+    for (const s of SECTORS)
+      DEFAULT_ROSTER[s.id].forEach((ticker, plot) => {
+        const l = at(s.id, plot, 3.4);
+        expect(hear(l, l.x, l.z).gain).toBe(1);
+        DEFAULT_ROSTER[s.id].forEach((_, other) => other !== plot && expect(hear(l, ...lotCenter(s.id, other)).gain).toBeLessThan(0.05));
+        // halted: silent, however busy the neighbours are
+        expect(sectorMix(l, DEFAULT_ROSTER, (t) => (t === ticker ? 0 : 1))[s.id].gain).toBeLessThan(0.1);
+      });
+  });
+
+  it('puts sounds on the side of the screen they come from', () => {
+    const l = { x: 0, z: 0, zoom: 2 };
+    expect(hear(l, 20, -20).pan).toBeGreaterThan(0.3);
+    expect(hear(l, -20, 20).pan).toBeLessThan(-0.3);
+    expect(hear(l, 20, 20).pan).toBeCloseTo(0, 10);
+  });
+
+  it('leaves out events that are out of earshot and prefers the near one', () => {
+    const s = [quiet, shot(company('A', [event('A', 'BIG_UP', 0.9)]), company('B', [event('B', 'BIG_UP', 0.3)]))];
+    const from = (a: number, b: number) => newCues({ snapshots: s, index: 0, overrides: {} }, { snapshots: s, index: 1, overrides: {} }, ['A', 'B'], (t) => ({ gain: t === 'A' ? a : b, pan: 0 }));
+    expect(from(0, 1)).toEqual([{ type: 'BIG_UP', magnitude: 0.3, gain: 1, pan: 0 }]);
+    expect(from(0.3, 1)[0].magnitude).toBe(0.3);
+    expect(from(0, 0)).toEqual([]);
+  });
+
+  it('draws loops that are audible, never clip and join up without a click', () => {
+    for (const { id } of SECTORS) {
+      let seed = 1;
+      const loop = sectorLoop(id, 8000, () => (seed = (seed * 16807) % 2147483647) / 2147483647);
+      const peak = loop.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+      expect(peak).toBeGreaterThan(0.2);
+      expect(peak).toBeLessThan(2);
+      let step = 0;
+      for (let i = 1; i < loop.length; i++) step = Math.max(step, Math.abs(loop[i] - loop[i - 1]));
+      expect(Math.abs(loop[0] - loop[loop.length - 1])).toBeLessThanOrEqual(step);
+    }
+  });
+});

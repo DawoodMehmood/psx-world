@@ -1,0 +1,71 @@
+import { lotCenter } from '../config/layout';
+import type { Roster } from '../config/roster';
+import { SECTORS, type SectorId } from '../config/sectors';
+
+/*
+ * Proximity: what is heard depends on where the camera looks and how far it is
+ * zoomed in. Zoomed out it is the whole city, softly; over a district only its
+ * companies; close to one company, only that one. Pure numbers, no audio.
+ */
+
+export interface Listener {
+  /** The point on the ground at the middle of the screen. */
+  x: number;
+  z: number;
+  /** Camera zoom as a multiple of the zoom that fits the whole island: about 1.4 when the app opens, 3.4 at a company. */
+  zoom: number;
+}
+
+export const OPENING: Listener = { x: 0, z: 0, zoom: 60 / 44 };
+
+const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+const smooth = (v: number) => v * v * (3 - 2 * v);
+
+/** 0 in the opening view and wider, 1 once a single district fills the view. */
+export const closeness = (l: Listener) => smooth(clamp01((l.zoom - OPENING.zoom) / (2 - OPENING.zoom)));
+
+/** How far away something can still be heard, in tiles: a district at zoom 2, one lot at 3.4. */
+export const earshot = (l: Listener) => Math.max(10, 200 / (l.zoom * l.zoom));
+
+export interface Heard {
+  /** 0 (out of earshot) to 1. */
+  gain: number;
+  /** −1 (left) to 1 (right), as on screen. */
+  pan: number;
+}
+
+/** How something standing at (x, z) sounds. Zoomed out, distance stops mattering. */
+export function hear(l: Listener, x: number, z: number): Heard {
+  const dx = x - l.x;
+  const dz = z - l.z;
+  const reach = earshot(l);
+  const near = 1 - smooth(clamp01((Math.hypot(dx, dz) / reach - 0.3) / 0.7));
+  // x runs to the lower right of the screen and z to the lower left
+  const right = (dx - dz) / Math.SQRT2 / reach;
+  return { gain: 1 - (1 - near) * closeness(l), pan: Math.max(-1, Math.min(1, right)) * 0.7 };
+}
+
+/**
+ * How loud each sector's own sound is and where it comes from: its companies'
+ * activity (0–1), each counted by how well it is heard. A halted company
+ * should be passed as 0, so zooming in on one is silent.
+ */
+export function sectorMix(l: Listener, roster: Roster, intensity: (ticker: string) => number): Record<SectorId, Heard & { pace: number }> {
+  const level = 0.2 + 0.8 * closeness(l);
+  return Object.fromEntries(
+    SECTORS.map((s) => {
+      let weight = 0;
+      let busy = 0;
+      let pan = 0;
+      roster[s.id].forEach((ticker, plot) => {
+        const h = hear(l, ...lotCenter(s.id, plot));
+        weight += h.gain;
+        busy += h.gain * intensity(ticker);
+        pan += h.gain * h.pan;
+      });
+      // an average, not a sum, so a district is no louder than one company; under one company's worth it fades out
+      const total = Math.max(1, weight);
+      return [s.id, { gain: (level * busy) / total, pan: weight > 0 ? pan / weight : 0, pace: weight > 0 ? busy / weight : 0 }];
+    }),
+  ) as Record<SectorId, Heard & { pace: number }>;
+}

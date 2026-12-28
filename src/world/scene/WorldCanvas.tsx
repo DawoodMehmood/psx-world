@@ -15,6 +15,7 @@ import { Ground } from './Ground';
 import { Scenery } from './Scenery';
 import { Weather } from './Weather';
 import { isCalm, useCalm } from '../calm';
+import { listenFrom } from '../../sound/control';
 import { PERF } from '../../perf/flag';
 import { LabelProjector } from '../labels';
 
@@ -38,6 +39,7 @@ export function WorldCanvas() {
       {(import.meta.env.DEV || PERF) && <DebugHandle />}
       <IsoControls />
       <CameraFly />
+      <Ears />
       <Weather />
       <Ground />
       <Exchange />
@@ -118,6 +120,18 @@ function DebugHandle() {
   useEffect(() => {
     (window as unknown as { __psx: unknown }).__psx = state;
   }, [state]);
+  return null;
+}
+
+/** Sound is heard from the middle of the view (sound/spatial.ts): passes the camera on, ten times a second. */
+function Ears() {
+  const last = useRef(0);
+  useFrame(({ clock, camera, controls, size }) => {
+    if (clock.elapsedTime - last.current < 0.1) return;
+    last.current = clock.elapsedTime;
+    const at = (controls as unknown as { target?: { x: number; z: number } } | null)?.target;
+    if (at) listenFrom({ x: at.x, z: at.z, zoom: camera.zoom / fitZoom(size.width, size.height) });
+  });
   return null;
 }
 

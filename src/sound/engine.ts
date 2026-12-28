@@ -1,0 +1,141 @@
+import type { EventType } from '../engine/types';
+import { SECTORS, type SectorId } from '../config/sectors';
+import { loudness, type Cue } from './cues';
+import { LOOP_SECONDS, sectorLoop } from './loops';
+import type { Heard } from './spatial';
+
+/*
+ * All sound is synthesized here with Web Audio: there are no audio files.
+ * Works on any BaseAudioContext, so it can also be rendered offline to check
+ * levels.
+ */
+
+export interface Engine {
+  /** `city` and `rain` are the background (0–1); `sectors` is each kind of site as heard from here, with its pace (0–1). */
+  ambience: (a: { city: number; rain: number; sectors: Record<SectorId, Heard & { pace: number }> }) => void;
+  play: (cue: Cue) => void;
+  /** Fades everything in or out. */
+  fade: (on: boolean) => void;
+}
+
+/** Overall loudness, and how long a fade takes to settle (seconds). */
+const MASTER = 1;
+/** Loudness of a frantic site right in front of you. */
+const SITE = 0.8;
+export const FADE = 0.08;
+
+export function createEngine(ctx: BaseAudioContext): Engine {
+  const limiter = ctx.createDynamicsCompressor();
+  limiter.threshold.value = -12;
+  limiter.ratio.value = 12;
+  limiter.connect(ctx.destination);
+  const master = ctx.createGain();
+  master.gain.value = 0;
+  master.connect(limiter);
+
+  const buffer = ctx.createBuffer(1, ctx.sampleRate * 4, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+
+  /** Endless filtered noise. */
+  const bed = (filters: [BiquadFilterType, number][]) => {
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.loop = true;
+    let node: AudioNode = source;
+    const made = filters.map(([type, freq]) => {
+      const f = ctx.createBiquadFilter();
+      f.type = type;
+      f.frequency.value = freq;
+      f.Q.value = 0.5;
+      node.connect(f);
+      node = f;
+      return f;
+    });
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    node.connect(gain).connect(master);
+    source.start();
+    return { gain, filters: made };
+  };
+  const city = bed([['lowpass', 250], ['lowpass', 400]]);
+  const rain = bed([['highpass', 1500], ['lowpass', 6500]]);
+
+  const sites = Object.fromEntries(
+    SECTORS.map(({ id }) => {
+      const loop = ctx.createBuffer(1, Math.round(ctx.sampleRate * LOOP_SECONDS), ctx.sampleRate);
+      loop.getChannelData(0).set(sectorLoop(id, ctx.sampleRate));
+      const source = ctx.createBufferSource();
+      source.buffer = loop;
+      source.loop = true;
+      const gain = ctx.createGain();
+      gain.gain.value = 0;
+      const pan = ctx.createStereoPanner();
+      source.connect(gain).connect(pan).connect(master);
+      source.start();
+      return [id, { source, gain, pan }];
+    }),
+  ) as Record<SectorId, { source: AudioBufferSourceNode; gain: GainNode; pan: StereoPannerNode }>;
+
+  /** Where the notes of the cue being played come out. */
+  let out: AudioNode = master;
+  /** One struck note that rings and dies away. */
+  const note = (at: number, freq: number, length: number, level: number, type: OscillatorType = 'sine', slideTo = freq) => {
+    const t = ctx.currentTime + at;
+    const osc = ctx.createOscillator();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    if (slideTo !== freq) osc.frequency.exponentialRampToValueAtTime(slideTo, t + length);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(level, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + length);
+    osc.connect(g).connect(out);
+    osc.start(t);
+    osc.stop(t + length + 0.02);
+  };
+
+  /** One short sound per event. Bright and rising for good news, low and falling for bad, neutral for the rest. */
+  const CUES: Record<EventType, (v: number) => void> = {
+    BIG_UP: (v) => [523, 659, 784, 1047].forEach((f, i) => note(i * 0.08, f, 0.45, v * 0.22, 'triangle')),
+    BIG_DOWN: (v) => [440, 330, 440, 330].forEach((f, i) => note(i * 0.2, f, 0.24, v * 0.2, 'triangle', f * 0.92)),
+    NEW_HIGH: (v) => [1319, 1976, 2637].forEach((f, i) => note(i * 0.05, f, 1.1, v * 0.1)),
+    NEW_LOW: (v) => [220, 165].forEach((f, i) => note(i * 0.22, f, 0.55, v * 0.3, 'triangle')),
+    VOLUME_SPIKE: (v) => [0, 0.09, 0.18, 0.3].forEach((at) => {
+        note(at, 170, 0.14, v * 0.32, 'sine', 80);
+        note(at, 620, 0.07, v * 0.12, 'triangle', 380); // small speakers lose the drum itself
+      }),
+    HALT: (v) => [0, 0.16].forEach((at) => {
+        note(at, 150, 0.2, v * 0.25, 'triangle', 110);
+        note(at, 466, 0.16, v * 0.12, 'triangle', 415);
+      }),
+    RESUME: (v) => [392, 587].forEach((f, i) => note(i * 0.12, f, 0.35, v * 0.2, 'triangle')),
+    DIVIDEND: (v) => [2093, 2794, 2349, 3136].forEach((f, i) => note(i * 0.07, f, 0.22, v * 0.09)),
+  };
+
+  const ease = (p: AudioParam, to: number, seconds: number) => p.setTargetAtTime(to, ctx.currentTime, seconds);
+  return {
+    ambience: (a) => {
+      // more trading: louder and a little brighter
+      ease(city.gain.gain, a.city * 0.35, 0.3);
+      ease(city.filters[1].frequency, 250 + a.city * 450, 0.8);
+      ease(rain.gain.gain, a.rain * 0.06, 0.8);
+      for (const { id } of SECTORS) {
+        const { gain, pan, pace } = a.sectors[id];
+        const site = sites[id];
+        ease(site.gain.gain, gain * SITE, 0.15);
+        ease(site.pan.pan, pan, 0.15);
+        // a busy site also works faster
+        ease(site.source.playbackRate, 0.85 + pace * 0.35, 0.5);
+      }
+    },
+    play: (cue) => {
+      const pan = ctx.createStereoPanner();
+      pan.pan.value = cue.pan;
+      pan.connect(master);
+      out = pan;
+      CUES[cue.type](loudness(cue));
+    },
+    fade: (on) => ease(master.gain, on ? MASTER : 0, FADE),
+  };
+}
