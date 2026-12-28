@@ -1,6 +1,6 @@
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { MeshStandardMaterial, type Group, type Mesh } from 'three';
+import { MeshStandardMaterial, type Group } from 'three';
 import { center, districtRect, inflate, LANES_IN, LOT_SIZE, parkRect } from '../../config/layout';
 import type { SectorDefinition, SectorId } from '../../config/sectors';
 import type { SectorMood } from '../../engine/types';
@@ -8,7 +8,8 @@ import { useSectorVisual } from '../../store/useSimStore';
 import { useWorldStore } from '../../store/useWorldStore';
 import { WindTurbine } from '../buildings/PowerPlant';
 import { Antenna } from '../buildings/TechCampus';
-import { Blob, Box, Car, Cone, Cyl, GEO, mat, Rope, type Vec3 } from '../kit';
+import { Blob, Box, Car, Cone, Cyl, GEO, Rope, type Vec3 } from '../kit';
+import { FountainWater } from '../FountainWater';
 import { Static, StaticScope } from '../Static';
 import { glowFor } from '../../engine/visual';
 import { LightPool } from '../effects/LightPool';
@@ -179,20 +180,8 @@ function Bunting({ mood, color }: { mood: SectorMood; color: string }) {
   );
 }
 
-/** Banks, and the Exchange's square: a tiered fountain. Its jets rise with activity. */
+/** Banks, and the Exchange's square: a tiered fountain. Its water rises higher with activity. */
 export function Fountain() {
-  const motion = useMotion();
-  const jets = useRef<(Mesh | null)[]>([]);
-  useFrame(() => {
-    const h = 0.3 + motion.intensity * 1.6;
-    jets.current.forEach((m, i) => {
-      if (!m) return;
-      const bob = 1 + wobble(Math.sin(motion.t * 5 + i * 1.3)) * 0.08;
-      m.scale.set(i === 0 ? 0.1 : 0.06, h * (i === 0 ? 1.4 : 0.8) * bob, i === 0 ? 0.1 : 0.06);
-      m.position.y = (i === 0 ? 1.05 : 0.45) + m.scale.y / 2;
-    });
-  });
-  const ring = [0, 1, 2, 3, 4, 5].map((i) => (i / 6) * Math.PI * 2);
   return (
     <group>
       <Static>
@@ -201,24 +190,7 @@ export function Fountain() {
         <Cyl r={0.7} h={0.65} at={[0, 0.4, 0]} color="#e6dfcf" />
         <Cyl r={0.6} h={0.05} at={[0, 1.02, 0]} color="#7cc8f0" shadow={false} />
       </Static>
-      <mesh
-        ref={(el) => {
-          jets.current[0] = el;
-        }}
-        geometry={GEO.cylLow}
-        material={mat('#c8ecff', 0.25)}
-      />
-      {ring.map((a, i) => (
-        <mesh
-          key={a}
-          ref={(el) => {
-            jets.current[i + 1] = el;
-          }}
-          geometry={GEO.cylLow}
-          material={mat('#c8ecff', 0.25)}
-          position={[Math.cos(a) * 1.2, 0.45, Math.sin(a) * 1.2]}
-        />
-      ))}
+      <FountainWater from={1.05} to={0.43} reach={1.25} streams={8} size={0.065} rise={[0.4, 1.3]} />
     </group>
   );
 }

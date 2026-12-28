@@ -2,6 +2,7 @@ import { SITE_TIERS } from '../../config/companies';
 import { HEALTH } from '../../engine/types';
 import { CashVan, Workers, type Lane } from '../agents';
 import { Box, Car, Cyl, GEO, mat, Roof, Tree } from '../kit';
+import { FountainWater } from '../FountainWater';
 import { Static } from '../Static';
 import { ActivityWindows, BAY_Z, BayLines, BayVehicles, ClosedBay, closedByDecline, openBays, Slots, TIER_BAYS, ToLet, upgradeDone, Weeds, type SlotDesign } from './shared';
 import { UpgradeSite } from '../construction/UpgradeSite';
@@ -308,8 +309,8 @@ function Fountain({ at, dry }: { at: [number, number]; dry: boolean }) {
         <Cyl r={1.0} h={0.35} color="#d9d2c0" />
         <Cyl r={0.85} h={0.05} at={[0, 0.32, 0]} color={dry ? '#b9b1a3' : '#7cc8f0'} shadow={false} />
         <Cyl r={0.12} h={0.7} at={[0, 0.3, 0]} color="#d9d2c0" low />
-        {!dry && <Cyl r={0.06} h={0.5} at={[0, 1.0, 0]} color="#c8ecff" glow={0.2} low shadow={false} />}
       </Static>
+      {!dry && <FountainWater from={1.0} to={0.37} reach={0.62} streams={6} size={0.045} rise={[0.2, 0.5]} />}
     </group>
   );
 }
