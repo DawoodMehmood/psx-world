@@ -1,6 +1,6 @@
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { MeshStandardMaterial, type Group } from 'three';
+import { CatmullRomCurve3, MeshStandardMaterial, Vector3, type Group } from 'three';
 import { center, districtRect, inflate, LANES_IN, LOT_SIZE, parkRect } from '../../config/layout';
 import type { SectorDefinition, SectorId } from '../../config/sectors';
 import type { SectorMood } from '../../engine/types';
@@ -8,7 +8,7 @@ import { useSectorVisual } from '../../store/useSimStore';
 import { useWorldStore } from '../../store/useWorldStore';
 import { WindTurbine } from '../buildings/PowerPlant';
 import { Antenna } from '../buildings/TechCampus';
-import { Ball, Blob, Box, Car, Cone, Cyl, GEO, Rope, type Vec3 } from '../kit';
+import { Blob, Box, Car, Cone, Cyl, GEO, Rope, type Vec3 } from '../kit';
 import { FountainWater } from '../FountainWater';
 import { Static, StaticScope } from '../Static';
 import { glowFor } from '../../engine/visual';
@@ -124,7 +124,7 @@ function Landmark({ id, color }: { id: SectorId; color: string }) {
     case 'autos':
       return <BigWheel color={color} />;
     case 'textiles':
-      return <SewingBox color={color} />;
+      return <ThreadSpool color={color} />;
   }
 }
 
@@ -325,51 +325,46 @@ function BigWheel({ color }: { color: string }) {
   );
 }
 
-/** Textiles: a giant spool of thread turning on a plinth, faster with district activity, beside a pincushion with a threaded needle. */
-function SewingBox({ color }: { color: string }) {
+/** The thread from the needle's eye: out over the rim of the spool and back in to where it is wound, and a loose end on the other side. */
+const THREAD = new CatmullRomCurve3([new Vector3(0, 4.45, 0), new Vector3(0.75, 4.65, 0.1), new Vector3(1.6, 4.15, 0.2), new Vector3(1.88, 3.4, 0.15), new Vector3(1.62, 2.65, 0.05), new Vector3(1.22, 2.3, 0)]).getPoints(16);
+const LOOSE_END = new CatmullRomCurve3([new Vector3(0, 4.45, 0), new Vector3(-0.42, 4.4, -0.05), new Vector3(-0.66, 4.0, 0), new Vector3(-0.58, 3.6, 0.1)]).getPoints(8);
+
+/** Textiles: a giant spool of thread in the middle of the park, with a needle standing in it, threaded. It turns faster with district activity. */
+function ThreadSpool({ color }: { color: string }) {
   const motion = useMotion();
   const spool = useRef<Group>(null);
   useFrame(() => {
-    if (spool.current) spool.current.rotation.y = motion.t * 0.5;
+    if (spool.current) spool.current.rotation.y = motion.t * 0.4;
   });
   return (
-    <group rotation={[0, Math.PI / 4, 0]}>
+    // low enough to leave the district's sign behind it readable
+    <group scale={0.86}>
       <Static>
-        <Cyl r={1.75} h={0.22} at={[-0.9, 0, 0]} color="#d6ccbc" />
-        <Cyl r={1.15} h={0.18} at={[1.9, 0, 0.3]} color="#d6ccbc" />
-        <group position={[1.9, 0.55, 0.3]} scale={[1, 0.62, 1]}>
-          <Ball r={0.98} color="#d8432f" />
-        </group>
-        <Cyl r={0.2} h={0.12} at={[1.9, 1.12, 0.3]} color="#4f9a3f" low />
-        {/* the needle, its eye at the top, and the thread through it back to the spool */}
-        <Cyl r={0.07} h={3.0} at={[2.2, 2.3, 0.45]} rot={[0, 0, -0.22]} color="#d3dadd" low center />
-        <Box size={[0.13, 0.42, 0.2]} at={[2.53, 3.6, 0.45]} rot={[0, 0, -0.22]} color="#d3dadd" />
-        <Box size={[0.15, 0.24, 0.08]} at={[2.55, 3.7, 0.45]} rot={[0, 0, -0.22]} color="#4a4f57" shadow={false} />
-        <Rope from={[2.55, 3.82, 0.45]} to={[0.42, 2.7, 0.2]} color={color} r={0.05} />
-        {[
-          [1.35, 1.05, 0.75, '#ffd23f'],
-          [1.5, 1.2, -0.2, '#3f86d6'],
-        ].map(([x, y, z, c]) => (
-          <group key={c as string} position={[x as number, y as number, z as number]}>
-            <Cyl r={0.03} h={0.6} color="#d3dadd" low shadow={false} />
-            <Ball r={0.13} at={[0, 0.66, 0]} color={c as string} />
-          </group>
-        ))}
+        <Cyl r={2.15} h={0.2} color="#c9bda9" />
+        <Cyl r={1.85} h={0.2} at={[0, 0.2, 0]} color="#e6dccb" />
       </Static>
-      <group ref={spool} position={[-0.9, 0.22, 0]}>
+      <group ref={spool} position={[0, 0.4, 0]}>
         <Static moving>
-          <Cyl r={1.45} h={0.32} color="#c99a5b" />
-          <Cyl r={0.75} h={3.1} color="#b98548" />
+          <Cyl r={1.6} h={0.34} color="#c99a5b" />
+          <Cyl r={0.8} h={3.2} color="#b98548" />
           {Array.from({ length: 9 }, (_, i) => (
-            <Cyl key={i} r={i % 2 ? 1.2 : 1.27} h={0.25} at={[0, 0.36 + i * 0.25, 0]} color={color} />
+            <Cyl key={i} r={i % 2 ? 1.27 : 1.35} h={0.27} at={[0, 0.36 + i * 0.265, 0]} color={color} />
           ))}
-          <Cyl r={1.45} h={0.32} at={[0, 2.66, 0]} color="#c99a5b" />
-          <Cyl r={0.4} h={0.03} at={[0, 3.1, 0]} color="#5b4230" shadow={false} />
+          <Cyl r={1.6} h={0.34} at={[0, 2.78, 0]} color="#c99a5b" />
+          <Cyl r={0.36} h={0.03} at={[0, 3.2, 0]} color="#5b4230" shadow={false} />
           {/* inlaid wedges, so its turning shows */}
           {[0, 1, 2, 3, 4, 5].map((i) => {
             const a = (i / 6) * Math.PI * 2;
-            return <Box key={i} size={[0.7, 0.03, 0.2]} at={[Math.cos(a) * 1.02, 2.98, Math.sin(a) * 1.02]} rot={[0, -a, 0]} color="#fff3cf" shadow={false} />;
+            return <Box key={i} size={[0.72, 0.03, 0.2]} at={[Math.cos(a) * 1.12, 3.12, Math.sin(a) * 1.12]} rot={[0, -a, 0]} color="#fff3cf" shadow={false} />;
           })}
+          {/* the needle, open at the eye */}
+          <Cyl r={0.1} h={1.0} at={[0, 3.1, 0]} color="#d3dadd" low />
+          {[-0.12, 0.12].map((z) => (
+            <Box key={z} size={[0.12, 0.62, 0.08]} at={[0, 4.08, z]} color="#d3dadd" />
+          ))}
+          <Box size={[0.13, 0.1, 0.32]} at={[0, 4.02, 0]} color="#d3dadd" />
+          <Cyl r={0.16} h={0.13} at={[0, 4.72, 0]} rot={[0, 0, Math.PI / 2]} color="#d3dadd" low center />
+          {[THREAD, LOOSE_END].flatMap((points, k) => points.slice(1).map((p, i) => <Rope key={`${k}${i}`} from={points[i].toArray()} to={p.toArray()} color={color} r={0.055} />))}
         </Static>
       </group>
     </group>
