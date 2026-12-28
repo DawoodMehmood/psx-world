@@ -11,11 +11,22 @@ import { useDraft } from './editDraft';
 
 const HELMETS = ['#ffcf3a', '#ffffff', '#ff8a2a'];
 
+/** Two legs side by side, with a gap between them that shows from the front. */
+function Legs({ color }: { color: string }) {
+  return (
+    <>
+      {[-0.065, 0.065].map((x) => (
+        <Cyl key={x} r={0.045} h={0.28} at={[x, 0, 0]} color={color} low shadow={false} />
+      ))}
+    </>
+  );
+}
+
 /** A little worker in a hi-vis vest and hard hat, about 0.8 units tall. */
 export function Worker({ helmet = '#ffcf3a' }: { helmet?: string }) {
   return (
     <Static moving single cast={false}>
-      <Cyl r={0.06} h={0.28} at={[0, 0, 0]} color="#3c4a66" low shadow={false} />
+      <Legs color="#3c4a66" />
       <Cyl r={0.13} h={0.3} at={[0, 0.26, 0]} color="#ff7a1a" low />
       <Ball r={0.11} at={[0, 0.68, 0]} color="#c98d62" shadow={false} />
       <Dome r={0.12} at={[0, 0.72, 0]} color={helmet} />
@@ -29,7 +40,7 @@ const SHIRTS = ['#4f7fd1', '#e8e3d6', '#d65a5a', '#3f9a7a', '#f0b84a', '#8a6ad1'
 export function OfficeWorker({ shirt = '#4f7fd1', hair = '#3a2a20' }: { shirt?: string; hair?: string }) {
   return (
     <Static moving single cast={false}>
-      <Cyl r={0.06} h={0.28} at={[0, 0, 0]} color="#2f3440" low shadow={false} />
+      <Legs color="#2f3440" />
       <Cyl r={0.13} h={0.3} at={[0, 0.26, 0]} color={shirt} low />
       <Ball r={0.11} at={[0, 0.68, 0]} color="#c98d62" shadow={false} />
       <Dome r={0.115} at={[0, 0.7, 0]} color={hair} />
