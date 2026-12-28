@@ -50,6 +50,7 @@ Every archetype uses the same site plan (a vehicle strip along the side street, 
 | `src/ui/` | Company and district cards, bottom dock (player and lab), legend, labels |
 | `src/engine/` | State engine, pure TypeScript: levels with hysteresis, events, size and the level ladder, construction, sector and market moods, the market runner, and `visual.ts`, the tables that turn states into visual targets |
 | `src/config/thresholds.ts` | Thresholds, margins, cooldowns and size rules (project durations are in `src/engine/construction.ts`) |
+| `src/data/psxSource.ts` | Adapter that turns real daily PSX prices into the engine's input. Tested, not connected; format and licence notes in DESIGN.md §10 |
 | `src/sim/` | Seeded price, volume and market-cap history generators, and scenario scripts (`scenarios/twoMonths.ts`, `scenarios/luckyInFocus.ts`) |
 | `src/store/` | `useSimStore.ts`: playback state (snapshots, current tick, speed, overrides). `useRosterStore.ts`: your lot swaps. `useWorldStore.ts`: selection and open panels |
 | `src/world/motion.ts` | Per-plot animation state eased toward the company's levels |

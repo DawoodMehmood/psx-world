@@ -291,7 +291,7 @@ interface MarketData {                 // the boundary: all the engine is given
 ```
 
 - Now: `sim/run.ts` generates a `MarketData` from a seeded scenario script (see §14) and `runMarket` turns it into one snapshot per tick.
-- Later: a `PsxSource` that supplies the same data (M5, not built). Nothing above the engine changes.
+- For real data: `data/psxSource.ts` turns a snapshot of daily PSX prices into the same `MarketData` (format in DESIGN §10). It is tested but not connected to a feed or to the app.
 - 25 days of price and volume history before Day 1 are generated so 20-day averages work from the start.
 - Company names, share counts and starting market caps are real figures typed into config; sector cap ranges are estimates; everything that moves is simulated.
 - Every simulated number is labeled **Simulated** in the UI. Never present it as real PSX data.
@@ -339,6 +339,7 @@ Days below are when a change shows at that day's close.
 src/
   engine/          state engine (pure TS): levels, events, size, ladder, construction,
                    sector and market moods, lab helpers, visual.ts (state → visual targets)
+  data/            adapter from real daily prices to the engine (not connected)
   sim/             scenario scripts, seeded price and cap-history generators
   config/          companies, roster, sectors, layout, thresholds
   world/           kit.tsx (shapes), Static.tsx (merging), agents.tsx (people, vehicles)
@@ -373,8 +374,8 @@ All companies (12 then, 24 on the map now, with growth and decline visuals for b
 Done: the level ladder with its art for all four sectors, light patches in place of flags, the lab, six companies per sector with swaps, the asset gallery and editor, reduced-motion support, proximity sound, a desktop performance pass (~960 draw calls in the opening view).
 Open: running the performance test (`?perf`) on a real phone, further performance work if that needs it.
 
-**M5 — Real data ready**
-A `PsxSource` stub plus docs on the adapter boundary (findings so far: DESIGN §10). No live feed unless we decide to build one. *(Not started.)*
+**M5 — Real data ready** *(done)*
+The adapter from daily PSX prices to the engine (`src/data/psxSource.ts`), its snapshot format and the open questions about a feed (DESIGN §10). No live feed: showing PSX prices in public needs a licence first.
 
 **Backlog** (not scheduled; pick up when there's room)
 - ~~**Asset gallery**~~ *(done: run `npm run dev`, open `/psx-world/?assets` or `?assets=<id>`. Registry in `src/gallery/assets.tsx`: add an entry and it appears in the list. Each asset sits on a turntable with grid, freeze and refit, its look knobs, Health, Activity, Volatility, Today, Halt, site tier and construction stages, the file and line it lives in (read from the source, so it follows edits) and live mesh and triangle counts.)*
@@ -392,4 +393,4 @@ A `PsxSource` stub plus docs on the adapter boundary (findings so far: DESIGN §
 
 - Day/night cycle tied to market hours? It looks nice but might compete with the "lit windows = activity" channel.
 - Which sectors come next (fertilizer, power, autos)?
-- Do we eventually want a real PSX data source, and which one?
+- Do we eventually want a real PSX data source, and which one? It needs a licence or PSX's written permission first (DESIGN §10).

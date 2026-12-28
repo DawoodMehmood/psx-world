@@ -12,7 +12,7 @@
 | §4 ladders | the tables below | some items changed during review; SPEC §9 lists what is there |
 | §5 | replay of the last 60 days | steps day by day from a settled site on day 1, which is the same thing over a whole scenario |
 | §6 Health | WEAK closes a third of the buildings; THRIVING adds ornaments | WEAK closes one; no ornaments |
-| §10 | `MarketSource` and `PsxSource` | neither exists; the boundary is `MarketData` in `engine/market.ts` |
+| §10 | `MarketSource` and `PsxSource` | no `MarketSource`; the boundary is `MarketData` in `engine/market.ts`, and `data/psxSource.ts` builds one from daily prices |
 
 **Goal:** the city is a deterministic function of market data. Given the data for a company at a moment, we know exactly what its site looks like. The same rules must work for simulated data today and live PSX data later.
 
@@ -41,7 +41,7 @@ Everything above the engine consumes these shapes and nothing else.
 
 **Per market, reference:** `capRange { low, high }` across all listed companies.
 
-Existing boundary stays: `MarketSource` → `Observation`. A `PsxSource` implements it later (§10).
+The boundary is `MarketData`. `data/psxSource.ts` builds one from real daily prices (§10).
 
 ## 3. Factors
 
@@ -317,12 +317,43 @@ If the live source only provides daily or delayed data, the fast factors update 
 
 ## 10. Real PSX data
 
+**Adapter** (`src/data/psxSource.ts`, tested, not connected to a feed or the app). `psxMarket(snapshot, companies, days)` replays the last `days` trading days of a snapshot and treats the rest as history; pass its `data` and `companies` to `runMarket`. A snapshot is JSON:
+
+```json
+{
+  "format": 1,
+  "source": "who the data came from",
+  "companies": {
+    "LUCK": {
+      "shares": 1465000000,
+      "splits": [{ "date": "2025-04-21", "factor": 5 }],
+      "bars": [
+        { "date": "2026-10-01", "open": 390, "high": 398, "low": 388, "close": 395, "volume": 1200000 }
+      ]
+    }
+  }
+}
+```
+
+(The numbers above only show the format.)
+
+- **Prices are as published**, not adjusted. Splits and bonus issues go in `splits` and the adapter restates older prices and volumes. Cash dividends and rights issues are not adjusted for.
+- **`shares`** is the count now, after every split. Past market caps are adjusted close × that count, so other changes in share count are missed.
+- **Every company in the pool** is needed, not just the 24 on the map, because any lot can be swapped. Bad or missing data throws an error that lists the problems.
+- **No bar on a trading day** means nothing traded: the last close stands and the site is quiet. It is not a halt; `halt: [from, to]` on a bar is, in ticks 0–7.
+- **History:** at least 20 days before the replay for health and activity, 250 for a cycle position, about 1,250 for the full five years.
+- **Inside a day is assumed.** Daily data has four prices, so the 8 ticks run open → low → high → close on an up day (high first on a down day), with volume spread evenly. Closes, health and day volume are exact; volatility and the time of day of a move are not. A feed with intraday prices should fill `observations` itself.
+
+**To connect it:** the store calls `simulate(scenario)`; a real snapshot would need its own entry there, the real dates in the player, a caption per day (scenario notes don't exist for it), and its source and date in place of every "Simulated" label.
+
+**Licence first.** PSX's [data services page](https://www.psx.com.pk/psx/product-and-services/data-services-vending) (read 28 Dec 2026) says its market data, live or delayed, may not be distributed or used commercially without a licence from PSX. It sells an end-of-day summary, names Capital Stake as an authorized redistributor (still subject to PSX's approval), and takes requests at marketdatarequest@psx.com.pk. A public site showing real prices is distribution, so ask before building a feed.
+
 Findings so far (read-only checks):
 - `dps.psx.com.pk/company/<TICKER>` is reachable and shows market cap, shares outstanding, free float, 52-week range, sector and the last price. That supplies `sharesOutstanding`.
 - It displays 1D to 5Y charts, so history exists on the site; the underlying feed endpoint has **not** been identified (guessed paths return 404).
 - The page credits capitalstake.com as the data provider.
 
-Open work: find the history and market-watch feed; check PSX and provider terms before redistributing data in a public app; a static GitHub Pages site probably cannot call PSX from the browser (cross-origin), so the likely design is a scheduled job that writes a JSON snapshot the site loads (untested). Also needed: the full sector company list (for `capRange` and peer percentiles) and a corporate-action adjustment for splits and bonus issues.
+Open work: get permission or a licence (above), which also settles the feed; a static GitHub Pages site probably cannot call PSX from the browser (cross-origin), so the likely design is a scheduled job that writes a JSON snapshot the site loads (untested). Also needed: the full sector company list (for `capRange` and peer percentiles) and a source for splits and bonus issues.
 
 ## 11. Migration plan
 
@@ -333,7 +364,7 @@ Each step ends with tests and a build.
 3. **Ladder and derived construction.** Replace slot state with the level ladder and bounded-replay construction (§5); `startTier` leaves config.
 4. **Visual vocabulary.** Remove flags and beacon tints; add light pools and beams; apply composition rules; move lit windows to Activity.
 5. **Per-sector ladders.** Build the level steps for banks, oil, cement, tech, each with its Health closure and hard-move effects.
-6. **PsxSource.** Implement the adapter once the data feed is settled.
+6. **PsxSource.** *(Adapter done, §10; no feed.)*
 
 ### Step 3 notes (built)
 
