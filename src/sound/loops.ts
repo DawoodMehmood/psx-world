@@ -320,21 +320,38 @@ function assembly(out: Float32Array, rate: number, seconds: number, random: Rand
 export const HORN = 0.94;
 
 /**
- * A textile mill: the low drone of its machines, a sewing machine that runs in
+ * A textile mill: three machines thudding, clacking and pattering across the
+ * hall, each at its own speed, a sewing machine that runs in
  * bursts, and long cloth flapping in the wind. Each stitch is two sounds, the
  * needle's dull thunk going down and a lighter tick as the arm comes back up,
  * with a clank of loose metal on them.
  * It must not be one low note that flutters: that is a person blowing "brrr".
  */
 function weaving(out: Float32Array, rate: number, seconds: number, random: Random) {
-  const hall = noise(out.length, rate, 160, random);
-  // whole turns in the loop, but not whole hertz: those would all line up again every second, a faint beat
-  const MACHINES = [[1237, 0.06], [1865, 0.07], [2468, 0.06], [3100, 0.04], [3727, 0.045], [4681, 0.02]].map(([turns, level]) => [turns / seconds, level]);
+  // the floor's rumble, and only a trace of motor under it: notes alone are a hum, not a factory
+  const floor = noise(out.length, rate, 210, random);
+  const MOTORS = [[1237, 0.02], [1865, 0.024], [2468, 0.018]].map(([turns, level]) => [turns / seconds, level]);
   for (let i = 0; i < out.length; i++) {
     const t = i / rate;
-    let v = hall[i] * 0.15;
-    MACHINES.forEach(([hz, level], m) => (v += level * (1 + 0.3 * Math.sin((TAU * ((m % 3) + 2) * t) / seconds + m * 1.7)) * Math.sin(TAU * hz * t + m)));
+    let v = floor[i] * 0.3;
+    MOTORS.forEach(([hz, level], m) => (v += level * (1 + 0.3 * Math.sin((TAU * (m + 2) * t) / seconds + m * 1.7)) * Math.sin(TAU * hz * t + m)));
     out[i] = v;
+  }
+  // three machines across the hall, a heavy, a middling and a light one. Each turn is a few different sounds:
+  // [share of the turn, pitch, width, loudness, how fast it dies]. Their speeds share no beat, and no two turns are quite alike
+  const MACHINES: { turns: number; parts: [number, number, number, number, number][] }[] = [
+    { turns: 31, parts: [[0, 105, 110, 0.62, 17], [0.41, 165, 140, 0.36, 24]] },
+    { turns: 53, parts: [[0, 270, 200, 0.3, 34], [0.57, 215, 170, 0.22, 30]] },
+    { turns: 79, parts: [[0, 480, 320, 0.13, 60], [0.36, 560, 360, 0.09, 70], [0.7, 430, 300, 0.11, 60]] },
+  ];
+  for (const { turns, parts } of MACHINES) {
+    const turn = seconds / turns;
+    for (let k = 0; k < turns; k++)
+      for (const [share, hz, width, level, fade] of parts) {
+        const at = (k + share + random() * 0.16) * turn;
+        const size = level * (0.65 + random() * 0.6);
+        burst(out, rate, at, 0.24, hz * (0.95 + random() * 0.1), ringing(width, rate), random, (s) => size * Math.min(1, s * 220) * Math.exp(-s * fade));
+      }
   }
   // loose metal parts knocking together: pitches that don't agree with each other, gone too fast to ring like a chime
   const clank = (at: number, size: number) => {
