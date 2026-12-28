@@ -89,7 +89,7 @@ export function Legend() {
       </Row>
 
       <Row icon={<span className="glyph">♪</span>} title="Sound (off until you turn it on)">
-        You hear what you look at. Zoomed out, the whole city hums softly, louder when trading is busy. Zoom in on a district or a company and only its own sound is left: coins and typing in a bank, a creaking pumpjack, stones tumbling in a kiln or humming servers. A halted company is silent. Events play a short sound as they start: rising for good news, falling for bad.
+        You hear what you look at. Zoomed out, the whole city hums softly, louder when trading is busy. Zoom in on a district or a company and only its own sound is left: coins and typing in a bank, a creaking pumpjack, the slam of a factory press or humming servers. A halted company is silent. Events play a short sound as they start: rising for good news, falling for bad.
       </Row>
 
       <p className="legend-note">Building height comes from company size, never from price.</p>
