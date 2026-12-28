@@ -128,7 +128,7 @@ export function FertilizerPlant(props: ArchetypeProps) {
   const second = prillTowerHeight(scale, false) * 0.68;
   return (
     <group>
-      <PrillTower at={[prill.at[0], prill.at[1]]} r={prill.r} height={height} bands={prillTowerBands(scale)} accent={accent} />
+      <PrillTower at={[prill.at[0], prill.at[1]]} r={prill.r} height={height} bands={prillTowerBands(scale)} accent={accent} onBelt />
       {upgradeDone(props, SECOND_TOWER) && <PrillTower at={[secondPrill.at[0], secondPrill.at[1]]} r={secondPrill.r} height={second} bands={1} accent={accent} />}
       <AmmoniaPlant accent={accent} second={upgradeDone(props, SECOND_CONVERTER)} />
       <PelletBelt accent={accent} />
@@ -162,7 +162,7 @@ const PELLETS = 20;
 const dummy = new Object3D();
 
 /** A concrete shaft with the spray house on top. White pellets fall behind the dark slot that faces the camera, thicker and faster with Activity. */
-function PrillTower({ at, r, height, bands, accent }: { at: [number, number]; r: number; height: number; bands: number; accent: string }) {
+function PrillTower({ at, r, height, bands, accent, onBelt = false }: { at: [number, number]; r: number; height: number; bands: number; accent: string; onBelt?: boolean }) {
   const motion = useMotion();
   const pellets = useRef<InstancedMesh>(null);
   const slotW = r * 0.62;
@@ -196,8 +196,8 @@ function PrillTower({ at, r, height, bands, accent }: { at: [number, number]; r:
         <group rotation={[0, Math.PI / 4, 0]}>
           <Box size={[slotW + 0.16, slotH + 0.16, 0.1]} at={[0, 0.62, r - 0.02]} color="#bdb8a8" shadow={false} />
           <Box size={[slotW, slotH, 0.06]} at={[0, 0.7, r + 0.02]} color="#5b8299" shadow={false} />
-          {/* the heap at the foot of the slot */}
-          <Blob size={[slotW * 0.7, 0.22, 0.24]} at={[0, 0.3, r + 0.16]} color={SACK} shadow={false} />
+          {/* the heap at the foot of the slot, unless a belt takes the pellets away */}
+          {!onBelt && <Blob size={[slotW * 0.7, 0.22, 0.24]} at={[0, 0.3, r + 0.16]} color={SACK} shadow={false} />}
         </group>
       </Static>
       <group rotation={[0, Math.PI / 4, 0]}>
@@ -213,7 +213,7 @@ const LOADS = 9;
 function PelletBelt({ accent }: { accent: string }) {
   const motion = useMotion();
   const loads = useRef<InstancedMesh>(null);
-  const { from, turn, z, to, w } = FERT.feed;
+  const { from, turn, z, to, w, bin } = FERT.feed;
   const along = turn - from;
   const length = along + (to - z);
   useFrame(() => {
@@ -237,9 +237,13 @@ function PelletBelt({ accent }: { accent: string }) {
         <Box size={[w, 0.1, to - z]} at={[turn, 0.36, (z + to) / 2]} color="#4b4f52" />
         <Box size={[end - from, 0.07, 0.05]} at={[(from + end) / 2, 0.45, z - w / 2]} color={accent} shadow={false} />
         <Box size={[0.05, 0.07, to - z + w / 2]} at={[end, 0.45, (z - w / 2 + to) / 2]} color={accent} shadow={false} />
-        {[from + 0.5, (from + turn) / 2 + 0.2, turn].map((x) => (
+        {[from + 0.9, (from + turn) / 2 + 0.2, turn].map((x) => (
           <Box key={x} size={[0.08, 0.36, w - 0.08]} at={[x, 0, z]} color="#7c847f" />
         ))}
+        {/* the bin the pellets fall into, against the tower; the belt comes out of its side */}
+        <Box size={[bin, 0.68, bin]} at={[from, 0, z]} color="#7c847f" />
+        <Box size={[bin + 0.08, 0.08, bin + 0.08]} at={[from, 0.64, z]} color={accent} shadow={false} />
+        <Blob size={[bin * 0.44, 0.16, bin * 0.44]} at={[from, 0.72, z]} color={SACK} shadow={false} />
         {/* the opening in the hall's back wall */}
         <Box size={[w + 0.16, 0.5, 0.06]} at={[turn, 0.3, to]} color="#3f4548" shadow={false} />
       </Static>

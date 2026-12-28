@@ -191,8 +191,8 @@ export const FERT = {
     [7.8, 12.2],
   ],
   hall: { w: 3.6, d: 1.5, h: 1.15 },
-  /** The pellet belt: from the foot of the first tower along x, then along z into the first hall's back wall. The gap in front of it is what keeps the halls from hiding it. */
-  feed: { from: 2.95, turn: 6.4, z: 2.85, to: 4.3, w: 0.4 },
+  /** The pellet belt: from the bin at the foot of the first tower, under its slot, along x, then along z into the first hall's back wall. The gap in front of it is what keeps the halls from hiding it. */
+  feed: { from: 3.2, turn: 6.4, z: 3.1, to: 4.3, w: 0.4, bin: 0.72 },
   /** Where the belts from the halls beside the truck strip end. */
   beltEnd: 10.9,
   /** Ammonia spheres (slots 1 and 4). */
@@ -213,7 +213,7 @@ export function fertilizerFootprints(): Rect[] {
     ...halls.map((p, i) => rect(`bagging hall ${i}`, p[0], p[1], hall.w, hall.d)),
     ...halls.filter((_, i) => i !== 1).map((p, i) => ({ name: `sack belt ${i}`, minX: p[0] + hall.w / 2, maxX: beltEnd, minZ: p[1] - 0.25, maxZ: p[1] + 0.25 })),
     // from the edge of the tower's plinth, which its first bit overhangs
-    { name: 'pellet belt', minX: prill.at[0] + prill.r + 0.15, maxX: feed.turn + feed.w / 2, minZ: feed.z - feed.w / 2, maxZ: feed.to },
+    { name: 'pellet belt', minX: prill.at[0] + prill.r + 0.15, maxX: feed.turn + feed.w / 2, minZ: feed.z - feed.bin / 2, maxZ: feed.to },
     ...FERT.spheres.map((p, i) => rect(`ammonia sphere ${i}`, p[0], p[1], FERT.sphereR * 2, FERT.sphereR * 2)),
     rect('sack yard', sacks.at[0], sacks.at[1], sacks.w, sacks.d),
     rect('test field', field.at[0], field.at[1], field.w, field.d),
