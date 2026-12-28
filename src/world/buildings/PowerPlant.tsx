@@ -253,7 +253,7 @@ function Hall({ index, accent, seed, health, slots }: ArchetypeProps & { index: 
   );
 }
 
-export function Fan({ at, running }: { at: Vec3; running: boolean }) {
+function Fan({ at, running }: { at: Vec3; running: boolean }) {
   const motion = useMotion();
   const fan = useRef<Group>(null);
   useFrame(() => {

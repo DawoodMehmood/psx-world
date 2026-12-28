@@ -9,7 +9,7 @@ import { UpgradeSite } from '../construction/UpgradeSite';
 import { Ball, Blob, Box, Cone, Cyl, GEO, mat, Roof, Rope } from '../kit';
 import { agentCount, useMotion } from '../motion';
 import { Static } from '../Static';
-import { Fan, Steam } from './PowerPlant';
+import { Steam } from './PowerPlant';
 import { ActivityWindows, BAY_Z, BayLines, BayVehicles, ClosedBay, isBuilt, openBays, runningCount, Slots, TIER_BAYS, upgradeDone, Weeds, type SlotDesign } from './shared';
 import { FERT } from './siteFootprints';
 import { prillTowerBands, prillTowerHeight } from './sitePlan';
@@ -261,7 +261,7 @@ function AmmoniaPlant({ accent, second }: { accent: string; second: boolean }) {
 
 // ── bagging halls ────────────────────────────────────────────────────────────
 
-/** One bagging hall in build order. The halls beside the truck strip send their sacks out on a belt. The newest are shut down first when health falls. */
+/** One bagging hall in build order. The halls beside the truck strip send their sacks out on a belt; the one behind them has a dust vent instead. The newest are shut down first when health falls. */
 function BaggingHall({ index, accent, seed, health, slots }: ArchetypeProps & { index: number }) {
   const [x, z] = FERT.halls[index];
   const running = index < runningCount(HEALTH.indexOf(health), standing(slots, HALL_SLOT));
@@ -281,8 +281,39 @@ function BaggingHall({ index, accent, seed, health, slots }: ArchetypeProps & { 
         )}
       </Static>
       <ActivityWindows at={[0, 0, 0]} w={HALL_W} d={HALL_D} floors={1} floorHeight={0.9} baseHeight={0.35} cols={4} seed={seed + index} closed={!running} />
-      {index === 1 ? <Fan at={[0, HALL_H + 0.62, 0]} running={running} /> : <SackBelt from={HALL_W / 2} to={FERT.beltEnd - x} running={running} accent={accent} />}
+      {index === 1 ? <DustVent y={HALL_H + 0.4} running={running} /> : <SackBelt from={HALL_W / 2} to={FERT.beltEnd - x} running={running} accent={accent} />}
     </group>
+  );
+}
+
+const DUST = 5;
+
+/** A round metal vent on the roof ridge, puffing white fertilizer dust while the hall runs, more of it with Activity. */
+function DustVent({ y, running }: { y: number; running: boolean }) {
+  const motion = useMotion();
+  const dust = useRef<InstancedMesh>(null);
+  useFrame(() => {
+    const m = dust.current;
+    if (!m) return;
+    m.count = running ? agentCount(motion, DUST, 2) : 0;
+    for (let i = 0; i < m.count; i++) {
+      const p = (motion.t * 0.22 + i / m.count) % 1;
+      dummy.position.set(p * p * 0.5 + Math.sin(i * 2.4) * 0.06, y + 0.75 + p * 0.9, Math.cos(i * 2.4) * 0.06 - p * 0.2);
+      dummy.scale.setScalar(Math.max(0.001, (0.12 + p * 0.14) * Math.sin(Math.PI * Math.min(1, 0.2 + p * 0.8))));
+      dummy.updateMatrix();
+      m.setMatrixAt(i, dummy.matrix);
+    }
+    m.instanceMatrix.needsUpdate = true;
+  });
+  return (
+    <>
+      <Static>
+        <Cyl r={0.24} h={0.5} at={[0, y, 0]} color={STEEL} />
+        <Cyl r={0.17} h={0.1} at={[0, y + 0.5, 0]} color="#5d686c" shadow={false} />
+        <Cone r={0.36} h={0.2} at={[0, y + 0.58, 0]} color="#8f9b9f" />
+      </Static>
+      <instancedMesh ref={dust} args={[GEO.blob, mat('#fbfaf4', 0.12), DUST]} frustumCulled={false} />
+    </>
   );
 }
 
