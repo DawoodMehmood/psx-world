@@ -12,20 +12,40 @@ import { generateCapHistory, type CapSeed } from './history';
 const CYCLES: Record<string, number> = { MEBL: 0.85, HBL: 0.55, UBL: 0.9, OGDC: 0.7, PPL: 0.4, MARI: 0.8, LUCK: 0.65, DGKC: 0.3, FCCL: 0.5, SYS: 0.35, TRG: 0.2, AVN: 0.1,
   // the rest of the pool, spread so every part of the ladder gets used
   MCB: 0.75, BAFL: 0.6, BOP: 0.25, BAHL: 0.5, ABL: 0.45, AKBL: 0.35, FABL: 0.4,
-  POL: 0.55, PSO: 0.8, SNGP: 0.3, ATRL: 0.45, APL: 0.6, SSGC: 0.15,
+  POL: 0.55,
   BWCL: 0.7, MLCF: 0.5, CHCC: 0.85, KOHC: 0.4, PIOC: 0.55, ACPL: 0.2,
   PTC: 0.65, AIRLINK: 0.9, NETSOL: 0.3, WTL: 0.2, TELE: 0.1,
   HUBC: 0.8, KEL: 0.6, KAPCO: 0.7, NPL: 0.45, NCPL: 0.55, PKGP: 0.9, EPQL: 0.3, LPL: 0.4, SPWL: 0.2, KOHE: 0.5,
-  FFC: 0.75, FATIMA: 0.85, EFERT: 0.55, LCI: 0.5, AHCL: 0.35, AGL: 0.6, LOTCHEM: 0.45, EPCL: 0.2, GCIL: 0.6, SITC: 0.4,
+  FFC: 0.75, FATIMA: 0.85, EFERT: 0.55, AHCL: 0.35, AGL: 0.6,
 };
+
+/**
+ * Which random history each company gets: any number no other company has. They
+ * are written out, not counted from the list, so adding or removing a company
+ * never changes how big another one is. The gaps are companies since taken out.
+ */
+const DRAWS: Record<string, number> = {
+  MEBL: 0, HBL: 1, UBL: 2, MCB: 3, BAFL: 4, BOP: 5, BAHL: 6, ABL: 7, AKBL: 8, FABL: 9,
+  OGDC: 10, PPL: 11, MARI: 12, POL: 13,
+  LUCK: 19, DGKC: 20, FCCL: 21, BWCL: 22, MLCF: 23, CHCC: 24, KOHC: 25, PIOC: 26, ACPL: 27,
+  SYS: 28, TRG: 29, AVN: 30, PTC: 31, AIRLINK: 32, NETSOL: 33, WTL: 34, TELE: 35,
+  HUBC: 36, KEL: 37, KAPCO: 38, NPL: 39, NCPL: 40, PKGP: 41, EPQL: 42, LPL: 43, SPWL: 44, KOHE: 45,
+  FFC: 46, FATIMA: 47, EFERT: 48, AHCL: 49, AGL: 50,
+};
+
+/** The seed for a company's cap history. */
+export function historySeed(ticker: string): number {
+  if (DRAWS[ticker] === undefined) throw new Error(`${ticker} needs its own number in DRAWS (capSeeds.ts)`);
+  return 1000 + DRAWS[ticker] * 31;
+}
 
 export const CAP_SEEDS: Record<string, CapSeed> = Object.fromEntries(COMPANIES.map((c) => [c.ticker, { cap: c.marketCap, cycle: CYCLES[c.ticker] }]));
 
 /** Each company's size, from its generated cap history. */
 export function simulatedSizes(): Record<string, CompanySize> {
   return Object.fromEntries(
-    COMPANIES.map((c, i) => {
-      const caps = generateCapHistory(CAP_SEEDS[c.ticker], 1000 + i * 31);
+    COMPANIES.map((c) => {
+      const caps = generateCapHistory(CAP_SEEDS[c.ticker], historySeed(c.ticker));
       return [c.ticker, computeSize(caps, SECTOR_BY_ID[c.sectorId].capRange, MARKET_CAP_RANGE)];
     }),
   );

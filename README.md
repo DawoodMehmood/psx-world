@@ -2,7 +2,7 @@
 
 A cartoon isometric city that visualizes the Pakistan Stock Exchange. See [SPEC.md](SPEC.md) for the full design and [DESIGN.md](DESIGN.md) for the data rules behind it (sizes, the level ladder, construction) and build notes.
 
-**Status: M3 done (full city), M4 polish under way.** The city has 36 companies on the map, six per district, picked from a pool of 56; you can swap any lot for another company of its sector. Each site climbs a 10-level ladder that follows the company's market cap, with its own art per sector (cement, banks, oil and gas, tech, power, fertilizer), and winds down again when the cap falls. The default scenario, *Two months on the Exchange* (40 days), has rallies, a halt, a market-wide selloff, an uneven recovery, companies that grow and companies that wind down. *Lucky Cement in focus* (39 days) is in the scenario picker. Districts and the whole market react too: park landmarks, lamps, bunting and traffic follow each sector; the Exchange's dome light and plaza crowd follow the market; the sky clouds over in a selloff and rains when the market is stormy. Company names, share counts and starting market caps are real; every price, volume and event is simulated.
+**Status: M3 done (full city), M4 polish under way.** The city has 33 companies on the map, up to six per district, picked from a pool of 46; you can swap any lot for another company of its sector. Each site climbs a 10-level ladder that follows the company's market cap, with its own art per sector (cement, banks, oil and gas, tech, power, fertilizer), and winds down again when the cap falls. The default scenario, *Two months on the Exchange* (40 days), has rallies, a halt, a market-wide selloff, an uneven recovery, companies that grow and companies that wind down. *Lucky Cement in focus* (39 days) is in the scenario picker. Districts and the whole market react too: park landmarks, lamps, bunting and traffic follow each sector; the Exchange's dome light and plaza crowd follow the market; the sky clouds over in a selloff and rains when the market is stormy. Company names, share counts and starting market caps are real; every price, volume and event is simulated.
 
 ## Run
 
@@ -62,10 +62,10 @@ Every archetype uses the same site plan (a vehicle strip along the side street, 
 ## Add a company
 
 1. Add an entry to `RAW_COMPANIES` in `src/config/companies.ts`: ticker, name, sector, market cap (Rs billions) and shares outstanding. The accent color is optional (one is derived from the ticker), and `scale` and the archetype are computed.
-2. It is now in its sector's pool, so it can be swapped in from a company's card. To put it in the default city, list it in `PICKS` in `src/config/roster.ts` (six per sector). Lots are given out by size, biggest at the back.
-3. Give it a starting point in `CYCLES` in `src/sim/capSeeds.ts` (0–1, where it stands in its own 5-year range). Without one its size can't be computed. A part in the scenarios is optional; `twoMonths.ts` picks up new companies as followers in their sector.
+2. It is now in its sector's pool, so it can be swapped in from a company's card. To put it in the default city, list it in `PICKS` in `src/config/roster.ts` (at most six per sector). Lots are given out by size, biggest at the back.
+3. In `src/sim/capSeeds.ts`, give it a starting point in `CYCLES` (0–1, where it stands in its own 5-year range) and an unused number in `DRAWS`. Without them its size can't be computed. A part in the scenarios is optional; `twoMonths.ts` picks up new companies as followers in their sector.
 
-Each district has eight lots and uses six; the count is `ROSTER_SIZE`. The level ladder is in `src/engine/ladder.ts`, and each archetype's art and decline are in its file in `src/world/buildings/`.
+Each district has eight lots and uses at most six (`MAX_ROSTER`); a sector with fewer companies uses fewer. The level ladder is in `src/engine/ladder.ts`, and each archetype's art and decline are in its file in `src/world/buildings/`.
 
 Building height comes from company size (market cap, which moves slowly) and finished upgrades. A day's price move never changes height (SPEC §7).
 
@@ -74,7 +74,7 @@ Building height comes from company size (market cap, which moves slowly) and fin
 Fertilizer, the sixth, is the example to follow; TypeScript points out most of the places that need an entry.
 
 1. **Land:** add the sector to `src/config/sectors.ts`, last, with a `cell`: its block in the city grid, where the Exchange is `[0, 0]`. Free blocks: `[-1, -1]` and `[1, 1]`; after those, blocks further out (a 2 or -2) add their own land. Avenues, streets to the neighbours, trees, rain and the widest zoom all follow (`src/config/layout.ts`).
-2. **Companies:** at least six in `companies.ts`, plus `ARCHETYPE_OF`, `SITE_TIERS`, the default roster and `CYCLES`.
+2. **Companies:** the sector's own in `companies.ts`, however few; don't fill it up from another PSX sector. Plus `ARCHETYPE_OF`, `SITE_TIERS`, the default roster, `CYCLES` and `DRAWS`.
 3. **Art:** a file in `src/world/buildings/` with all ten levels and the decline, its footprints in `siteFootprints.ts` (and `FOOTPRINTS` in `effects/posts.ts`), its vehicle in `agents.tsx`, and the park landmark in `scene/District.tsx`.
 4. **Events, sound, words:** `SECTOR_EFFECTS` in `EventEffects.tsx`, a loop in `src/sound/loops.ts`, `src/ui/explain.ts`, the legend, and a gallery entry.
 5. **Story and tests:** a part in `twoMonths.ts`, and the sector in the footprint, site-plan, sound and engine tests.

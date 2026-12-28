@@ -208,7 +208,7 @@ const PUFFS = 6;
 const dummy = new Object3D();
 
 /** Steam from a cooling tower: more of it, rising faster, with Activity; it stops in a power cut. */
-export function Steam({ y, r }: { y: number; r: number }) {
+function Steam({ y, r }: { y: number; r: number }) {
   const motion = useMotion();
   const mesh = useRef<InstancedMesh>(null);
   useFrame(() => {

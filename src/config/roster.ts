@@ -5,13 +5,14 @@ import { SECTORS, type SectorId } from './sectors';
 /*
  * Which company stands on which lot (DESIGN.md: lots are separate from
  * companies). A district has room for LOTS_PER_DISTRICT lots, nearest the
- * Exchange first; the roster fills the first ROSTER_SIZE of them. The default
- * six are hand-picked for variety of size, not the biggest N, and stand with the
- * biggest at the back so nobody is hidden (SPEC §3). A viewer can swap
- * any lot for another company of the same sector (store/useRosterStore.ts).
+ * Exchange first; the roster fills up to MAX_ROSTER of them, fewer in a
+ * sector with fewer companies. The default ones are hand-picked for variety of
+ * size, not the biggest N, and stand with the biggest at the back so nobody is
+ * hidden (SPEC §3). A viewer can swap any lot for another company of the same
+ * sector (store/useRosterStore.ts).
  */
 
-export const ROSTER_SIZE = 6;
+export const MAX_ROSTER = 6;
 export const LOTS_PER_DISTRICT = 8;
 
 export type Roster = Record<SectorId, string[]>;
@@ -19,11 +20,11 @@ export type Roster = Record<SectorId, string[]>;
 /** The companies on the map by default. Their order here doesn't matter. */
 const PICKS: Roster = {
   banks: ['MEBL', 'HBL', 'UBL', 'MCB', 'BAFL', 'BOP'],
-  oil: ['OGDC', 'PPL', 'MARI', 'POL', 'PSO', 'SNGP'],
+  oil: ['OGDC', 'PPL', 'MARI', 'POL'],
   cement: ['LUCK', 'DGKC', 'FCCL', 'BWCL', 'MLCF', 'CHCC'],
   tech: ['SYS', 'TRG', 'AVN', 'PTC', 'AIRLINK', 'NETSOL'],
   power: ['HUBC', 'KEL', 'KAPCO', 'NPL', 'PKGP', 'EPQL'],
-  fertilizer: ['FFC', 'FATIMA', 'EFERT', 'LCI', 'AHCL', 'AGL'],
+  fertilizer: ['FFC', 'FATIMA', 'EFERT', 'AHCL', 'AGL'],
 };
 
 /**
@@ -62,7 +63,7 @@ export function plotOf(roster: Roster, ticker: string): number | null {
  * lot, the two companies trade places; otherwise the old occupant leaves the map.
  */
 export function swapInto(roster: Roster, sectorId: SectorId, plot: number, ticker: string): Roster {
-  if (COMPANY_BY_TICKER[ticker]?.sectorId !== sectorId || plot < 0 || plot >= ROSTER_SIZE) return roster;
+  if (COMPANY_BY_TICKER[ticker]?.sectorId !== sectorId || plot < 0 || plot >= roster[sectorId].length) return roster;
   const next = cloneRoster(roster);
   const lots = next[sectorId];
   const from = lots.indexOf(ticker);
@@ -78,8 +79,9 @@ export function sanitizeRoster(raw: unknown): Roster {
   if (!raw || typeof raw !== 'object') return out;
   for (const s of SECTORS) {
     const saved = (raw as Record<string, unknown>)[s.id];
-    if (!Array.isArray(saved) || saved.length !== ROSTER_SIZE) continue;
-    const ok = saved.every((t) => typeof t === 'string' && COMPANY_BY_TICKER[t]?.sectorId === s.id) && new Set(saved).size === ROSTER_SIZE;
+    const size = DEFAULT_ROSTER[s.id].length;
+    if (!Array.isArray(saved) || saved.length !== size) continue;
+    const ok = saved.every((t) => typeof t === 'string' && COMPANY_BY_TICKER[t]?.sectorId === s.id) && new Set(saved).size === size;
     if (ok) out[s.id] = [...saved] as string[];
   }
   return out;

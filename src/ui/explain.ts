@@ -76,7 +76,7 @@ const DECLINE_LOOK: Record<Archetype, Partial<Record<Health, string>>> = {
   },
   fertilizer: {
     WEAK: 'the newest bagging hall is shut down, an ammonia sphere is left to rust, a truck bay is closed and the crew is cut back',
-    STRUGGLING: 'only the first bagging hall runs, the plume is gone, the crop has withered and weeds grow in the yard',
+    STRUGGLING: 'only the first bagging hall runs, the crop has withered and weeds grow in the yard',
   },
 };
 

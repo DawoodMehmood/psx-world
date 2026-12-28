@@ -185,14 +185,14 @@ export const FERT = {
   ammonia: { at: [6.0, 1.5], w: 3.6, d: 2.0 },
   /** Bagging halls in build order: the first is there from the start, then slots 0, 2 and 3. */
   halls: [
-    [7.4, 4.9],
-    [3.2, 4.9],
+    [7.4, 5.05],
+    [3.2, 5.05],
     [7.8, 8.2],
     [7.8, 12.2],
   ],
-  hall: { w: 3.6, d: 1.7, h: 1.15 },
-  /** The pellet belt: from the foot of the first tower along x, then along z into the first hall's back wall. */
-  feed: { from: 3.05, turn: 6.4, z: 3.2, to: 4.05, w: 0.4 },
+  hall: { w: 3.6, d: 1.5, h: 1.15 },
+  /** The pellet belt: from the foot of the first tower along x, then along z into the first hall's back wall. The gap in front of it is what keeps the halls from hiding it. */
+  feed: { from: 2.95, turn: 6.4, z: 2.85, to: 4.3, w: 0.4 },
   /** Where the belts from the halls beside the truck strip end. */
   beltEnd: 10.9,
   /** Ammonia spheres (slots 1 and 4). */

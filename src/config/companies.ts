@@ -31,7 +31,8 @@ const ARCHETYPE_OF: Record<SectorId, Archetype> = { banks: 'bank', oil: 'oil', c
 
 /**
  * Every company the city can show: the candidates for each district's lots.
- * Which six stand in a district is the roster's business (roster.ts).
+ * A sector here is one PSX sector: a short one stays short, it is not filled up
+ * from its neighbours. Who stands in a district is the roster's business (roster.ts).
  */
 const RAW_COMPANIES: RawCompany[] = [
   // banks
@@ -51,11 +52,6 @@ const RAW_COMPANIES: RawCompany[] = [
   { ticker: 'PPL', name: 'Pakistan Petroleum', sectorId: 'oil', marketCap: 582, accent: '#d23f3f', sharesOutstanding: 2720967548 },
   { ticker: 'MARI', name: 'Mari Energies', sectorId: 'oil', marketCap: 758, accent: '#e6a92e', sharesOutstanding: 1200622500 },
   { ticker: 'POL', name: 'Pakistan Oilfields', sectorId: 'oil', marketCap: 187.1, sharesOutstanding: 283855104 },
-  { ticker: 'PSO', name: 'Pakistan State Oil', sectorId: 'oil', marketCap: 168.5, sharesOutstanding: 469473300 },
-  { ticker: 'SNGP', name: 'Sui Northern Gas', sectorId: 'oil', marketCap: 58, sharesOutstanding: 634216665 },
-  { ticker: 'ATRL', name: 'Attock Refinery', sectorId: 'oil', marketCap: 99, sharesOutstanding: 106616250 },
-  { ticker: 'APL', name: 'Attock Petroleum', sectorId: 'oil', marketCap: 70.9, sharesOutstanding: 124416000 },
-  { ticker: 'SSGC', name: 'Sui Southern Gas', sectorId: 'oil', marketCap: 21.1, sharesOutstanding: 880916309 },
 
   // cement
   { ticker: 'LUCK', name: 'Lucky Cement', sectorId: 'cement', marketCap: 573, accent: '#d94b3d', sharesOutstanding: 1465000000 },
@@ -90,17 +86,12 @@ const RAW_COMPANIES: RawCompany[] = [
   { ticker: 'SPWL', name: 'Saif Power', sectorId: 'power', marketCap: 2.9, accent: '#5a6fd0', sharesOutstanding: 386471779 },
   { ticker: 'KOHE', name: 'Kohinoor Energy', sectorId: 'power', marketCap: 2.5, accent: '#8f6b3e', sharesOutstanding: 169458614 },
 
-  // fertilizer, all five listed on PSX, and chemicals to fill the pool (dps.psx.com.pk, 28 Dec 2026)
+  // fertilizer, all five listed on PSX (dps.psx.com.pk, 28 Dec 2026)
   { ticker: 'FFC', name: 'Fauji Fertilizer', sectorId: 'fertilizer', marketCap: 827.5, accent: '#2f8a3e', sharesOutstanding: 1439023262 },
   { ticker: 'FATIMA', name: 'Fatima Fertilizer', sectorId: 'fertilizer', marketCap: 308, accent: '#d9482f', sharesOutstanding: 2100000000 },
   { ticker: 'EFERT', name: 'Engro Fertilizers', sectorId: 'fertilizer', marketCap: 297.5, accent: '#2f74c9', sharesOutstanding: 1335299375 },
   { ticker: 'AHCL', name: 'Arif Habib Corporation', sectorId: 'fertilizer', marketCap: 54.8, accent: '#8a52b8', sharesOutstanding: 4216967470 },
   { ticker: 'AGL', name: 'Agritech', sectorId: 'fertilizer', marketCap: 26.7, accent: '#e0982a', sharesOutstanding: 599084224 },
-  { ticker: 'LCI', name: 'Lucky Core Industries', sectorId: 'fertilizer', marketCap: 78.5, accent: '#1f9a94', sharesOutstanding: 461795250 },
-  { ticker: 'LOTCHEM', name: 'Lotte Chemical Pakistan', sectorId: 'fertilizer', marketCap: 38.2, accent: '#c93a5c', sharesOutstanding: 1514207200 },
-  { ticker: 'EPCL', name: 'Engro Polymer & Chemicals', sectorId: 'fertilizer', marketCap: 30.1, accent: '#4a63c4', sharesOutstanding: 908923333 },
-  { ticker: 'GCIL', name: 'Ghani Chemical Industries', sectorId: 'fertilizer', marketCap: 16.7, accent: '#7d9a2a', sharesOutstanding: 570451931 },
-  { ticker: 'SITC', name: 'Sitara Chemical Industries', sectorId: 'fertilizer', marketCap: 10.8, accent: '#a8653a', sharesOutstanding: 21429407 },
 ];
 
 /** Scale is each company's place in its sector's cap range, so UBL (Rs 1,026B) reads bigger than MEBL (Rs 955B), and TRG far smaller than a placeholder would have said. */

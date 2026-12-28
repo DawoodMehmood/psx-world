@@ -2,7 +2,7 @@ import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import type { Group } from 'three';
 import { createRng } from '../../engine/rng';
-import { ROSTER_SIZE } from '../../config/roster';
+import { DEFAULT_ROSTER } from '../../config/roster';
 import { inflate, mainRoads, overlaps, parkRect, lotRect, districtStreets, center, outward, signSpot, LAND, BLOCK_PITCH, LOT_SIZE, SQUARE_HALF, type Rect } from '../../config/layout';
 import { SECTORS } from '../../config/sectors';
 import { Box, Car, Cyl, Trees, Ball, type Vec3 } from '../kit';
@@ -15,7 +15,7 @@ const TREE_GREENS = ['#4fa83d', '#5cb84a', '#3f9a3a', '#6cc04f'];
 
 function blockedRects(): Rect[] {
   // Occupied lots are left alone: each company draws its own reserved land and trees. The spare lots take scenery like any open ground.
-  const plots = SECTORS.flatMap((s) => Array.from({ length: ROSTER_SIZE }, (_, i) => lotRect(s.id, i)));
+  const plots = SECTORS.flatMap((s) => DEFAULT_ROSTER[s.id].map((_, i) => lotRect(s.id, i)));
   const plaza: Rect = { minX: -SQUARE_HALF, maxX: SQUARE_HALF, minZ: -SQUARE_HALF, maxZ: SQUARE_HALF };
   const roads = [...mainRoads(), ...SECTORS.flatMap((s) => districtStreets(s.id))];
   const signs = SECTORS.map((s) => {

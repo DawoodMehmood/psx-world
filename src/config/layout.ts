@@ -64,14 +64,14 @@ const OUTER = SECTORS.filter((s) => s.cell.some((c) => Math.abs(c) > 1));
 /**
  * Lot origins in (u, v), nearest the Exchange first. A district is a 3 × 3
  * grid of cells: eight lots and the park in the far corner. Lots 0–2 sit
- * where the original three always did.
+ * where the original three always did, and the first four make a square.
  */
 const LOT_UV: [number, number][] = [
   [11, 11],
   [27, 11],
   [11, 27],
-  [43, 11],
   [27, 27],
+  [43, 11],
   [11, 43],
   [43, 27],
   [27, 43],

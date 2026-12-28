@@ -53,12 +53,12 @@ Rules:
 - The city is a grid of blocks with an avenue between neighbours. The **PSX Exchange** has the middle block to itself: a domed building on a square with gardens and fountains.
 - The **districts** take the blocks around it, one each. Banks, tech, oil and cement have the four sides power and fertilizer a corner each; the other two corners are open ground for the next sectors, and further blocks can be added outside:
   - Commercial Banks: tidy downtown, glass towers, plazas
-  - Oil & Gas (exploration, marketing and refining): dusty industrial yard, rigs, tanks, pipelines
+  - Oil & Gas Exploration: dusty industrial yard, rigs, tanks, pipelines
   - Cement: quarry, kilns, silos, conveyors, truck yard
   - Tech & Communication: campus, data centers, antenna towers, network lines
   - Power (the corner between tech and cement): cooling towers, generator halls, pylons, coal yard
-  - Fertilizer & Chemicals (the corner between banks and oil): prilling towers, ammonia spheres, bagging halls, a test field
-- Each company gets a **lot**: a 14×14 piece of land reserved for its biggest possible site, with streets on all four sides. A district is a 3×3 grid of cells: eight lots and a park in the far corner. Six lots are in use; the other two are open ground.
+  - Fertilizer (the corner between banks and oil): prilling towers, ammonia spheres, bagging halls, a test field
+- Each company gets a **lot**: a 14×14 piece of land reserved for its biggest possible site, with streets on all four sides. A district is a 3×3 grid of cells: eight lots and a park in the far corner. Up to six lots are in use; the rest are open ground.
 - Lots are separate from companies: a **roster** says who stands where (§4).
 - Inside its lot, a company occupies a **site** whose depth depends on its **level** (§8). The site spans the lot's full width, starts at the lot's back edge (farthest from the camera) and grows toward the camera, so new buildings always appear in front of old ones. Land it hasn't grown into yet is grass and trees in front of it.
 - **Height rule:** from this camera a tall thing only hides what is behind it, toward the lot's back corner (a point *k* tiles behind at height *y* is hidden by something of height *h* when *k + y < h*). So tall buildings stand along the lot's two back edges, where nothing is behind them, and low buildings fill the middle and front. The same goes for companies in a district: the biggest stand on the lots furthest back, the smallest nearest the camera.
@@ -71,20 +71,20 @@ Rules:
 
 ## 4. Companies
 
-`config/companies.ts` holds the **pool**: 56 real PSX companies (10 banks, 9 oil and gas, 9 cement, 8 tech, 10 power, 10 fertilizer and chemicals). `config/roster.ts` holds the **default roster**, the six per district that stand on the map, picked by hand for variety of size:
+`config/companies.ts` holds the **pool**: 46 real PSX companies (10 banks, 4 oil and gas exploration, 9 cement, 8 tech, 10 power, 5 fertilizer). `config/roster.ts` holds the **default roster**, up to six per district that stand on the map, picked by hand for variety of size. **One district is one PSX sector:** a sector with fewer than six companies shows fewer, and is never filled up from another sector:
 
 | Sector | Default roster | Also in the pool |
 |---|---|---|
 | Commercial Banks | MEBL, HBL, UBL, MCB, BAFL, BOP | BAHL, ABL, AKBL, FABL |
-| Oil & Gas | OGDC, PPL, MARI, POL, PSO, SNGP | ATRL, APL, SSGC |
+| Oil & Gas Exploration | OGDC, PPL, MARI, POL | none |
 | Cement | LUCK, DGKC, FCCL, BWCL, MLCF, CHCC | KOHC, PIOC, ACPL |
 | Tech & Communication | SYS, TRG, AVN, PTC, AIRLINK, NETSOL | WTL, TELE |
 | Power | KEL, HUBC, KAPCO, NPL, PKGP, EPQL | NCPL, LPL, SPWL, KOHE |
-| Fertilizer & Chemicals | FFC, FATIMA, EFERT, LCI, AHCL, AGL | LOTCHEM, EPCL, GCIL, SITC |
+| Fertilizer | FFC, FATIMA, EFERT, AHCL, AGL | none |
 
 Each entry has a `ticker`, `name`, `sectorId`, `marketCap` (Rs billions), `sharesOutstanding` and an optional `accent`. The rest is derived: `scale` (0–1) is the company's place in its sector's market-cap range on a log scale, and the archetype comes from the sector.
 
-**Swaps.** A viewer can put any other company of the sector on a lot from the company card; one already on another lot trades places. The choice is saved in that browser only, and "Back to the default city" clears it. Sector and market state always read the whole pool, so a swap never changes a district's mood.
+**Swaps.** A viewer can put any other company of the sector on a lot from the company card; one already on another lot trades places (in a sector with no spares, that is all there is to do). The choice is saved in that browser only, and "Back to the default city" clears it. Sector and market state always read the whole pool, so a swap never changes a district's mood.
 
 ## 5. Time model
 
@@ -190,7 +190,7 @@ The other archetypes follow the same rule:
 | Health | Banks | Oil & Gas | Tech | Power | Fertilizer |
 |---|---|---|---|---|---|
 | WEAK | front-most building closed: TO LET board, windows dark | newest pumpjack shut in: still, grey, red tag | front-most building closed: servers or windows dark, TO LET board | newest generator hall shut down: grey, dark, red tag; a cooling tower goes cold | newest bagging hall shut down: grey, dark, red tag; newest ammonia sphere rusting |
-| STRUGGLING | only the HQ open; ATM out, fountain dry, weeds | only the first pumpjack runs; flare out, tanks rusting, dry scrub | only the HQ open; café shut, lawn overgrown | only the first generator and cooling tower run; weeds | only the first hall runs; no plume, spheres rusted, crop withered, weeds |
+| STRUGGLING | only the HQ open; ATM out, fountain dry, weeds | only the first pumpjack runs; flare out, tanks rusting, dry scrub | only the HQ open; café shut, lawn overgrown | only the first generator and cooling tower run; weeds | only the first hall runs; spheres rusted, crop withered, weeds |
 
 Banks and tech close their front-most building first rather than the newest, so the first closure is always in view; the HQ never closes. All archetypes also close bays and cut the crew as cement does.
 
@@ -379,11 +379,11 @@ State engine + scenario source + demo bar. One company (start with LUCK; the cem
 *Done when:* stepping through a short script visibly takes LUCK from quiet → busy → frenzy → big move, while its neighbors stay unchanged. **If this doesn't feel good, we fix the visual language before going on.**
 
 **M3 — Full city** *(done)*
-All companies (12 then, 36 on the map now, with growth and decline visuals for banks, oil and tech following the cement pattern), sector and market state, sky and Exchange reactions, the full demo scenario, company and district panels, legend.
+All companies (12 then, 33 on the map now, with growth and decline visuals for banks, oil and tech following the cement pattern), sector and market state, sky and Exchange reactions, the full demo scenario, company and district panels, legend.
 *Done when:* every row of the §14 table can be seen happening.
 
 **M4 — Polish** *(under way)*
-Done: the level ladder with its art for every sector, a fifth and a sixth sector (power, fertilizer and chemicals), a city grid with the Exchange in the middle and room for more sectors, light patches in place of flags, the lab, six companies per sector with swaps, the asset gallery and editor, reduced-motion support, proximity sound, a desktop performance pass (~960 draw calls in the opening view then, ~1,180 with the power district and the new layout, ~1,300 with fertilizer).
+Done: the level ladder with its art for every sector, a fifth and a sixth sector (power, fertilizer), a city grid with the Exchange in the middle and room for more sectors, light patches in place of flags, the lab, up to six companies per sector with swaps, the asset gallery and editor, reduced-motion support, proximity sound, a desktop performance pass (~960 draw calls in the opening view then, ~1,180 with the power district and the new layout, ~1,300 with fertilizer).
 Open: nothing scheduled. The app is desktop first; phone performance (`?perf` on a real phone) is parked.
 
 **M5 — Real data ready** *(done)*

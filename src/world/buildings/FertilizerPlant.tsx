@@ -9,7 +9,6 @@ import { UpgradeSite } from '../construction/UpgradeSite';
 import { Ball, Blob, Box, Cone, Cyl, GEO, mat, Roof, Rope } from '../kit';
 import { agentCount, useMotion } from '../motion';
 import { Static } from '../Static';
-import { Steam } from './PowerPlant';
 import { ActivityWindows, BAY_Z, BayLines, BayVehicles, ClosedBay, isBuilt, openBays, runningCount, Slots, TIER_BAYS, upgradeDone, Weeds, type SlotDesign } from './shared';
 import { FERT } from './siteFootprints';
 import { prillTowerBands, prillTowerHeight } from './sitePlan';
@@ -26,7 +25,7 @@ import type { ArchetypeProps } from './types';
  *   back-left edge  ammonia spheres (tiers 2 and 3)
  *   the middle      stacked sacks (tier 2) and a test field (tier 3)
  *
- * Activity sets the falling pellets, the plume, the sacks on the belts, the lit
+ * Activity sets the falling pellets, the sacks on the belts, the lit
  * windows and the trucks. Decline shuts the newest hall and rusts the newest
  * sphere; struggling leaves one hall, a dry field and weeds.
  */
@@ -129,8 +128,8 @@ export function FertilizerPlant(props: ArchetypeProps) {
   const second = prillTowerHeight(scale, false) * 0.68;
   return (
     <group>
-      <PrillTower at={[prill.at[0], prill.at[1]]} r={prill.r} height={height} bands={prillTowerBands(scale)} accent={accent} plume={h > 0} />
-      {upgradeDone(props, SECOND_TOWER) && <PrillTower at={[secondPrill.at[0], secondPrill.at[1]]} r={secondPrill.r} height={second} bands={1} accent={accent} plume={h > 0} />}
+      <PrillTower at={[prill.at[0], prill.at[1]]} r={prill.r} height={height} bands={prillTowerBands(scale)} accent={accent} />
+      {upgradeDone(props, SECOND_TOWER) && <PrillTower at={[secondPrill.at[0], secondPrill.at[1]]} r={secondPrill.r} height={second} bands={1} accent={accent} />}
       <AmmoniaPlant accent={accent} second={upgradeDone(props, SECOND_CONVERTER)} />
       <PelletBelt accent={accent} />
 
@@ -163,7 +162,7 @@ const PELLETS = 20;
 const dummy = new Object3D();
 
 /** A concrete shaft with the spray house on top. White pellets fall behind the dark slot that faces the camera, thicker and faster with Activity. */
-function PrillTower({ at, r, height, bands, accent, plume }: { at: [number, number]; r: number; height: number; bands: number; accent: string; plume: boolean }) {
+function PrillTower({ at, r, height, bands, accent }: { at: [number, number]; r: number; height: number; bands: number; accent: string }) {
   const motion = useMotion();
   const pellets = useRef<InstancedMesh>(null);
   const slotW = r * 0.62;
@@ -204,7 +203,6 @@ function PrillTower({ at, r, height, bands, accent, plume }: { at: [number, numb
       <group rotation={[0, Math.PI / 4, 0]}>
         <instancedMesh ref={pellets} args={[GEO.ball, mat('#ffffff', 0.35), PELLETS]} frustumCulled={false} />
       </group>
-      {plume && <Steam y={height + 1.3} r={r * 0.4} />}
     </group>
   );
 }

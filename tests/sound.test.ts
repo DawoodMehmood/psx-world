@@ -80,7 +80,7 @@ describe('proximity', () => {
 
   it('hears only the district in view, whichever one it is', () => {
     for (const s of SECTORS) {
-      const mix = sectorMix(at(s.id, 4, 2), DEFAULT_ROSTER, all);
+      const mix = sectorMix(at(s.id, 3, 2), DEFAULT_ROSTER, all);
       expect(mix[s.id].gain).toBeGreaterThan(0.9);
       for (const o of SECTORS) if (o.id !== s.id) expect(mix[o.id].gain).toBeLessThan(0.05);
     }
