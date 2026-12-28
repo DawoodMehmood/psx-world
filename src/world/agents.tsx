@@ -8,6 +8,7 @@ import { Static } from './Static';
 import { agentCount, useMotion } from './motion';
 import { wobble } from './calm';
 import { useDraft } from './editDraft';
+import { RollPrint } from './buildings/prints';
 
 const HELMETS = ['#ffcf3a', '#ffffff', '#ff8a2a'];
 
@@ -347,6 +348,12 @@ export function ClothTruck(props: { cab: string; rolls: string[]; __src?: string
         {stack.map(([z, y], i) => (
           <group key={i} position={[-0.35, y, z]}>
             <Cyl r={0.118} h={1.4} rot={[0, 0, Math.PI / 2]} color={rolls[i % rolls.length]} low center />
+            {/* the rolls that can be seen from above are printed, as on the racks */}
+            {i > 1 && (
+              <group rotation={[0, Math.PI / 2, 0]}>
+                <RollPrint kind={i === 4 ? 'diamonds' : 'flowers'} r={0.118} length={1.4} on={rolls[i % rolls.length]} accent={cab} shift={i} />
+              </group>
+            )}
             <Cyl r={0.045} h={1.48} rot={[0, 0, Math.PI / 2]} color="#e9d9b8" low center shadow={false} />
           </group>
         ))}

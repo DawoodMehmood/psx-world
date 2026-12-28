@@ -5,6 +5,7 @@ import { SITE_TIERS } from '../../config/companies';
 import { HEALTH, type SlotState } from '../../engine/types';
 import { crewMax } from '../../engine/visual';
 import { ClothTruck, Workers, type Lane } from '../agents';
+import { DIAMOND, FLOWER, RollPrint, type Print } from './prints';
 import { wobble } from '../calm';
 import { UpgradeSite } from '../construction/UpgradeSite';
 import { Ball, Box, Cone, Cyl, GEO, mat, Roof, Rope } from '../kit';
@@ -51,6 +52,12 @@ const RAW = '#f6f1e2';
 
 /** The cloth a mill makes: its own color, and six that go with any. */
 export const cloths = (accent: string) => [accent, '#f2b632', '#e0564a', '#2f9a8f', '#f3e9d2', '#7d5bbe', '#e87fa3'];
+
+/** The rolls on a truck, bottom three then top two: what the line prints rides on top. */
+const truckload = (accent: string) => {
+  const c = cloths(accent);
+  return [c[5], c[1], c[3], accent, c[6]];
+};
 
 const LANES: Lane[][] = [
   [
@@ -170,7 +177,7 @@ export function TextileMill(props: ArchetypeProps) {
           {!open.includes(z) && <ClosedBay z={z} />}
         </Static>
       ))}
-      <BayVehicles bays={open} vehicle={(i) => <ClothTruck cab={i % 2 === 0 ? accent : '#f4f4f2'} rolls={cloths(accent)} />} />
+      <BayVehicles bays={open} vehicle={(i) => <ClothTruck cab={i % 2 === 0 ? accent : '#f4f4f2'} rolls={truckload(accent)} />} />
 
       <Slots designs={SLOTS} props={props} />
 
@@ -335,40 +342,6 @@ function lineCloth(accent: string): BufferGeometry {
   return g;
 }
 
-/** A flower lying flat: five round petals to be tinted, and a darker heart. */
-const FLOWER = (() => {
-  const [at, up, paint]: number[][] = [[], [], []];
-  const disc = (cx: number, cz: number, y: number, r: number, shade: number) => {
-    for (let k = 0; k < 7; k++) {
-      const [a, b] = [(k / 7) * Math.PI * 2, ((k + 1) / 7) * Math.PI * 2];
-      at.push(cx, y, cz, cx + Math.sin(a) * r, y, cz + Math.cos(a) * r, cx + Math.sin(b) * r, y, cz + Math.cos(b) * r);
-      for (let v = 0; v < 3; v++) {
-        up.push(0, 1, 0);
-        paint.push(shade, shade * 0.75, shade * 0.45);
-      }
-    }
-  };
-  for (let k = 0; k < 5; k++) {
-    const a = (k / 5) * Math.PI * 2;
-    disc(Math.sin(a) * 0.6, Math.cos(a) * 0.6, 0, 0.42, 1);
-  }
-  for (let v = 0; v < paint.length; v++) paint[v] = 1;
-  disc(0, 0, 0.1, 0.32, 0.8);
-  const g = new BufferGeometry();
-  g.setAttribute('position', new BufferAttribute(new Float32Array(at), 3));
-  g.setAttribute('normal', new BufferAttribute(new Float32Array(up), 3));
-  g.setAttribute('color', new BufferAttribute(new Float32Array(paint), 3));
-  return g;
-})();
-/** A diamond lying flat, taller than wide. */
-const DIAMOND = (() => {
-  const g = new BufferGeometry();
-  const [a, b, c, d] = [[0, 0, 1.35], [1, 0, 0], [0, 0, -1.35], [-1, 0, 0]];
-  g.setAttribute('position', new BufferAttribute(new Float32Array([a, b, c, a, c, d].flat()), 3));
-  g.setAttribute('normal', new BufferAttribute(new Float32Array(Array.from({ length: 6 }, () => [0, 1, 0]).flat()), 3));
-  g.setAttribute('color', new BufferAttribute(new Float32Array(18).fill(1), 3));
-  return g;
-})();
 const FLOWER_PAINT = new MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
 /** The print, scattered so that no rows show: [share of the pattern's length, across, size, tint]. It repeats without a seam. */
 const PRINT: [number, number, number, number][] = Array.from({ length: 34 }, (_, i) => [
@@ -516,9 +489,9 @@ const clothSway = (t: number, y: number, top: number, strip: number) => 0.09 + w
 const TEARS: ({ cut: number; streams: boolean } | null)[] = [null, { cut: 0.52, streams: false }, { cut: 0.74, streams: true }, { cut: 0.46, streams: false }, { cut: 0.8, streams: true }, { cut: 0.6, streams: false }];
 
 /** The strips with a print on them; the others are striped. The first carries the flowers of the cloth on the line. */
-const PRINTS: ('flowers' | 'diamonds' | null)[] = ['flowers', null, 'diamonds', null, null, 'flowers'];
+const PRINTS: (Print | null)[] = ['flowers', null, 'diamonds', null, null, 'flowers'];
 /** What is printed on piece `i` of such a strip: [across, up, size], from the piece's middle. */
-const printOn = (kind: 'flowers' | 'diamonds', i: number): [number, number, number][] => {
+const printOn = (kind: Print, i: number): [number, number, number][] => {
   if (kind === 'diamonds') return i % 2 ? [[0, 0, 0.1]] : [[-0.2, 0, 0.075], [0.2, 0, 0.075]];
   const u = [-0.17, 0.15, -0.03, 0.2, -0.21, 0.07][i % 6];
   const big: [number, number, number] = [u, 0.03 * Math.sin(i * 2.3), [0.115, 0.09, 0.105][i % 3]];
@@ -529,7 +502,7 @@ const printOn = (kind: 'flowers' | 'diamonds', i: number): [number, number, numb
 function DryingTower({ height, accent, seed, faded, studio }: { height: number; accent: string; seed: number; faded: boolean; studio: boolean }) {
   const motion = useMotion();
   const mesh = useRef<InstancedMesh>(null);
-  const prints = useRef<Record<'flowers' | 'diamonds', InstancedMesh | null>>({ flowers: null, diamonds: null });
+  const prints = useRef<Record<Print, InstancedMesh | null>>({ flowers: null, diamonds: null });
   const top = height - 0.12;
   const pieces = useMemo(() => {
     const colors = cloths(accent);
@@ -555,7 +528,7 @@ function DryingTower({ height, accent, seed, faded, studio }: { height: number; 
     return out;
   }, [accent, seed, faded, top]);
   const motifs = useMemo(() => {
-    const out: Record<'flowers' | 'diamonds', { piece: number; at: Matrix4; across: number; size: number; color: string }[]> = { flowers: [], diamonds: [] };
+    const out: Record<Print, { piece: number; at: Matrix4; across: number; size: number; color: string }[]> = { flowers: [], diamonds: [] };
     const count: Record<number, number> = {};
     pieces.forEach(({ side, strip, base, trim, hem }, piece) => {
       const i = (count[strip] = (count[strip] ?? -1) + 1);
@@ -811,11 +784,14 @@ function Rack({ index, accent, seed, health }: ArchetypeProps & { index: number 
                 // a gap here and there on the top row
                 if (row && (i * 3 + seed + index) % 5 === 0) return null;
                 const c = colors[(i * 3 + row * 2 + seed + index) % 7];
+                // about half are printed, and always those in the color that is on the line now
+                const kind: Print | null = c === accent || (i + row) % 4 === 1 ? 'flowers' : (i + row) % 4 === 3 ? 'diamonds' : null;
                 const px = x(i) + row * r;
                 const y = r + row * r * 1.74;
                 return (
                   <group key={`${row}${i}`} position={[px, y, 0]}>
                     <Cyl r={r * 0.97} h={d - 0.26} rot={[Math.PI / 2, 0, 0]} color={c} center />
+                    {kind && <RollPrint kind={kind} r={r * 0.97} length={d - 0.26} on={c} accent={accent} shift={i + row * 2} />}
                     <Cyl r={r * 0.36} h={d - 0.16} rot={[Math.PI / 2, 0, 0]} color="#e9d9b8" low center shadow={false} />
                   </group>
                 );
