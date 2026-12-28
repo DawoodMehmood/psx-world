@@ -228,7 +228,7 @@ Level 1 is the core site and always exists. **Footprint** (rows of the 14×14 lo
 | 3 | U | taller stack |
 | 4 | B + site | second cooling tower (and the coal heap) |
 | 5 | B | third generator hall |
-| 6 | U | two more transformers; second pylon, lines across the yard |
+| 6 | U | two more transformers; second pylon, lines down the yard |
 | 7 | B + site | fourth generator hall |
 | 8 | B | third cooling tower |
 | 9 | B | solar field |

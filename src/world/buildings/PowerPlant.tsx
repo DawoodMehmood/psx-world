@@ -46,7 +46,7 @@ const LANES: Lane[][] = [
     [1.6, 5.85, 10.6, 5.85],
   ],
   [
-    [10.7, 6.4, 10.7, 9.6],
+    [11.15, 6.4, 11.15, 9.6],
     [4.0, 9.7, 10.4, 9.7],
   ],
   [
@@ -346,7 +346,7 @@ function Switchyard({ accent, big }: { accent: string; big: boolean }) {
 
 // ── the lines ────────────────────────────────────────────────────────────────
 
-/** The way the wires run across the yard, from the first pylon to the second. */
+/** The way the wires run down the yard, from the first pylon to the second. */
 const [P1, P2] = POWER.pylons;
 const ACROSS = Math.atan2(P2[0] - P1[0], P2[1] - P1[1]);
 /** How far each wire hangs from the pylon's middle, along its arm. */
@@ -390,7 +390,7 @@ const SAG = 0.7;
 const WIRE_STEPS = 8;
 const SPARKS = 6;
 
-/** A point along the run: from the switchyard up to the pylon, then (once there is a second pylon) across the yard on a sagging wire. */
+/** A point along the run: from the switchyard up to the pylon, then (once there is a second pylon) down the yard on a sagging wire. */
 function along(f: number, across: boolean, side: number, out: Object3D) {
   const [sx, sz] = POWER.switchyard.at;
   const armX = Math.cos(ACROSS) * ARM * side;

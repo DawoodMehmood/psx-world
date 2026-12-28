@@ -146,10 +146,10 @@ export const POWER = {
   /** The wind turbine the last upgrade adds. */
   turbine: { at: [8.8, 0.8] },
   switchyard: { at: [9.4, 2.7], w: 2.8, d: 1.5 },
-  /** The first pylon, and the one across the yard that the level-6 upgrade adds. */
+  /** The first pylon, and the one further down the yard that the level-6 upgrade adds. In line with the site, so their arms show from the camera. */
   pylons: [
-    [10.5, 0.95],
-    [0.8, 6.05],
+    [10.4, 0.95],
+    [10.4, 6.75],
   ],
   coal: { at: [4.9, 8.1], r: 0.95 },
   solar: { at: [4.8, 12.1], w: 2.0, d: 3.2 },
