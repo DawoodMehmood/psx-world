@@ -323,7 +323,7 @@ All archetypes also cone off bays and reduce the crew in proportion.
 | **Oil & Gas** | a gusher shooting up from the wellhead | black smoke column |
 | **Cement** | confetti and bright kiln glow | dust cloud over the yard |
 | **Tech** | drone light show | rain cloud; partial window blackout |
-| **Power** | arcs of electricity from the pylon to the cooling tower | power cut: windows dark, steam and sparks stop |
+| **Power** | arcs of electricity from the pylon to the transformer | power cut: windows dark, steam and sparks stop |
 | **Fertilizer** | a beanstalk up the prilling tower, green and gold confetti | a cloud of yellow-green gas over the yard |
 
 ## 7. Timescales and late joiners

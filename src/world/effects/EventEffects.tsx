@@ -603,15 +603,15 @@ function Beanstalk(p: EffectProps) {
 const ARC_STEPS = 12;
 const ARC_COLORS = ['#fff3a0', '#9fe4ff', '#ffffff'];
 
-/** Power, big move up: arcs of electricity leap from the pylon over the plant to the first cooling tower, in a shower of sparks. */
+/** Power, big move up: arcs of electricity leap from the pylon's arms down to the transformer, in a shower of sparks. */
 function Surge(p: EffectProps) {
-  const { magnitude, top, depth, seed } = p;
+  const { magnitude, depth, seed } = p;
   const arcs = 2 + Math.round(magnitude);
   const mesh = useRef<InstancedMesh>(null);
   const material = useMemo(() => new MeshBasicMaterial({ color: '#c9f1ff', toneMapped: false }), []);
   const points = useMemo(() => Array.from({ length: ARC_STEPS + 1 }, () => new Vector3()), []);
   const [ax, az] = postOffset([POWER.pylons[0][0], POWER.pylons[0][1]], depth);
-  const [bx, bz] = postOffset([POWER.towers[0].at[0], POWER.towers[0].at[1]], depth);
+  const [bx, bz] = postOffset([POWER.transformer.at[0], POWER.transformer.at[1]], depth);
   useFrame(({ clock }) => {
     const m = mesh.current;
     if (!m) return;
@@ -625,8 +625,12 @@ function Surge(p: EffectProps) {
       points.forEach((v, i) => {
         const f = i / ARC_STEPS;
         const free = i === 0 || i === ARC_STEPS ? 0 : 1;
-        const rise = Math.sin(Math.PI * f) * (1 + a * 0.8);
-        v.set(ax + (bx - ax) * f + jag(i, 0) * free, PYLON_H + (top - 2.4 - PYLON_H) * f + rise + jag(i, 1) * free, az + (bz - az) * f + jag(i, 2) * free);
+        // each arc leaves its own end of an arm and bows out to that side
+        const side = a % 2 ? 1 : -1;
+        const from = ax + side * 0.7;
+        const bow = Math.sin(Math.PI * f) * (0.7 + a * 0.35);
+        const topY = PYLON_H - 0.6;
+        v.set(from + (bx - from) * f + side * bow + jag(i, 0) * free, topY + (POWER.transformer.top - topY) * f + bow * 0.5 + jag(i, 1) * free * 0.5, az + (bz - az) * f + jag(i, 2) * free);
       });
       for (let i = 0; i < ARC_STEPS; i++) {
         const [from, to] = [points[i], points[i + 1]];

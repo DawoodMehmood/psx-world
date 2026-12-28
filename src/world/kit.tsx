@@ -272,15 +272,15 @@ const fract = (n: number) => n - Math.floor(n);
 
 const UP = new THREE.Vector3(0, 1, 0);
 
-/** A thin line between two points: guy ropes, tie-downs. */
-export function Rope({ from, to, color = '#3a3328', r = 0.025 }: { from: Vec3; to: Vec3; color?: string; r?: number }) {
+/** A thin line between two points: guy ropes, tie-downs. Casts no shadow unless asked to, for struts that carry something. */
+export function Rope({ from, to, color = '#3a3328', r = 0.025, shadow = false }: { from: Vec3; to: Vec3; color?: string; r?: number; shadow?: boolean }) {
   const a = new THREE.Vector3(...from);
   const b = new THREE.Vector3(...to);
   const dir = b.clone().sub(a);
   const len = dir.length();
   const q = new THREE.Quaternion().setFromUnitVectors(UP, dir.normalize());
   const mid = a.add(b).multiplyScalar(0.5);
-  return <mesh geometry={GEO.cylLow} material={mat(color)} position={mid} quaternion={q} scale={[r, len, r]} />;
+  return <mesh geometry={GEO.cylLow} material={mat(color)} position={mid} quaternion={q} scale={[r, len, r]} castShadow={shadow} />;
 }
 
 export const TARP_BLUE = '#3d7fd9';

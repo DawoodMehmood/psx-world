@@ -152,8 +152,9 @@ export const coolingTowerHeight = (scale: number) => 4 + scale * 1.8;
 export const coolingTowerBands = (scale: number) => 1 + Math.round(scale * 4);
 /** The boiler house's stack; the level-3 upgrade makes it a good deal taller. */
 export const stackHeight = (scale: number, upgraded: boolean) => 4.6 + scale * 1.4 + (upgraded ? 1.7 : 0);
-/** Where the wires hang on a pylon. */
-export const PYLON_H = 4.4;
+/** A pylon's height, and half the width of its base. */
+export const PYLON_H = 4.8;
+export const PYLON_BASE = 0.55;
 
 // ── fertilizer ───────────────────────────────────────────────────────────────
 

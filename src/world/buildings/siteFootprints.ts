@@ -1,4 +1,4 @@
-import { BAY_Z } from './sitePlan';
+import { BAY_Z, PYLON_BASE } from './sitePlan';
 
 /*
  * Ground footprints of everything that can stand on a bank, oil, tech, power or fertilizer site
@@ -146,6 +146,8 @@ export const POWER = {
   /** The wind turbine the last upgrade adds. */
   turbine: { at: [8.8, 0.8] },
   switchyard: { at: [9.4, 2.7], w: 2.8, d: 1.5 },
+  /** The first transformer, which the wires and the arcs of a big jump go to: the tops of its insulators. */
+  transformer: { at: [10.0, 2.7], top: 1.23 },
   /** The first pylon, and the one further down the yard that the level-6 upgrade adds. In line with the site, so their arms show from the camera. */
   pylons: [
     [10.4, 0.95],
@@ -164,7 +166,7 @@ export function powerFootprints(): Rect[] {
     rect('stack', POWER.stack.at[0], POWER.stack.at[1], 0.9, 0.9),
     rect('wind turbine', POWER.turbine.at[0], POWER.turbine.at[1], 0.6, 0.6),
     rect('switchyard', switchyard.at[0], switchyard.at[1], switchyard.w, switchyard.d),
-    ...POWER.pylons.map((p, i) => rect(`pylon ${i}`, p[0], p[1], 0.8, 0.8)),
+    ...POWER.pylons.map((p, i) => rect(`pylon ${i}`, p[0], p[1], PYLON_BASE * 2 + 0.1, PYLON_BASE * 2 + 0.1)),
     rect('coal heap', coal.at[0], coal.at[1], coal.r * 2, coal.r * 2),
     rect('solar field', solar.at[0], solar.at[1], solar.w, solar.d),
     ...bays(),

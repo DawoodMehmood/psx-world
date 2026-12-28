@@ -11,7 +11,7 @@ import { agentCount, useMotion } from '../motion';
 import { Static } from '../Static';
 import { ActivityWindows, BAY_Z, BayLines, BayVehicles, ClosedBay, isBuilt, openBays, runningCount, Slots, TIER_BAYS, upgradeDone, Weeds, type SlotDesign } from './shared';
 import { POWER } from './siteFootprints';
-import { coolingTowerBands, coolingTowerHeight, PYLON_H, stackHeight } from './sitePlan';
+import { coolingTowerBands, coolingTowerHeight, PYLON_BASE, PYLON_H, stackHeight } from './sitePlan';
 import type { ArchetypeProps } from './types';
 
 /*
@@ -131,8 +131,8 @@ export function PowerPlant(props: ArchetypeProps) {
       <BoilerHouse accent={accent} control={control} dark={h <= 0} />
       <Stack scale={scale} tall={upgradeDone(props, TALL_STACK)} />
       <Switchyard accent={accent} big={bigYard} />
-      <Pylon at={[POWER.pylons[0][0], POWER.pylons[0][1]]} />
-      {bigYard && <Pylon at={[POWER.pylons[1][0], POWER.pylons[1][1]]} />}
+      <Pylon at={[POWER.pylons[0][0], POWER.pylons[0][1]]} lower={bigYard} />
+      {bigYard && <Pylon at={[POWER.pylons[1][0], POWER.pylons[1][1]]} lower />}
       <PowerLine across={bigYard} />
       {control && <WindTurbine at={[turbine.at[0], turbine.at[1]]} height={6.6} blade={1.7} accent={accent} />}
 
@@ -319,11 +319,12 @@ function Stack({ scale, tall }: { scale: number; tall: boolean }) {
 /** Transformers on a gravel bed: one, or three once the second line is up. */
 function Switchyard({ accent, big }: { accent: string; big: boolean }) {
   const { at, w, d } = POWER.switchyard;
+  const FIRST = POWER.transformer.at[0] - at[0];
   return (
     <group position={[at[0], 0, at[1]]}>
       <Static>
         <Box size={[w, 0.06, d]} color="#a8a59c" shadow={false} />
-        {(big ? [-0.92, 0, 0.92] : [0.5]).map((x) => (
+        {(big ? [-1, -0.2, FIRST] : [FIRST]).map((x) => (
           <group key={x} position={[x, 0.06, 0.1]}>
             <Box size={[0.66, 0.75, 0.8]} color="#77858d" />
             <Box size={[0.68, 0.12, 0.82]} at={[0, 0.5, 0]} color={accent} shadow={false} />
@@ -349,60 +350,97 @@ function Switchyard({ accent, big }: { accent: string; big: boolean }) {
 /** The way the wires run down the yard, from the first pylon to the second. */
 const [P1, P2] = POWER.pylons;
 const ACROSS = Math.atan2(P2[0] - P1[0], P2[1] - P1[1]);
-/** How far each wire hangs from the pylon's middle, along its arm. */
-const ARM = 0.6;
-const WIRE_Y = PYLON_H - 0.75;
+/** How far each wire hangs from the pylon's middle, along its arm: the upper arm, and the wider lower one. */
+const ARM = 0.75;
+const LOWER_ARM = 0.95;
+const ARM_Y = PYLON_H - 0.6;
+const LOWER_ARM_Y = PYLON_H - 1.4;
+/** The wires hang this far below their arm, on insulators. */
+const HANG = 0.28;
+const WIRE_Y = ARM_Y - HANG;
 
-/** A lattice pylon, its arms square to the wires. */
-function Pylon({ at }: { at: [number, number] }) {
-  const legs: [number, number][] = [
-    [1, 1],
-    [-1, 1],
-    [-1, -1],
-    [1, -1],
-  ];
+/** A pylon's outline, [height, half-width]: splayed legs up to a waist, then a slim body, then a point. The bracing crosses between each two. */
+const PYLON_PROFILE: [number, number][] = [
+  [0, PYLON_BASE],
+  [1.15, 0.4],
+  [2.1, 0.27],
+  [2.85, 0.17],
+  [LOWER_ARM_Y, 0.15],
+  [ARM_Y, 0.12],
+  [PYLON_H, 0.02],
+];
+const CORNERS: [number, number][] = [
+  [1, 1],
+  [-1, 1],
+  [-1, -1],
+  [1, -1],
+];
+
+/** A lattice grid pylon, its arms square to the wires. The lower arm carries wires too once there is a second pylon to string them to. */
+function Pylon({ at, lower }: { at: [number, number]; lower: boolean }) {
+  const steel = '#75828a';
+  const corner = (k: number, i: number): Vec3 => {
+    const [y, w] = PYLON_PROFILE[k];
+    const [x, z] = CORNERS[i % 4];
+    return [x * w, y, z * w];
+  };
   return (
     <group position={[at[0], 0, at[1]]} rotation={[0, ACROSS, 0]}>
       <Static>
-        {legs.map(([x, z], i) => {
-          const [nx, nz] = legs[(i + 1) % 4];
-          return (
-            <group key={i}>
-              <Rope from={[x * 0.32, 0, z * 0.32]} to={[x * 0.05, PYLON_H, z * 0.05]} color="#75828a" r={0.045} />
-              {[0.1, 0.4].map((f) => (
-                <Rope key={f} from={[x * (0.32 - 0.27 * f), PYLON_H * f, z * (0.32 - 0.27 * f)]} to={[nx * (0.32 - 0.27 * (f + 0.3)), PYLON_H * (f + 0.3), nz * (0.32 - 0.27 * (f + 0.3))]} color="#8f9aa1" r={0.025} />
-              ))}
+        {PYLON_PROFILE.slice(1).map((_, k) =>
+          CORNERS.map((_, i) => (
+            <group key={`${k}${i}`}>
+              <Rope from={corner(k, i)} to={corner(k + 1, i)} color={steel} r={k < 3 ? 0.05 : 0.04} shadow />
+              {k < 5 && (
+                <>
+                  <Rope from={corner(k, i)} to={corner(k + 1, i + 1)} color="#94a0a7" r={0.026} shadow />
+                  <Rope from={corner(k, i + 1)} to={corner(k + 1, i)} color="#94a0a7" r={0.026} shadow />
+                  <Rope from={corner(k + 1, i)} to={corner(k + 1, i + 1)} color={steel} r={0.026} shadow />
+                </>
+              )}
             </group>
-          );
-        })}
-        {[PYLON_H - 0.5, PYLON_H - 1.2].map((y) => (
-          <Box key={y} size={[ARM * 2 + 0.2, 0.08, 0.1]} at={[0, y, 0]} color="#75828a" />
-        ))}
-        {[-ARM, ARM].map((x) => (
-          <Cyl key={x} r={0.05} h={0.25} at={[x, WIRE_Y, 0]} color="#a4532f" low shadow={false} />
-        ))}
+          )),
+        )}
+        {(
+          [
+            [ARM_Y, ARM, true],
+            [LOWER_ARM_Y, LOWER_ARM, lower],
+          ] as const
+        ).map(([y, reach, wired]) =>
+          [-1, 1].map((side) => (
+            <group key={`${y}${side}`}>
+              <Box size={[reach, 0.07, 0.1]} at={[(side * reach) / 2, y - 0.035, 0]} color={steel} />
+              {/* the brace from above that makes the arm taper */}
+              <Rope from={[side * 0.08, y + 0.3, 0]} to={[side * reach, y + 0.03, 0]} color={steel} r={0.03} shadow />
+              {wired && <Cyl r={0.055} h={HANG} at={[side * (reach - 0.03), y - HANG, 0]} color="#a4532f" low shadow={false} />}
+            </group>
+          )),
+        )}
       </Static>
     </group>
   );
 }
 
-const SAG = 0.7;
+const SAG = 0.45;
 const WIRE_STEPS = 8;
 const SPARKS = 6;
 
 /** A point along the run: from the switchyard up to the pylon, then (once there is a second pylon) down the yard on a sagging wire. */
 function along(f: number, across: boolean, side: number, out: Object3D) {
-  const [sx, sz] = POWER.switchyard.at;
-  const armX = Math.cos(ACROSS) * ARM * side;
-  const armZ = -Math.sin(ACROSS) * ARM * side;
-  const feed = across ? 0.2 : 1;
+  const { at, top } = POWER.transformer;
+  const feed = across ? 0.25 : 1;
   if (f < feed) {
     const p = f / feed;
-    out.position.set(sx + 0.5 + (P1[0] + armX - sx - 0.5) * p, 1.2 + (WIRE_Y - 1.2) * p, sz + (P1[1] + armZ - sz) * p);
-  } else {
-    const p = (f - feed) / (1 - feed);
-    out.position.set(P1[0] + armX + (P2[0] - P1[0]) * p, WIRE_Y - SAG * 4 * p * (1 - p), P1[1] + armZ + (P2[1] - P1[1]) * p);
+    const x = at[0] + side * 0.18;
+    out.position.set(x + (P1[0] + Math.cos(ACROSS) * ARM * side - x) * p, top + (WIRE_Y - top) * p, at[1] + (P1[1] - Math.sin(ACROSS) * ARM * side - at[1]) * p);
+    return out;
   }
+  return strung((f - feed) / (1 - feed), side, ARM, WIRE_Y, out);
+}
+
+/** A point on a wire hanging between the two pylons. */
+function strung(p: number, side: number, arm: number, y: number, out: Object3D) {
+  out.position.set(P1[0] + Math.cos(ACROSS) * arm * side + (P2[0] - P1[0]) * p, y - SAG * 4 * p * (1 - p), P1[1] - Math.sin(ACROSS) * arm * side + (P2[1] - P1[1]) * p);
   return out;
 }
 
@@ -413,8 +451,11 @@ function PowerLine({ across }: { across: boolean }) {
   const wires = useMemo(() => {
     const o = new Object3D();
     const point = (f: number, side: number): Vec3 => along(f, across, side, o).position.toArray() as Vec3;
-    const stops = across ? [0, ...Array.from({ length: WIRE_STEPS + 1 }, (_, i) => 0.2 + (0.8 * i) / WIRE_STEPS)] : [0, 0.9999];
-    return [-1, 1].flatMap((side) => stops.slice(1).map((f, i) => ({ from: point(stops[i], side), to: point(f, side) })));
+    const stops = across ? [0, ...Array.from({ length: WIRE_STEPS + 1 }, (_, i) => 0.25 + (0.75 * i) / WIRE_STEPS)] : [0, 0.9999];
+    const upper = [-1, 1].flatMap((side) => stops.slice(1).map((f, i) => ({ from: point(stops[i], side), to: point(f, side) })));
+    if (!across) return upper;
+    const low = (i: number, side: number): Vec3 => strung(i / WIRE_STEPS, side, LOWER_ARM, LOWER_ARM_Y - HANG, o).position.toArray() as Vec3;
+    return [...upper, ...[-1, 1].flatMap((side) => Array.from({ length: WIRE_STEPS }, (_, i) => ({ from: low(i, side), to: low(i + 1, side) })))];
   }, [across]);
   useFrame(() => {
     const m = sparks.current;
