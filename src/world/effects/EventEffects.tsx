@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { AdditiveBlending, Color, CylinderGeometry, MeshBasicMaterial, MeshStandardMaterial, Object3D, RingGeometry, TorusGeometry, Vector3, type Group, type InstancedMesh, type Mesh } from 'three';
+import { AdditiveBlending, Color, CylinderGeometry, MeshBasicMaterial, MeshStandardMaterial, Object3D, RingGeometry, TorusGeometry, Vector3, type Group, type InstancedMesh, type Material, type Mesh } from 'three';
 import type { Archetype } from '../../config/companies';
 import { createRng } from '../../engine/rng';
 import type { EventType, MarketEvent } from '../../engine/types';
@@ -8,7 +8,7 @@ import { LOT_SIZE } from '../../config/layout';
 import { Ball, Box, Cyl, GEO, mat } from '../kit';
 import { useMotion } from '../motion';
 import { blink, effectTime, isCalm, particles, useCalm, wobble } from '../calm';
-import { BANK, OIL, POWER, TECH } from '../buildings/siteFootprints';
+import { BANK, FERT, OIL, POWER, TECH } from '../buildings/siteFootprints';
 import { PYLON_H } from '../buildings/sitePlan';
 import { eventPosts, postOffset, POST_BASE_R } from './posts';
 
@@ -34,6 +34,7 @@ const SECTOR_EFFECTS: Partial<Record<Archetype, Partial<Record<EventType, (p: Ef
   oil: { BIG_UP: Gusher, BIG_DOWN: SmokeColumn },
   tech: { BIG_UP: DroneShow, BIG_DOWN: CampusStorm },
   power: { BIG_UP: Surge, BIG_DOWN: PowerCut },
+  fertilizer: { BIG_UP: Beanstalk, BIG_DOWN: GasLeak },
 };
 
 /**
@@ -333,7 +334,7 @@ function DustStorm(p: EffectProps) {
   );
 }
 
-function DustCloud({ magnitude, size, seed }: EffectProps) {
+function DustCloud({ magnitude, size, seed, material = mat('#c8b48e') }: EffectProps & { material?: Material }) {
   const n = particles(Math.round(7 + magnitude * 6), useCalm());
   const puffs = useRef<(Mesh | null)[]>([]);
   const spots = useMemo(() => {
@@ -359,7 +360,7 @@ function DustCloud({ magnitude, size, seed }: EffectProps) {
             puffs.current[i] = el;
           }}
           geometry={GEO.blob}
-          material={mat('#c8b48e')}
+          material={material}
         />
       ))}
     </>
@@ -517,6 +518,86 @@ function CampusStorm(p: EffectProps) {
 function PowerCut(p: EffectProps) {
   useBlackout();
   return <Alarm {...p} smoke={false} />;
+}
+
+/** Fertilizer, big move down: the sirens, and a yellow-green cloud of leaking gas rolling across the yard. */
+function GasLeak(p: EffectProps) {
+  const gas = useMemo(() => new MeshBasicMaterial({ color: '#c4e02e', transparent: true, opacity: 0.68, depthWrite: false }), []);
+  return (
+    <>
+      <Alarm {...p} smoke={false} />
+      <DustCloud {...p} material={gas} />
+    </>
+  );
+}
+
+const VINE_STEPS = 44;
+const LEAVES = 13;
+const VINE_TURNS = 3.2;
+const HARVEST = ['#4fa83d', '#8ccf4d', '#ffd23f', '#f2cb55', '#ffffff'];
+
+/** Fertilizer, big move up: a beanstalk shoots up round the prilling tower and flowers at the top, in a burst of green and gold. */
+function Beanstalk(p: EffectProps) {
+  const { magnitude, top, depth } = p;
+  const vine = useRef<InstancedMesh>(null);
+  const leaves = useRef<InstancedMesh>(null);
+  const flower = useRef<Group>(null);
+  const [x, z] = postOffset([FERT.prill.at[0], FERT.prill.at[1]], depth);
+  const height = top - 0.9;
+  const age = useAge();
+  useFrame(({ clock }) => {
+    const t = age(clock.elapsedTime);
+    // fast at first, slowing as it nears the top; when calm it is simply there
+    const grown = isCalm() ? 1 : 1 - (1 - Math.min(1, t / 2.4)) ** 2;
+    const place = (f: number, out: number) => {
+      const a = f * VINE_TURNS * Math.PI * 2 + 0.6;
+      const r = FERT.prill.r + out;
+      dummy.position.set(Math.cos(a) * r, 0.2 + f * height, Math.sin(a) * r);
+      return a;
+    };
+    for (let i = 0; i < VINE_STEPS; i++) {
+      const f = i / (VINE_STEPS - 1);
+      place(f, 0.16);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.setScalar(f <= grown ? 0.34 - f * 0.14 : 0.0001);
+      dummy.updateMatrix();
+      vine.current?.setMatrixAt(i, dummy.matrix);
+    }
+    for (let i = 0; i < LEAVES; i++) {
+      const f = (i + 0.7) / LEAVES;
+      const a = place(f, 0.55);
+      const open = Math.max(0.0001, Math.min(1, (grown - f) * 7));
+      dummy.rotation.set(0, -a, 0.35 + wobble(Math.sin(clock.elapsedTime * 2 + i)) * 0.12);
+      dummy.scale.set(0.5 * open, 0.09 * open, 0.3 * open);
+      dummy.updateMatrix();
+      leaves.current?.setMatrixAt(i, dummy.matrix);
+    }
+    dummy.rotation.set(0, 0, 0);
+    if (vine.current) vine.current.instanceMatrix.needsUpdate = true;
+    if (leaves.current) leaves.current.instanceMatrix.needsUpdate = true;
+    if (flower.current) flower.current.scale.setScalar(Math.max(0.0001, Math.min(1, (grown - 0.9) * 10)) * (0.9 + magnitude * 0.4));
+  });
+  return (
+    <>
+      <group position={[x, 0, z]}>
+        <instancedMesh ref={vine} args={[GEO.blob, mat('#3f9a3a'), VINE_STEPS]} frustumCulled={false} castShadow />
+        <instancedMesh ref={leaves} args={[GEO.blob, mat('#7cc647'), LEAVES]} frustumCulled={false} />
+        <group ref={flower} position={[0, height + 0.9, 0]}>
+          {/* turned to face the camera */}
+          <group rotation={[0, Math.PI / 4, 0]}>
+            <group rotation={[-0.6, 0, 0]}>
+              {Array.from({ length: 8 }, (_, i) => {
+                const a = (i / 8) * Math.PI * 2;
+                return <Ball key={i} r={0.3} at={[Math.cos(a) * 0.55, Math.sin(a) * 0.55, 0]} color="#ffd23f" />;
+              })}
+              <Ball r={0.42} at={[0, 0, 0.12]} color="#a8642c" />
+            </group>
+          </group>
+        </group>
+      </group>
+      <Fireworks {...p} palette={HARVEST} />
+    </>
+  );
 }
 
 const ARC_STEPS = 12;

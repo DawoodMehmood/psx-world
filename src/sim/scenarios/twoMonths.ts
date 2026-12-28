@@ -16,7 +16,7 @@ const without = (xs: string[], drop: string[]) => xs.filter((t) => !drop.include
 /**
  * Every company the city can show has a part in the story. The three the story
  * is about keep their own beats; the rest of their sector follows a quieter
- * leader (UBL, PPL, DGKC and TRG; the power followers share one), so district moods read with a full roster.
+ * leader (UBL, PPL, DGKC and TRG; the power and fertilizer followers share one each), so district moods read with a full roster.
  */
 const OIL = inSector('oil');
 const CEMENT = inSector('cement');
@@ -25,6 +25,8 @@ const OIL_FOLLOWERS = without(inSector('oil'), ['OGDC', 'PPL', 'MARI']);
 const CEMENT_FOLLOWERS = without(inSector('cement'), ['LUCK', 'DGKC', 'FCCL']);
 const POWER = inSector('power');
 const POWER_FOLLOWERS = without(POWER, ['HUBC', 'KEL']);
+const FERTILIZER = inSector('fertilizer');
+const FERTILIZER_FOLLOWERS = without(FERTILIZER, ['FFC', 'EFERT', 'FATIMA']);
 const TECH_FOLLOWERS = without(inSector('tech'), ['SYS', 'TRG', 'AVN']);
 
 const SEGMENTS: Segment[] = [
@@ -51,6 +53,9 @@ const SEGMENTS: Segment[] = [
   // the zigzag nets half a swing up, so a matching drift down ends the day flat
   [['AVN'], 12, 12, { zigzag: 2, drift: -1.5, volume: 2.2 }],
 
+  // Fauji Fertilizer jumps on heavy trading
+  [['FFC'], 11, 11, { drift: 4.5, volume: 4.5 }],
+
   // 14–15: a broad selloff, day 15 the worst
   ['*', 14, 14, { drift: -2.2, volume: 1.8 }],
   ['*', 15, 15, { drift: -5, volume: 3.2 }],
@@ -68,6 +73,9 @@ const SEGMENTS: Segment[] = [
   [POWER, 16, 25, { drift: 0.4, volume: 1.1 }],
   [POWER, 20, 22, { gap: 1, drift: 0.5, volume: 1.7 }],
   [['HUBC'], 22, 22, { gap: 1, drift: 0.5, volume: 1.7, dividendTick: 3 }],
+  // fertilizer has its three days a little later
+  [FERTILIZER, 16, 25, { drift: 0.4, volume: 1.1 }],
+  [FERTILIZER, 23, 25, { gap: 1, drift: 0.5, volume: 1.7 }],
   // a relief rally: nearly everything jumps for a day
   ['*', 17, 17, { gap: 1.2, drift: 0.6, volume: 1.6 }],
   [['MARI'], 16, 40, { drift: 1.1, volume: 1.3 }],
@@ -85,6 +93,14 @@ const SEGMENTS: Segment[] = [
   [['HUBC'], 26, 40, { drift: 0.7, volume: 1.2 }],
   [['KEL'], 28, 40, { drift: -1.1, volume: 0.8 }],
   [POWER_FOLLOWERS, 26, 40, { drift: 0.1 }],
+  [['FFC'], 26, 40, { drift: 0.2 }],
+  [['EFERT'], 26, 40, { drift: 0.8, volume: 1.3 }],
+  [['EFERT'], 36, 36, { drift: 0.8, volume: 1.5, dividendTick: 3 }],
+  [FERTILIZER_FOLLOWERS, 26, 40, { drift: 0.1 }],
+  // Fatima drops hard in one day, then keeps sliding
+  [['FATIMA'], 26, 32, { drift: -0.3 }],
+  [['FATIMA'], 33, 33, { drift: -5.5, volume: 4.5 }],
+  [['FATIMA'], 34, 40, { drift: -1, volume: 0.8 }],
 ];
 
 function plan(ticker: string, day: number): DayPlan | undefined {
@@ -114,7 +130,7 @@ export const twoMonths: Scenario = {
     8: 'The banks rally for a fourth day.',
     9: 'Cement weakens: fewer trucks, slower conveyors.',
     10: 'Cement: DGKC is halted mid-day; only its plot freezes.',
-    11: 'Cement keeps sliding on thin trading.',
+    11: 'Fertilizer: FFC jumps on heavy trading, and a beanstalk shoots up its tower. Cement keeps sliding.',
     12: 'Tech: AVN swings wildly and ends flat: everything on its plot runs, but there is no direction.',
     13: 'FCCL has turned weak, and LUCK is close behind.',
     14: 'A market-wide selloff starts: shadows fall over every district and the sky clouds over.',
@@ -128,7 +144,7 @@ export const twoMonths: Scenario = {
     22: 'Power rallies for a third day, and HUBC announces a dividend.',
     23: 'Oil: MARI has climbed steadily since the selloff.',
     24: 'HBL has started to slide.',
-    25: 'The recovery runs on in banks and tech.',
+    25: 'Fertilizer: every company has opened higher for three days, and the district rallies.',
     26: 'Oil: OGDC begins a long slide.',
     27: "HBL and OGDC turn weak: HBL's office wing is TO LET, OGDC shuts in a pumpjack.",
     28: 'MARI is thriving after weeks of steady gains.',
@@ -136,10 +152,10 @@ export const twoMonths: Scenario = {
     30: 'MARI keeps climbing.',
     31: "Cement: FCCL's health is back to steady.",
     32: 'MEBL edges up, while HBL and OGDC sink to new lows.',
-    33: 'Cement: FCCL keeps recovering; LUCK and DGKC barely move.',
+    33: 'Fertilizer: FATIMA drops hard on heavy selling, and gas leaks across its yard.',
     34: 'Tech: SYS keeps growing.',
     35: 'Power: HUBC keeps climbing while K-Electric slides, its newest generator shut down.',
-    36: 'MEBL and SYS keep climbing.',
+    36: 'Fertilizer: EFERT, climbing for weeks, announces a dividend.',
     37: 'Banks hold their gains; HBL and OGDC keep sliding.',
     38: 'PPL and TRG edge up.',
     39: 'FCCL and MARI keep climbing.',

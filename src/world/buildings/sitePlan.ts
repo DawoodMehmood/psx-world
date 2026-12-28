@@ -154,3 +154,9 @@ export const coolingTowerBands = (scale: number) => 1 + Math.round(scale * 4);
 export const stackHeight = (scale: number, upgraded: boolean) => 4.6 + scale * 1.4 + (upgraded ? 1.7 : 0);
 /** Where the wires hang on a pylon. */
 export const PYLON_H = 4.4;
+
+// ── fertilizer ───────────────────────────────────────────────────────────────
+
+/** The prilling tower: taller, with more bands, for a bigger company; the level-3 upgrade raises it. */
+export const prillTowerHeight = (scale: number, upgraded: boolean) => 5 + scale * 2.4 + (upgraded ? 1.2 : 0);
+export const prillTowerBands = (scale: number) => 1 + Math.round(scale * 5);

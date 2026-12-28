@@ -126,7 +126,7 @@ describe('proximity', () => {
   });
 
   /** The loudest single tone from 400 to 2,200 Hz in half a second of a sector's loop. */
-  const loudestIn = (id: 'oil' | 'power') => {
+  const loudestIn = (id: 'oil' | 'power' | 'fertilizer') => {
     const rate = 8000;
     let seed = 1;
     const loop = sectorLoop(id, rate, () => (seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -155,8 +155,13 @@ describe('proximity', () => {
     for (let from = 0; from < 12; from += 1) expect(loudest(from), `${from} s`).toBeLessThan(0.02);
   });
 
+  it('pours loose pellets at the fertilizer plant, with no whine at any moment', () => {
+    const loudest = loudestIn('fertilizer');
+    for (let from = 0; from < 14; from += 1) expect(loudest(from), `${from} s`).toBeLessThan(0.02);
+  });
+
   it('has no steady beat in the sites that once sounded like a train', () => {
-    for (const id of ['banks', 'oil', 'cement', 'power'] as const)
+    for (const id of ['banks', 'oil', 'cement', 'power', 'fertilizer'] as const)
       for (const start of [1, 77, 4242]) {
         let seed = start;
         expect(beat(sectorLoop(id, 8000, () => (seed = (seed * 16807) % 2147483647) / 2147483647), 8000), `${id} ${start}`).toBeLessThan(0.35);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LOT_SIZE } from '../src/config/layout';
 import { cornerOffset, cornerPost, eventPosts, POST_BASE_R, spotIsFree } from '../src/world/effects/posts';
-import { derrickBands, derrickHeight, flareHeight, FEED_BELT, HOPPER, HOPPER_OPENING, KILN_CX, KILN_LEN, KILN_START, PREHEATER_X, STOCKPILES, BURNER_X, cementFootprints, cementSilos, cementSpots, hides, KILN_Z, siloBands, siloHeight, preheaterBands, preheaterHeight } from '../src/world/buildings/sitePlan';
+import { derrickBands, derrickHeight, flareHeight, FEED_BELT, HOPPER, HOPPER_OPENING, KILN_CX, KILN_LEN, KILN_START, PREHEATER_X, STOCKPILES, BURNER_X, cementFootprints, cementSilos, cementSpots, hides, KILN_Z, prillTowerBands, prillTowerHeight, siloBands, siloHeight, preheaterBands, preheaterHeight } from '../src/world/buildings/sitePlan';
 
 describe('cement layout: nothing low hides behind a silo', () => {
   const spots = cementSpots();
@@ -48,7 +48,7 @@ describe('size shows in the number of bands', () => {
 });
 
 describe('event poles', () => {
-  const archetypes = ['cement', 'bank', 'oil', 'tech', 'power'] as const;
+  const archetypes = ['cement', 'bank', 'oil', 'tech', 'power', 'fertilizer'] as const;
 
   it.each(archetypes.flatMap((a) => [6, 10, 14].map((d) => [a, d] as const)))('%s at depth %d: three distinct poles, each inside the pad and clear of every part', (archetype, depth) => {
     const { lightA, lightB, siren } = eventPosts(archetype, depth);
@@ -154,5 +154,13 @@ describe('oil sizes and upgrades', () => {
     expect(derrickBands(0.97)).toBeGreaterThan(derrickBands(0.4));
     expect(derrickHeight(0.8, true)).toBeGreaterThan(derrickHeight(0.8, false));
     expect(flareHeight(true)).toBeGreaterThan(flareHeight(false));
+  });
+});
+
+describe('fertilizer sizes and upgrades', () => {
+  it('a bigger company has a taller prilling tower with more bands, and the upgrade raises it', () => {
+    expect(prillTowerHeight(0.97, false)).toBeGreaterThan(prillTowerHeight(0.4, false));
+    expect(prillTowerBands(0.97)).toBeGreaterThan(prillTowerBands(0.4));
+    expect(prillTowerHeight(0.5, true)).toBeGreaterThan(prillTowerHeight(0.5, false));
   });
 });

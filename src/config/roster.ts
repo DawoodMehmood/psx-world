@@ -23,6 +23,7 @@ const PICKS: Roster = {
   cement: ['LUCK', 'DGKC', 'FCCL', 'BWCL', 'MLCF', 'CHCC'],
   tech: ['SYS', 'TRG', 'AVN', 'PTC', 'AIRLINK', 'NETSOL'],
   power: ['HUBC', 'KEL', 'KAPCO', 'NPL', 'PKGP', 'EPQL'],
+  fertilizer: ['FFC', 'FATIMA', 'EFERT', 'LCI', 'AHCL', 'AGL'],
 };
 
 /**

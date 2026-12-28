@@ -234,6 +234,21 @@ Level 1 is the core site and always exists. **Footprint** (rows of the 14×14 lo
 | 9 | B | solar field |
 | 10 | U | glass control room on the boiler house; wind turbine |
 
+### Fertilizer (fertilizer plant)
+
+| Lvl | Type | Adds |
+|---|---|---|
+| 1 | core | prilling tower, ammonia plant, bagging hall with its belt |
+| 2 | B | second bagging hall |
+| 3 | U | taller prilling tower |
+| 4 | B + site | ammonia sphere (and the sack yard) |
+| 5 | B | third bagging hall |
+| 6 | U | third converter and a gas drum on the ammonia plant |
+| 7 | B + site | fourth bagging hall |
+| 8 | B | second ammonia sphere |
+| 9 | B | test field |
+| 10 | U | second prilling tower |
+
 ### Adding another sector
 
 A sector is complete when it defines: **the 10-level ladder, its closure order (§6), its activity actors, its hard-up effect, its hard-down effect, and its district landmark.** Everything else is shared. The files to touch are listed in README, *Add a sector*.
@@ -285,6 +300,7 @@ Closure applies to the newest ⌈⅓⌉ (WEAK) of built **buildings**; upgrades 
 | **Cement** | newest kiln line mothballed under tarp, no smoke; about a third of bays coned off | only the first kiln line; most bays closed; windows boarded, silos patched, weeds |
 | **Tech** | front-most building closed: servers dark, TO LET board | only the HQ open; café shut, lawn overgrown |
 | **Power** | newest generator hall shut down: grey, dark, red tag; newest cooling tower cold | only the first hall and cooling tower run; weeds |
+| **Fertilizer** | newest bagging hall shut down: grey, dark, red tag; newest ammonia sphere rusting | only the first hall runs; no plume, spheres rusted, crop withered, weeds |
 
 All archetypes also cone off bays and reduce the crew in proportion.
 
@@ -297,6 +313,7 @@ All archetypes also cone off bays and reduce the crew in proportion.
 | **Cement** | slow conveyor, one truck parked | fast conveyor, trucks in every bay, kiln glow, thick smoke |
 | **Tech** | rare data pulses on the network line | rapid pulses, lit server windows, delivery drones over the HQ |
 | **Power** | thin steam, a rare spark on the lines | thick steam, fast generator fans, sparks racing on the lines, coal trucks in every bay |
+| **Fertilizer** | a trickle of pellets, few sacks on the belts | pellets streaming, full belts, sack trucks in every bay |
 
 ### Hard-move effects, per sector
 
@@ -307,6 +324,7 @@ All archetypes also cone off bays and reduce the crew in proportion.
 | **Cement** | confetti and bright kiln glow | dust cloud over the yard |
 | **Tech** | drone light show | rain cloud; partial window blackout |
 | **Power** | arcs of electricity from the pylon to the cooling tower | power cut: windows dark, steam and sparks stop |
+| **Fertilizer** | a beanstalk up the prilling tower, green and gold confetti | a cloud of yellow-green gas over the yard |
 
 ## 7. Timescales and late joiners
 
@@ -357,7 +375,7 @@ If the live source only provides daily or delayed data, the fast factors update 
 
 - **Prices are as published**, not adjusted. Splits and bonus issues go in `splits` and the adapter restates older prices and volumes. Cash dividends and rights issues are not adjusted for.
 - **`shares`** is the count now, after every split. Past market caps are adjusted close × that count, so other changes in share count are missed.
-- **Every company in the pool** is needed, not just the 30 on the map, because any lot can be swapped. Bad or missing data throws an error that lists the problems.
+- **Every company in the pool** is needed, not just the 36 on the map, because any lot can be swapped. Bad or missing data throws an error that lists the problems.
 - **No bar on a trading day** means nothing traded: the last close stands and the site is quiet. It is not a halt; `halt: [from, to]` on a bar is, in ticks 0–7.
 - **History:** at least 20 days before the replay for health and activity, 250 for a cycle position, about 1,250 for the full five years.
 - **Inside a day is assumed.** Daily data has four prices, so the 8 ticks run open → low → high → close on an up day (high first on a down day), with volume spread evenly. Closes, health and day volume are exact; volatility and the time of day of a move are not. A feed with intraday prices should fill `observations` itself.
@@ -451,7 +469,7 @@ Open the **Lab tab of the bottom dock** (next to Player; or press **B**, or "Ope
 
 ### More companies per sector: lots and rosters (built)
 
-- **Lots are separate from companies.** A district is a 3×3 grid of cells (eight lots plus the park in the far corner); the middle nine blocks are 188 wide. `config/roster.ts` says who stands where: six per district by default (hand-picked for variety of size, not top-N by cap), chosen from a pool of 46 real companies (10 banks, 9 oil and gas, 9 cement, 8 tech, 10 power). Oil is now "Oil & Gas" and includes marketing and refining names, since only four exploration companies are listed.
+- **Lots are separate from companies.** A district is a 3×3 grid of cells (eight lots plus the park in the far corner); the middle nine blocks are 188 wide. `config/roster.ts` says who stands where: six per district by default (hand-picked for variety of size, not top-N by cap), chosen from a pool of 56 real companies (10 banks, 9 oil and gas, 9 cement, 8 tech, 10 power, 10 fertilizer and chemicals). Oil is now "Oil & Gas" and includes marketing and refining names, since only four exploration companies are listed.
 - **Bigger companies stand further back** (28 December 2026), so tall buildings don't hide small ones. The default roster sorts each district's six by market cap onto its lots, back to front, whichever block the district is in; a test checks it. It uses the starting market cap, so companies keep their lots as they grow or shrink, and a viewer's own swaps stay where they put them.
 - **Swaps are personal.** The company card has "Company on this lot": pick any company of that sector; choosing one already on another lot trades places. Saved in this browser only (`psx-world-roster`); "Back to the default city" clears it. Pure logic and tests in `config/roster.ts`. A swap changes the lot instantly: the site snaps to the new company's level, with no wind-down and rebuild yet.
 - **Sectors read all their companies.** Sector breadth and mood use the whole pool, shown or not, so the district's mood does not change when you swap. The demo scenario has every pool company follow a leader in its sector.
@@ -468,6 +486,15 @@ Open the **Lab tab of the bottom dock** (next to Player; or press **B**, or "Ope
 - **Companies:** ten, with prices and share counts read from dps.psx.com.pk on 28 December 2026. The same licence question as for the other companies' figures applies (§10).
 - **Sound:** mains hum that stops at 200 Hz, a low turbine rumble and an uneven sigh of steam. A test checks that nothing whines above it.
 - **Cost:** 25% more companies on the map for about 13% more draw calls and 14% more triangles in the opening view. Figures are in the skill's 2026-12-28 entry.
+
+### A sixth sector: fertilizer and chemicals (built)
+
+- **Why chemicals are in it:** PSX lists only five live fertilizer companies (FFC, FATIMA, EFERT, AHCL and AGL; FFBL merged into FFC in 2024, and Engro Holdings is listed under investment companies). A district needs six and spares to swap in, so it also takes chemical makers, the way Oil & Gas takes marketing and refining. All five fertilizer companies are on the map, with Lucky Core Industries as the sixth.
+- **AHCL** is Arif Habib Corporation, a holding company that PSX itself files under fertilizer.
+- **The prilling tower** is the sector's signature: white pellets fall behind a slot that faces the camera, thicker with Activity. Its height and bands show size.
+- **Block:** `[-1, 1]`, between banks and oil, opposite power.
+- **Events only scale with size:** a small company's crash is too small to fire a hard-move effect, so the day-33 crash belongs to FATIMA, not AGL.
+- **Sound:** a low blower, pellets pouring (separate ticks, not hiss, which sounds like static) and full sacks landing. Tested for whine and steady beats.
 
 ## 12. Items to tune by eye, and open questions
 

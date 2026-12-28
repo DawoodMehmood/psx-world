@@ -1,6 +1,6 @@
 import type { Archetype } from '../../config/companies';
 import { LOT_SIZE } from '../../config/layout';
-import { bankFootprints, oilFootprints, powerFootprints, techFootprints, type Rect } from '../buildings/siteFootprints';
+import { bankFootprints, fertilizerFootprints, oilFootprints, powerFootprints, techFootprints, type Rect } from '../buildings/siteFootprints';
 import { cementFootprints } from '../buildings/sitePlan';
 
 /**
@@ -36,7 +36,7 @@ export function cornerOffset(corner: Corner, depth: number): Spot {
 /** Any site position, relative to the centre of the site. */
 export const postOffset = ([x, z]: Spot, depth: number): Spot => [x - LOT_SIZE / 2, z - depth / 2];
 
-const FOOTPRINTS: Record<Archetype, () => Rect[]> = { cement: cementFootprints, bank: bankFootprints, oil: oilFootprints, tech: techFootprints, power: powerFootprints };
+const FOOTPRINTS: Record<Archetype, () => Rect[]> = { cement: cementFootprints, bank: bankFootprints, oil: oilFootprints, tech: techFootprints, power: powerFootprints, fertilizer: fertilizerFootprints };
 
 /** Whether a pole at `spot` keeps clear of every part that exists at this depth. */
 export function spotIsFree(archetype: Archetype, depth: number, [x, z]: Spot): boolean {

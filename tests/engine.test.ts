@@ -173,6 +173,10 @@ describe('Two months on the Exchange', () => {
     expect(types(22, 'HUBC')).toContain('DIVIDEND');
     expect(snaps[(21 - 1) * TICKS_PER_DAY + 4].sectors.power.mood).toBe('RALLY');
     expect(['WEAK', 'STRUGGLING']).toContain(at(35, 0).KEL.health);
+    expect(types(11, 'FFC')).toEqual(expect.arrayContaining(['VOLUME_SPIKE', 'BIG_UP']));
+    expect(types(33, 'FATIMA')).toContain('BIG_DOWN');
+    expect(types(36, 'EFERT')).toContain('DIVIDEND');
+    expect(snaps[(25 - 1) * TICKS_PER_DAY + 4].sectors.fertilizer.mood).toBe('RALLY');
   });
 
   it('grows MEBL and SYS up the ladder while OGDC and HBL wind down', () => {
@@ -205,7 +209,7 @@ describe('Two months on the Exchange', () => {
     expect(snap(6, 5).market.mood).toBe('NORMAL');
     expect(snap(15, 6).market.mood).toBe('BROAD_SELLOFF');
     expect(snap(15, 6).market.stormy).toBe(true);
-    for (const id of ['banks', 'oil', 'cement', 'tech', 'power']) expect(snap(15, 6).sectors[id].mood).toBe('SELLOFF');
+    for (const id of ['banks', 'oil', 'cement', 'tech', 'power', 'fertilizer']) expect(snap(15, 6).sectors[id].mood).toBe('SELLOFF');
     expect(snap(17, 5).market.mood).toBe('BROAD_RALLY');
     expect(snap(17, 5).market.stormy).toBe(false);
     expect(snap(25, 4).market.stormy).toBe(false);

@@ -8,7 +8,7 @@ import { useSectorVisual } from '../../store/useSimStore';
 import { useWorldStore } from '../../store/useWorldStore';
 import { WindTurbine } from '../buildings/PowerPlant';
 import { Antenna } from '../buildings/TechCampus';
-import { Box, Car, Cone, Cyl, GEO, mat, Rope, type Vec3 } from '../kit';
+import { Blob, Box, Car, Cone, Cyl, GEO, mat, Rope, type Vec3 } from '../kit';
 import { Static, StaticScope } from '../Static';
 import { glowFor } from '../../engine/visual';
 import { LightPool } from '../effects/LightPool';
@@ -118,6 +118,8 @@ function Landmark({ id, color }: { id: SectorId; color: string }) {
       );
     case 'power':
       return <WindTurbine at={[0, 0]} height={6.4} blade={2.6} accent={color} />;
+    case 'fertilizer':
+      return <Harvest color={color} />;
   }
 }
 
@@ -254,6 +256,56 @@ function FlareTower({ color }: { color: string }) {
         <mesh material={glow} position={[0, 0.4, 0]}>
           <coneGeometry args={[0.35, 0.8, 6]} />
         </mesh>
+      </group>
+    </group>
+  );
+}
+
+/** Fertilizer: giant ears of wheat in a round field, and a tractor driving round it, faster with district activity. */
+function Harvest({ color }: { color: string }) {
+  const motion = useMotion();
+  const tractor = useRef<Group>(null);
+  useFrame(() => {
+    if (tractor.current) tractor.current.rotation.y = -motion.t * 0.35;
+  });
+  const ears = [
+    { x: 0, z: 0, h: 4.4, lean: 0 },
+    { x: 0.55, z: -0.35, h: 3.6, lean: -0.13 },
+    { x: -0.4, z: 0.5, h: 3.4, lean: 0.13 },
+  ];
+  return (
+    <group>
+      <Static>
+        <Cyl r={1.75} h={0.16} color="#8a6238" />
+        {Array.from({ length: 14 }, (_, i) => {
+          const a = (i / 14) * Math.PI * 2;
+          return <Cone key={i} r={0.2} h={0.6} at={[Math.cos(a) * 1.35, 0.14, Math.sin(a) * 1.35]} color={i % 2 ? '#e3bd3c' : '#4fa83d'} />;
+        })}
+        {ears.map(({ x, z, h, lean }) => (
+          <group key={h} position={[x, 0.1, z]} rotation={[-lean, 0, lean]}>
+            <Cyl r={0.07} h={h} color="#8fae3a" low />
+            {[0, 1, 2, 3].map((k) =>
+              [0, 1, 2, 3].map((q) => {
+                const a = (q / 4) * Math.PI * 2 + k * 0.6;
+                return <Blob key={`${k}${q}`} size={[0.17, 0.3, 0.17]} at={[Math.cos(a) * 0.2, h - 1.3 + k * 0.36, Math.sin(a) * 0.2]} color={k % 2 ? '#e9b93a' : '#f2cb55'} />;
+              }),
+            )}
+            <Cone r={0.15} h={0.6} at={[0, h, 0]} color="#f2cb55" />
+          </group>
+        ))}
+      </Static>
+      <group ref={tractor}>
+        <group position={[2.3, 0.02, 0]} rotation={[0, Math.PI / 2, 0]} scale={0.85}>
+          <Static moving single>
+            <Box size={[0.8, 0.34, 0.36]} at={[-0.25, 0.28, 0]} color={color} />
+            <Box size={[0.44, 0.62, 0.5]} at={[0.34, 0.34, 0]} color="#cfe9f7" />
+            <Box size={[0.52, 0.08, 0.58]} at={[0.34, 0.96, 0]} color={color} />
+            <Cyl r={0.04} h={0.4} at={[-0.4, 0.6, 0]} color="#4c4a47" low />
+            <Cyl r={0.34} h={0.72} at={[0.36, 0.34, 0]} rot={[Math.PI / 2, 0, 0]} color="#2c2c34" center />
+            <Cyl r={0.15} h={0.74} at={[0.36, 0.34, 0]} rot={[Math.PI / 2, 0, 0]} color="#f2b632" center shadow={false} />
+            <Cyl r={0.2} h={0.56} at={[-0.46, 0.2, 0]} rot={[Math.PI / 2, 0, 0]} color="#2c2c34" center />
+          </Static>
+        </group>
       </group>
     </group>
   );

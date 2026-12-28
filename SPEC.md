@@ -51,12 +51,13 @@ Rules:
 
 - A tile grid (1 tile = 1 world unit). Everything is placed on tile coordinates.
 - The city is a grid of blocks with an avenue between neighbours. The **PSX Exchange** has the middle block to itself: a domed building on a square with gardens and fountains.
-- The **districts** take the blocks around it, one each. Banks, tech, oil and cement have the four sides and power a corner; the other three corners are open ground for the next sectors, and further blocks can be added outside:
+- The **districts** take the blocks around it, one each. Banks, tech, oil and cement have the four sides power and fertilizer a corner each; the other two corners are open ground for the next sectors, and further blocks can be added outside:
   - Commercial Banks: tidy downtown, glass towers, plazas
   - Oil & Gas (exploration, marketing and refining): dusty industrial yard, rigs, tanks, pipelines
   - Cement: quarry, kilns, silos, conveyors, truck yard
   - Tech & Communication: campus, data centers, antenna towers, network lines
   - Power (the corner between tech and cement): cooling towers, generator halls, pylons, coal yard
+  - Fertilizer & Chemicals (the corner between banks and oil): prilling towers, ammonia spheres, bagging halls, a test field
 - Each company gets a **lot**: a 14×14 piece of land reserved for its biggest possible site, with streets on all four sides. A district is a 3×3 grid of cells: eight lots and a park in the far corner. Six lots are in use; the other two are open ground.
 - Lots are separate from companies: a **roster** says who stands where (§4).
 - Inside its lot, a company occupies a **site** whose depth depends on its **level** (§8). The site spans the lot's full width, starts at the lot's back edge (farthest from the camera) and grows toward the camera, so new buildings always appear in front of old ones. Land it hasn't grown into yet is grass and trees in front of it.
@@ -70,7 +71,7 @@ Rules:
 
 ## 4. Companies
 
-`config/companies.ts` holds the **pool**: 46 real PSX companies (10 banks, 9 oil and gas, 9 cement, 8 tech, 10 power). `config/roster.ts` holds the **default roster**, the six per district that stand on the map, picked by hand for variety of size:
+`config/companies.ts` holds the **pool**: 56 real PSX companies (10 banks, 9 oil and gas, 9 cement, 8 tech, 10 power, 10 fertilizer and chemicals). `config/roster.ts` holds the **default roster**, the six per district that stand on the map, picked by hand for variety of size:
 
 | Sector | Default roster | Also in the pool |
 |---|---|---|
@@ -79,6 +80,7 @@ Rules:
 | Cement | LUCK, DGKC, FCCL, BWCL, MLCF, CHCC | KOHC, PIOC, ACPL |
 | Tech & Communication | SYS, TRG, AVN, PTC, AIRLINK, NETSOL | WTL, TELE |
 | Power | KEL, HUBC, KAPCO, NPL, PKGP, EPQL | NCPL, LPL, SPWL, KOHE |
+| Fertilizer & Chemicals | FFC, FATIMA, EFERT, LCI, AHCL, AGL | LOTCHEM, EPCL, GCIL, SITC |
 
 Each entry has a `ticker`, `name`, `sectorId`, `marketCap` (Rs billions), `sharesOutstanding` and an optional `accent`. The rest is derived: `scale` (0–1) is the company's place in its sector's market-cap range on a log scale, and the archetype comes from the sector.
 
@@ -185,10 +187,10 @@ Rules:
 
 The other archetypes follow the same rule:
 
-| Health | Banks | Oil & Gas | Tech | Power |
-|---|---|---|---|---|
-| WEAK | front-most building closed: TO LET board, windows dark | newest pumpjack shut in: still, grey, red tag | front-most building closed: servers or windows dark, TO LET board | newest generator hall shut down: grey, dark, red tag; a cooling tower goes cold |
-| STRUGGLING | only the HQ open; ATM out, fountain dry, weeds | only the first pumpjack runs; flare out, tanks rusting, dry scrub | only the HQ open; café shut, lawn overgrown | only the first generator and cooling tower run; weeds |
+| Health | Banks | Oil & Gas | Tech | Power | Fertilizer |
+|---|---|---|---|---|---|
+| WEAK | front-most building closed: TO LET board, windows dark | newest pumpjack shut in: still, grey, red tag | front-most building closed: servers or windows dark, TO LET board | newest generator hall shut down: grey, dark, red tag; a cooling tower goes cold | newest bagging hall shut down: grey, dark, red tag; newest ammonia sphere rusting |
+| STRUGGLING | only the HQ open; ATM out, fountain dry, weeds | only the first pumpjack runs; flare out, tanks rusting, dry scrub | only the HQ open; café shut, lawn overgrown | only the first generator and cooling tower run; weeds | only the first hall runs; no plume, spheres rusted, crop withered, weeds |
 
 Banks and tech close their front-most building first rather than the newest, so the first closure is always in view; the HQ never closes. All archetypes also close bays and cut the crew as cement does.
 
@@ -203,21 +205,22 @@ The same channels apply everywhere, but each district shows *activity* in its ow
 | Cement | conveyor slow, one truck parked | conveyor fast, trucks in every bay, kiln glowing, thick smoke |
 | Tech | rare data pulses along the network line | rapid pulses, servers blinking, lit windows, delivery drones over the HQ |
 | Power | thin steam, few lit windows, a rare spark on the lines | thick steam, generator fans fast, sparks racing down the lines, coal trucks in every bay |
+| Fertilizer | a trickle of pellets in the tower, few sacks on the belts | pellets streaming down the tower, full belts, sack trucks in every bay |
 
 **Site plan.** Every archetype uses one plan within its lot: a vehicle strip along the side street on the right (one vehicle per bay, always at the front of the view), the build area beside it, and a strip of new land at the front per tier. Tall parts stand on the back edges, low parts in front. What each level adds:
 
-| Level | Banks | Oil & Gas | Cement | Tech | Power |
-|---|---|---|---|---|---|
-| 1 | HQ tower, plaza, ATM | drilling rig, tank, flare, control hut, pumpjack | kiln line, quarry, conveyor, silos, hall | glass HQ, antenna, network line | cooling tower, boiler house and stack, generator hall, switchyard, pylon |
-| 2 | branch hall | pumpjack | silo bay | data center | generator hall |
-| 3 (upgrade) | HQ gains 2 floors, plaza fountain | taller derrick | raised silos, bucket elevator | HQ gains 2 floors, taller mast | taller stack |
-| 4 (site grows) | second tower | pumpjack | second kiln line | office block | cooling tower, coal heap |
-| 5 | office wing | tank pair | two silo bays | data center | generator hall |
-| 6 (upgrade) | second tower gains 2 floors, planters | taller flare, bigger burner | taller preheaters and stack, second cyclone | relay nodes, cooling fans | bigger switchyard, second pylon and lines across the yard |
-| 7 (site grows) | third, tallest tower | pumpjack | third kiln line | lab dome | generator hall |
-| 8 | second wing | gas processing unit | packing house | data center | cooling tower |
-| 9 | rotunda | tank pair | two silo bays | dish farm | solar field |
-| 10 (upgrade) | sky bridge, gold crown on the HQ | two-storey control centre, floodlights | wider quarry with an excavator, second storey on the hall | bridge to the office block, lit crown on the HQ | glass control room on the boiler house, wind turbine |
+| Level | Banks | Oil & Gas | Cement | Tech | Power | Fertilizer |
+|---|---|---|---|---|---|---|
+| 1 | HQ tower, plaza, ATM | drilling rig, tank, flare, control hut, pumpjack | kiln line, quarry, conveyor, silos, hall | glass HQ, antenna, network line | cooling tower, boiler house and stack, generator hall, switchyard, pylon | prilling tower, ammonia plant, bagging hall with its belt |
+| 2 | branch hall | pumpjack | silo bay | data center | generator hall | bagging hall |
+| 3 (upgrade) | HQ gains 2 floors, plaza fountain | taller derrick | raised silos, bucket elevator | HQ gains 2 floors, taller mast | taller stack | taller prilling tower |
+| 4 (site grows) | second tower | pumpjack | second kiln line | office block | cooling tower, coal heap | ammonia sphere, sack yard |
+| 5 | office wing | tank pair | two silo bays | data center | generator hall | bagging hall |
+| 6 (upgrade) | second tower gains 2 floors, planters | taller flare, bigger burner | taller preheaters and stack, second cyclone | relay nodes, cooling fans | bigger switchyard, second pylon and lines across the yard | third converter, gas drum |
+| 7 (site grows) | third, tallest tower | pumpjack | third kiln line | lab dome | generator hall | bagging hall |
+| 8 | second wing | gas processing unit | packing house | data center | cooling tower | ammonia sphere |
+| 9 | rotunda | tank pair | two silo bays | dish farm | solar field | test field |
+| 10 (upgrade) | sky bridge, gold crown on the HQ | two-storey control centre, floodlights | wider quarry with an excavator, second storey on the hall | bridge to the office block, lit crown on the HQ | glass control room on the boiler house, wind turbine | second prilling tower |
 
 These are visual metaphors, not claims about real production.
 
@@ -228,8 +231,8 @@ Each event has: `id`, `target` (company / sector / market), `type`, `startTick`,
 | Event | Trigger (starting rule) | Effect |
 |---|---|---|
 | Volume spike | activity hits FRENZY | two searchlights sweep the sky |
-| Big move up | direction UP_HARD and magnitude above threshold | by sector: gold confetti (banks), a gusher (oil), confetti and hot kilns (cement), a drone light show (tech), arcs of electricity over the plant (power) |
-| Big move down | direction DOWN_HARD and magnitude above threshold | a siren, plus by sector: a rain cloud over the plaza (banks), a black smoke column (oil), a dust cloud (cement), a rain cloud and part of the windows dark (tech), a power cut: steam and sparks stop, windows dark (power) |
+| Big move up | direction UP_HARD and magnitude above threshold | by sector: gold confetti (banks), a gusher (oil), confetti and hot kilns (cement), a drone light show (tech), arcs of electricity over the plant (power), a beanstalk up the prilling tower (fertilizer) |
+| Big move down | direction DOWN_HARD and magnitude above threshold | a siren, plus by sector: a rain cloud over the plaza (banks), a black smoke column (oil), a dust cloud (cement), a rain cloud and part of the windows dark (tech), a power cut: steam and sparks stop, windows dark (power), a cloud of leaking gas (fertilizer) |
 | New 20-day high | close more than 1% above the 20-day high | a pillar of gold light and a golden ring over the plot for a day |
 | New 20-day low | close more than 1% below the 20-day low | a small rain cloud over the plot for a day |
 | Trading halt | scripted | that plot freezes, barrier tape appears; nothing else stops |
@@ -245,7 +248,7 @@ Later: IPO (a new company built through the full construction lifecycle), announ
 **Sector state**, from its companies:
 - `breadth` = share of companies with direction UP or better, minus share DOWN or worse (−1…+1). Uses company states, not the average return.
 - `activity` = average activity level.
-- The district shows these through **shared props**: street lamps, a district landmark (bank plaza fountain, oil flare tower, cement water tower, tech antenna mast, power wind turbine), and ambient traffic on district roads.
+- The district shows these through **shared props**: street lamps, a district landmark (bank plaza fountain, oil flare tower, cement water tower, tech antenna mast, power wind turbine, fertilizer wheat field), and ambient traffic on district roads.
 - **Sector rally / selloff** only fires when breadth ≥ +0.67 or ≤ −0.67 (shares are counted over every company in the pool). One star company can't light up the district.
 
 **Market state**, from all companies:
@@ -255,7 +258,7 @@ Later: IPO (a new company built through the full construction lifecycle), announ
 
 **As built:**
 - Sector and market state are computed every tick in `engine/aggregate.ts`; thresholds live in `AGGREGATE_RULES`. A mood must hold 2 ticks before it shows. Market mood is BROAD_RALLY / BROAD_SELLOFF at breadth ±0.5, QUIET when average activity is low, else NORMAL; `stormy` is a separate flag (a quarter of companies WILD, or 60% CHOPPY or worse), never set during a broad rally.
-- District landmarks sit in each park: bank fountain (jets rise with activity), oil flare tower (flame grows), cement water tower (lamp spins faster), tech lattice mast, power wind turbine (turns faster). Around each: lamp posts that shine brighter as breadth rises, a sunlit or shaded patch over the park, bunting only in a sector rally, and cars on the district's outer streets (count and speed follow sector activity).
+- District landmarks sit in each park: bank fountain (jets rise with activity), oil flare tower (flame grows), cement water tower (lamp spins faster), tech lattice mast, power wind turbine (turns faster), giant wheat with a tractor circling it (drives faster). Around each: lamp posts that shine brighter as breadth rises, a sunlit or shaded patch over the park, bunting only in a sector rally, and cars on the district's outer streets (count and speed follow sector activity).
 - The Exchange: a dome light that brightens with market breadth, a sunlit or shaded patch over its square, and a crowd and fountains that follow market activity.
 - The sky gradient and sunlight ease toward the market mood; rain falls when stormy.
 - Scenario plans can `gap` at the open, so a rally can show from the first tick of the day.
@@ -301,7 +304,7 @@ interface MarketData {                 // the boundary: all the engine is given
 
 ## 14. Demo scenario ("Two months on the Exchange")
 
-Forty trading days, so growth and decline have room to play out. It loads first; the older "Lucky Cement in focus" scenario stays in the picker. Each day's caption describes the market story; construction follows market cap, so the player adds a "Sites:" line computed from the data. Companies outside the original twelve follow a quieter leader in their sector (UBL, PPL, DGKC or TRG); the smaller power companies share a quiet part of their own.
+Forty trading days, so growth and decline have room to play out. It loads first; the older "Lucky Cement in focus" scenario stays in the picker. Each day's caption describes the market story; construction follows market cap, so the player adds a "Sites:" line computed from the data. Companies outside the original twelve follow a quieter leader in their sector (UBL, PPL, DGKC or TRG); the smaller power and fertilizer companies share a quiet part of their own.
 
 Days below are when a change shows at that day's close.
 
@@ -314,17 +317,20 @@ Days below are when a change shows at that day's close.
 | 7 | K-Electric jumps on heavy trading | Searchlights, and arcs of electricity over its plant |
 | 9–13 | Cement weakens broadly | Fewer trucks, slower conveyors; MEBL finishes level 9 and SYS level 4 (day 13) |
 | 10 | DGKC trading halt and resume | Only DGKC's plot freezes |
+| 11 | Fauji Fertilizer jumps on heavy trading | Searchlights, and a beanstalk up its tower |
 | 12 | AVN wild swings, ends flat | Everything on its plot runs, with no clear direction |
 | 14–15 | Broad selloff, day 15 the worst | Overcast sky, dim lamps, shadows over every district, rain on day 15; LUCK starts winding down |
 | 16–24 | The selloff reaches the sites | Tarps and wind-downs across cement; PPL loses a level; MEBL and HBL finish the projects they had started (day 16) |
 | 17 | Relief rally | Almost everything opens higher; the sky clears with a warm horizon |
 | 18 | LUCK dividend | Coin shower over LUCK only |
 | 20–22 | Power opens higher together for three days | The power district rallies; coins over HUBC for its dividend (day 22) |
+| 23–25 | Fertilizer opens higher together for three days | The fertilizer district rallies |
 | 24–40 | HBL slides | Weak (day 26), then only the HQ stays open (struggling, day 28); its site winds down from level 6 to 3 |
 | 26–40 | OGDC slides | A pumpjack shut in, then the flare out (struggling, day 28); its site winds down from level 8 to 5 |
 | 16–40 | MARI climbs steadily | Builds from level 7 to its ceiling, level 9 (day 38) |
 | 26–40 | FCCL recovers; the rest edge up | FCCL turns strong (day 33) and builds back to level 2 (day 39) |
 | 26–40 | HUBC climbs while K-Electric slides | HUBC builds from level 7 to 9 (day 39); K-Electric turns weak (day 30) and struggling (day 37), its generators shutting down |
+| 26–40 | EFERT climbs; FATIMA crashes on day 33 | EFERT builds from level 5 to 7 (day 38) and pays a dividend (day 36); gas leaks over FATIMA (day 33), which ends the story struggling |
 | 28–40 | The stars grow again | MEBL reaches level 10 for good (day 31); SYS reaches level 6 (day 37) and starts enlarging its site |
 
 ## 15. UI
@@ -373,11 +379,11 @@ State engine + scenario source + demo bar. One company (start with LUCK; the cem
 *Done when:* stepping through a short script visibly takes LUCK from quiet → busy → frenzy → big move, while its neighbors stay unchanged. **If this doesn't feel good, we fix the visual language before going on.**
 
 **M3 — Full city** *(done)*
-All companies (12 then, 30 on the map now, with growth and decline visuals for banks, oil and tech following the cement pattern), sector and market state, sky and Exchange reactions, the full demo scenario, company and district panels, legend.
+All companies (12 then, 36 on the map now, with growth and decline visuals for banks, oil and tech following the cement pattern), sector and market state, sky and Exchange reactions, the full demo scenario, company and district panels, legend.
 *Done when:* every row of the §14 table can be seen happening.
 
 **M4 — Polish** *(under way)*
-Done: the level ladder with its art for every sector, a fifth sector (power), a city grid with the Exchange in the middle and room for more sectors, light patches in place of flags, the lab, six companies per sector with swaps, the asset gallery and editor, reduced-motion support, proximity sound, a desktop performance pass (~960 draw calls in the opening view then, ~1,180 with the power district and the new layout).
+Done: the level ladder with its art for every sector, a fifth and a sixth sector (power, fertilizer and chemicals), a city grid with the Exchange in the middle and room for more sectors, light patches in place of flags, the lab, six companies per sector with swaps, the asset gallery and editor, reduced-motion support, proximity sound, a desktop performance pass (~960 draw calls in the opening view then, ~1,180 with the power district and the new layout, ~1,300 with fertilizer).
 Open: nothing scheduled. The app is desktop first; phone performance (`?perf` on a real phone) is parked.
 
 **M5 — Real data ready** *(done)*
@@ -398,5 +404,5 @@ The adapter from daily PSX prices to the engine (`src/data/psxSource.ts`), its s
 ## 19. Open questions
 
 - Day/night cycle tied to market hours? It looks nice but might compete with the "lit windows = activity" channel.
-- Which sectors come next (fertilizer, autos)? Three corner blocks are free; README has the steps.
+- Which sectors come next (autos, textiles)? Two corner blocks are free; README has the steps.
 - Do we eventually want a real PSX data source, and which one? It needs a licence or PSX's written permission first (DESIGN §10).

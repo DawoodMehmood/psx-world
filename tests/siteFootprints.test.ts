@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { LOT_SIZE } from '../src/config/layout';
-import { bankFootprints, oilFootprints, powerFootprints, techFootprints, type Rect } from '../src/world/buildings/siteFootprints';
+import { bankFootprints, fertilizerFootprints, oilFootprints, powerFootprints, techFootprints, type Rect } from '../src/world/buildings/siteFootprints';
 
 const sites: [string, () => Rect[]][] = [
   ['banks', bankFootprints],
   ['oil', oilFootprints],
   ['tech', techFootprints],
   ['power', powerFootprints],
+  ['fertilizer', fertilizerFootprints],
 ];
 
 describe.each(sites)('%s site footprints', (_, footprints) => {

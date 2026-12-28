@@ -1,7 +1,7 @@
 import { BAY_Z } from './sitePlan';
 
 /*
- * Ground footprints of everything that can stand on a bank, oil, tech or power site
+ * Ground footprints of everything that can stand on a bank, oil, tech, power or fertilizer site
  * (every tier, every upgrade), as plain rectangles in site coordinates, so
  * tests can check that nothing overlaps, nothing crowds the pad's edge and the
  * corners stay free for the event poles. Keep them in step with the site code:
@@ -167,6 +167,47 @@ export function powerFootprints(): Rect[] {
     ...POWER.pylons.map((p, i) => rect(`pylon ${i}`, p[0], p[1], 0.8, 0.8)),
     rect('coal heap', coal.at[0], coal.at[1], coal.r * 2, coal.r * 2),
     rect('solar field', solar.at[0], solar.at[1], solar.w, solar.d),
+    ...bays(),
+  ];
+}
+
+// ── fertilizer ───────────────────────────────────────────────────────────────
+
+export const FERT = {
+  /** The prilling tower, and the smaller second one the last upgrade adds. `r` is the shaft's radius; the plinth is 0.15 wider. */
+  prill: { at: [2.1, 2.1], r: 1.15 },
+  secondPrill: { at: [9.6, 1.6], r: 0.85 },
+  ammonia: { at: [6.0, 1.5], w: 3.6, d: 2.0 },
+  /** Bagging halls in build order: the first is there from the start, then slots 0, 2 and 3. */
+  halls: [
+    [7.4, 4.9],
+    [3.2, 4.9],
+    [7.8, 8.2],
+    [7.8, 12.2],
+  ],
+  hall: { w: 3.6, d: 1.7, h: 1.15 },
+  /** Where the belts from the halls beside the truck strip end. */
+  beltEnd: 10.9,
+  /** Ammonia spheres (slots 1 and 4). */
+  spheres: [
+    [2.0, 8.1],
+    [2.0, 12.1],
+  ],
+  sphereR: 1.25,
+  sacks: { at: [4.7, 8.2], w: 1.8, d: 2.0 },
+  field: { at: [4.7, 12.1], w: 2.2, d: 3.2 },
+} as const;
+
+export function fertilizerFootprints(): Rect[] {
+  const { prill, secondPrill, ammonia, hall, halls, sacks, field, beltEnd } = FERT;
+  return [
+    ...[prill, secondPrill].map((p, i) => rect(`prilling tower ${i}`, p.at[0], p.at[1], (p.r + 0.15) * 2, (p.r + 0.15) * 2)),
+    rect('ammonia plant', ammonia.at[0], ammonia.at[1], ammonia.w, ammonia.d),
+    ...halls.map((p, i) => rect(`bagging hall ${i}`, p[0], p[1], hall.w, hall.d)),
+    ...halls.filter((_, i) => i !== 1).map((p, i) => ({ name: `sack belt ${i}`, minX: p[0] + hall.w / 2, maxX: beltEnd, minZ: p[1] - 0.25, maxZ: p[1] + 0.25 })),
+    ...FERT.spheres.map((p, i) => rect(`ammonia sphere ${i}`, p[0], p[1], FERT.sphereR * 2, FERT.sphereR * 2)),
+    rect('sack yard', sacks.at[0], sacks.at[1], sacks.w, sacks.d),
+    rect('test field', field.at[0], field.at[1], field.w, field.d),
     ...bays(),
   ];
 }

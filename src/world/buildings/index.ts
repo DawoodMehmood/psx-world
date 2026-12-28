@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 import type { Archetype } from '../../config/companies';
 import { BankComplex } from './BankComplex';
 import { CementPlant } from './CementPlant';
+import { FertilizerPlant } from './FertilizerPlant';
 import { OilField } from './OilField';
 import { PowerPlant } from './PowerPlant';
 import { TechCampus } from './TechCampus';
@@ -14,6 +15,7 @@ export const ARCHETYPES: Record<Archetype, ComponentType<ArchetypeProps>> = {
   cement: CementPlant,
   tech: TechCampus,
   power: PowerPlant,
+  fertilizer: FertilizerPlant,
 };
 
 /** Rough top of each archetype, used to place the hover label and event effects. */
@@ -29,5 +31,7 @@ export function archetypeHeight(archetype: Archetype, scale: number): number {
       return Math.round(4 + scale * 6) * 0.9 + 2.5;
     case 'power':
       return 6.5 + scale * 2;
+    case 'fertilizer':
+      return 8 + scale * 2.4;
   }
 }

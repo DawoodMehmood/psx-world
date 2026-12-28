@@ -10,7 +10,7 @@ import type { SectorId } from '../config/sectors';
  */
 
 /** Long enough that the uneven details don't become a pattern of their own. */
-const LOOP_SECONDS: Record<SectorId, number> = { banks: 14, oil: 2 * 6.36, cement: 12, tech: 4, power: 13 };
+const LOOP_SECONDS: Record<SectorId, number> = { banks: 14, oil: 2 * 6.36, cement: 12, tech: 4, power: 13, fertilizer: 15 };
 const TAU = Math.PI * 2;
 
 /** Low-passed noise that joins up with its own start, about 0.3 rms whatever the cutoff. */
@@ -211,10 +211,33 @@ function station(out: Float32Array, rate: number, seconds: number, random: Rando
   }
 }
 
-/** Evens the sites out: the hall is mostly quiet, the factory never is. */
-const LEVEL: Record<SectorId, number> = { banks: 1.6, oil: 1.1, cement: 1, tech: 1, power: 1.1 };
+/**
+ * A fertilizer plant: the soft air of a blower, dry pellets pouring like rice
+ * into a sack, and full sacks landing on a pallet. The pellets are thousands of
+ * separate small ticks, not hiss, which would sound like static.
+ */
+function bagging(out: Float32Array, rate: number, seconds: number, random: Random) {
+  const air = noise(out.length, rate, 240, random);
+  for (let i = 0; i < out.length; i++) out[i] = air[i] * 0.36;
+  for (const at of scattered(4, seconds, random)) {
+    const long = 1.5 + random() * 0.9;
+    const grains = Math.round(long * 90);
+    for (let g = 0; g < grains; g++) {
+      const p = random();
+      const f = 1500 + random() * 1700;
+      const level = (0.03 + random() * 0.05) * Math.sin(Math.PI * p);
+      strike(out, rate, at + p * long, 0.02, (s) => level * Math.min(1, s * 3000) * Math.exp(-s * 260) * Math.sin(TAU * f * s));
+    }
+    // the sack drops a moment after it is full
+    const size = 0.7 + random() * 0.4;
+    burst(out, rate, at + long + 0.25 + random() * 0.3, 0.5, 130 + random() * 40, ringing(160, rate), random, (s) => size * Math.min(1, s * 200) * Math.exp(-s * 14));
+  }
+}
 
-const SITES: Record<SectorId, typeof bank> = { banks: bank, oil: pumpjack, cement: factory, tech: servers, power: station };
+/** Evens the sites out: the hall is mostly quiet, the factory never is. */
+const LEVEL: Record<SectorId, number> = { banks: 1.6, oil: 1.1, cement: 1, tech: 1, power: 1.1, fertilizer: 1.2 };
+
+const SITES: Record<SectorId, typeof bank> = { banks: bank, oil: pumpjack, cement: factory, tech: servers, power: station, fertilizer: bagging };
 
 export function sectorLoop(id: SectorId, rate: number, random: Random = Math.random): Float32Array {
   const out = new Float32Array(Math.round(rate * LOOP_SECONDS[id]));

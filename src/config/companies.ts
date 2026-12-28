@@ -1,19 +1,19 @@
 import { logPosition } from '../engine/size';
 import { SECTOR_BY_ID, type SectorId } from './sectors';
 
-export type Archetype = 'bank' | 'oil' | 'cement' | 'tech' | 'power';
+export type Archetype = 'bank' | 'oil' | 'cement' | 'tech' | 'power' | 'fertilizer';
 
 export interface CompanyDefinition {
   ticker: string;
   name: string;
   sectorId: SectorId;
-  /** Market cap in Rs billions (dps.psx.com.pk, Oct–Nov 2026). Simulation seed; live data replaces it. */
+  /** Market cap in Rs billions (dps.psx.com.pk, Oct–Dec 2026). Simulation seed; live data replaces it. */
   marketCap: number;
   /** Relative size within its sector, 0–1, from market cap on a log scale. Drives tower height, band count and prop count, never price. */
   scale: number;
   accent: string;
   archetype: Archetype;
-  /** Shares in issue, for market cap (price × shares). From dps.psx.com.pk, Oct–Nov 2026. */
+  /** Shares in issue, for market cap (price × shares). From dps.psx.com.pk, Oct–Dec 2026. */
   sharesOutstanding: number;
 }
 
@@ -27,7 +27,7 @@ export function accentFor(ticker: string): string {
   return `hsl(${hue} 62% 46%)`;
 }
 
-const ARCHETYPE_OF: Record<SectorId, Archetype> = { banks: 'bank', oil: 'oil', cement: 'cement', tech: 'tech', power: 'power' };
+const ARCHETYPE_OF: Record<SectorId, Archetype> = { banks: 'bank', oil: 'oil', cement: 'cement', tech: 'tech', power: 'power', fertilizer: 'fertilizer' };
 
 /**
  * Every company the city can show: the candidates for each district's lots.
@@ -89,6 +89,18 @@ const RAW_COMPANIES: RawCompany[] = [
   { ticker: 'LPL', name: 'Lalpir Power', sectorId: 'power', marketCap: 4.9, accent: '#3f8f9e', sharesOutstanding: 279838732 },
   { ticker: 'SPWL', name: 'Saif Power', sectorId: 'power', marketCap: 2.9, accent: '#5a6fd0', sharesOutstanding: 386471779 },
   { ticker: 'KOHE', name: 'Kohinoor Energy', sectorId: 'power', marketCap: 2.5, accent: '#8f6b3e', sharesOutstanding: 169458614 },
+
+  // fertilizer, all five listed on PSX, and chemicals to fill the pool (dps.psx.com.pk, 28 Dec 2026)
+  { ticker: 'FFC', name: 'Fauji Fertilizer', sectorId: 'fertilizer', marketCap: 827.5, accent: '#2f8a3e', sharesOutstanding: 1439023262 },
+  { ticker: 'FATIMA', name: 'Fatima Fertilizer', sectorId: 'fertilizer', marketCap: 308, accent: '#d9482f', sharesOutstanding: 2100000000 },
+  { ticker: 'EFERT', name: 'Engro Fertilizers', sectorId: 'fertilizer', marketCap: 297.5, accent: '#2f74c9', sharesOutstanding: 1335299375 },
+  { ticker: 'AHCL', name: 'Arif Habib Corporation', sectorId: 'fertilizer', marketCap: 54.8, accent: '#8a52b8', sharesOutstanding: 4216967470 },
+  { ticker: 'AGL', name: 'Agritech', sectorId: 'fertilizer', marketCap: 26.7, accent: '#e0982a', sharesOutstanding: 599084224 },
+  { ticker: 'LCI', name: 'Lucky Core Industries', sectorId: 'fertilizer', marketCap: 78.5, accent: '#1f9a94', sharesOutstanding: 461795250 },
+  { ticker: 'LOTCHEM', name: 'Lotte Chemical Pakistan', sectorId: 'fertilizer', marketCap: 38.2, accent: '#c93a5c', sharesOutstanding: 1514207200 },
+  { ticker: 'EPCL', name: 'Engro Polymer & Chemicals', sectorId: 'fertilizer', marketCap: 30.1, accent: '#4a63c4', sharesOutstanding: 908923333 },
+  { ticker: 'GCIL', name: 'Ghani Chemical Industries', sectorId: 'fertilizer', marketCap: 16.7, accent: '#7d9a2a', sharesOutstanding: 570451931 },
+  { ticker: 'SITC', name: 'Sitara Chemical Industries', sectorId: 'fertilizer', marketCap: 10.8, accent: '#a8653a', sharesOutstanding: 21429407 },
 ];
 
 /** Scale is each company's place in its sector's cap range, so UBL (Rs 1,026B) reads bigger than MEBL (Rs 955B), and TRG far smaller than a placeholder would have said. */
@@ -127,6 +139,7 @@ export const SITE_TIERS: Record<Archetype, SiteTier[]> = {
   oil: STANDARD_TIERS,
   tech: STANDARD_TIERS,
   power: STANDARD_TIERS,
+  fertilizer: STANDARD_TIERS,
 };
 
 export const siteTier = (c: CompanyDefinition, tier: number) => SITE_TIERS[c.archetype][Math.min(tier, SITE_TIERS[c.archetype].length) - 1];

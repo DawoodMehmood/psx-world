@@ -207,7 +207,7 @@ const PUFFS = 6;
 const dummy = new Object3D();
 
 /** Steam from a cooling tower: more of it, rising faster, with Activity; it stops in a power cut. */
-function Steam({ y, r }: { y: number; r: number }) {
+export function Steam({ y, r }: { y: number; r: number }) {
   const motion = useMotion();
   const mesh = useRef<InstancedMesh>(null);
   useFrame(() => {
@@ -253,7 +253,7 @@ function Hall({ index, accent, seed, health, slots }: ArchetypeProps & { index: 
   );
 }
 
-function Fan({ at, running }: { at: Vec3; running: boolean }) {
+export function Fan({ at, running }: { at: Vec3; running: boolean }) {
   const motion = useMotion();
   const fan = useRef<Group>(null);
   useFrame(() => {

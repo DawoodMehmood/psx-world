@@ -4,7 +4,7 @@ import { Exchange } from '../world/buildings/Exchange';
 import { ToLet } from '../world/buildings/shared';
 import { Scaffold, TowerCrane } from '../world/construction/ConstructionSlot';
 import { LightPool } from '../world/effects/LightPool';
-import { CashVan, CoalTruck, MixerTruck, OfficeWorker, Tanker, Van, Worker } from '../world/agents';
+import { CashVan, CoalTruck, MixerTruck, OfficeWorker, SackTruck, Tanker, Van, Worker } from '../world/agents';
 import { Box, Car, Tree, Trees, type TreeSpec } from '../world/kit';
 import { Static } from '../world/Static';
 import { COMPANIES, SITE_TIERS, type Archetype } from '../config/companies';
@@ -72,6 +72,7 @@ const SITE_NAMES: Record<Archetype, { name: string; file: string; symbol: string
   cement: { name: 'Cement plant', file: '/src/world/buildings/CementPlant.tsx', symbol: 'CementPlant' },
   tech: { name: 'Tech campus', file: '/src/world/buildings/TechCampus.tsx', symbol: 'TechCampus' },
   power: { name: 'Power plant', file: '/src/world/buildings/PowerPlant.tsx', symbol: 'PowerPlant' },
+  fertilizer: { name: 'Fertilizer plant', file: '/src/world/buildings/FertilizerPlant.tsx', symbol: 'FertilizerPlant' },
 };
 
 /** A company's site on its pad, as CompanyPlot draws it, centered on the origin. */
@@ -120,6 +121,7 @@ export const ASSETS: AssetDef[] = [
   siteAsset('cement'),
   siteAsset('tech'),
   siteAsset('power'),
+  siteAsset('fertilizer'),
   {
     id: 'exchange',
     name: 'PSX Exchange',
@@ -195,6 +197,15 @@ export const ASSETS: AssetDef[] = [
     symbol: 'CoalTruck',
     params: [{ key: 'cab', label: 'Cab', type: 'color', def: '#e0682b' }],
     render: (v) => <CoalTruck cab={str(v, 'cab')} />,
+  },
+  {
+    id: 'sack-truck',
+    name: 'Sack truck',
+    group: 'People and vehicles',
+    file: '/src/world/agents.tsx',
+    symbol: 'SackTruck',
+    params: [{ key: 'cab', label: 'Cab', type: 'color', def: '#2f8a3e' }],
+    render: (v) => <SackTruck cab={str(v, 'cab')} />,
   },
   {
     id: 'mixer',

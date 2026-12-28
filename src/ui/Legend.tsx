@@ -24,8 +24,8 @@ function Row({ icon, title, children }: { icon: ReactNode; title: string; childr
 }
 
 const EVENTS: [string, string][] = [
-  ['Confetti, gusher, drones or arcs', 'big jump up, by sector'],
-  ['Siren with rain, smoke, dust or a power cut', 'big drop, by sector'],
+  ['Confetti, gusher, drones, arcs or a beanstalk', 'big jump up, by sector'],
+  ['Siren with rain, smoke, dust, gas or a power cut', 'big drop, by sector'],
   ['Searchlights', 'volume spike'],
   ['Gold beam and ring', 'new 20-day high'],
   ['Rain cloud, no siren', 'new 20-day low'],
@@ -89,7 +89,7 @@ export function Legend() {
       </Row>
 
       <Row icon={<span className="glyph">♪</span>} title="Sound (off until you turn it on)">
-        You hear what you look at. Zoomed out, the whole city hums softly, louder when trading is busy. Zoom in on a district or a company and only its own sound is left: coins and typing in a bank, a squeaking pumpjack, the drone of a cement works, humming servers or a power station's steam. A halted company is silent. Events play a short sound as they start: rising for good news, falling for bad.
+        You hear what you look at. Zoomed out, the whole city hums softly, louder when trading is busy. Zoom in on a district or a company and only its own sound is left: coins and typing in a bank, a squeaking pumpjack, the drone of a cement works, humming servers, a power station's steam or pellets pouring into sacks. A halted company is silent. Events play a short sound as they start: rising for good news, falling for bad.
       </Row>
 
       <p className="legend-note">Building height comes from company size, never from price.</p>
