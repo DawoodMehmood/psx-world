@@ -441,7 +441,7 @@ function Ingots({ working }: { working: boolean }) {
       <Static>
         <Box size={[w, 0.05, STEEL.ingots.d]} color="#8f918f" shadow={false} />
         {heat.map((color, i) => (
-          <group key={i} position={[-0.63 + i * 0.42, 0.05, 0]}>
+          <group key={i} position={[-0.57 + i * 0.38, 0.05, 0]}>
             <Box size={[0.32, 0.06, 0.66]} color={IRON} shadow={false} />
             <Box size={[0.22, 0.24, 0.54]} at={[0, 0.06, 0]} color={color} glow={working && i < 2 ? 0.7 - i * 0.25 : 0} rounded={0.04} />
           </group>

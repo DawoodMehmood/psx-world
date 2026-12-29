@@ -452,7 +452,7 @@ export const STEEL = {
   /** The hoist's track, seen from above. */
   hoist: { at: [1.65, 3.45], w: 0.8, d: 1.45 },
   /** Ingots cooling in a row. */
-  ingots: { at: [3.3, 3.72], w: 1.8, d: 0.8 },
+  ingots: { at: [2.95, 3.4], w: 1.6, d: 0.8 },
   /** The fume cleaner, the level-6 upgrade. */
   cleaner: { at: [7.2, 1.4], w: 2.1, d: 2.1 },
   /** Rolling halls in build order: slots 0, 1 and 3. */
