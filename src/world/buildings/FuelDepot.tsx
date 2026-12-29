@@ -415,8 +415,14 @@ function PumpHouse({ accent, working, fuel }: { accent: string; working: boolean
           <Box size={[w, 0.95, d]} color="#f1e7d2" />
           <Box size={[w + 0.03, 0.16, d + 0.03]} color={STEEL} shadow={false} />
           <Box size={[w + 0.12, 0.13, d + 0.12]} at={[0, 0.95, 0]} color={accent} />
-          <Box size={[0.42, 0.62, 0.04]} at={[-0.62, 0.05, d / 2 + 0.01]} color={DARK} shadow={false} />
-          <Box size={[0.72, 0.3, 0.04]} at={[0.32, 0.42, d / 2 + 0.01]} color={working ? '#ffe27a' : '#5b6f86'} glow={working ? 0.5 : 0} shadow={false} />
+          {/* the door between the two pipes, a window over each, and a collar where each goes through the wall */}
+          <Box size={[0.4, 0.66, 0.04]} at={[0, 0.05, d / 2 + 0.01]} color={DARK} shadow={false} />
+          {[intake, outlet].map((x) => (
+            <group key={x} position={[x - at[0], 0, d / 2 + 0.01]}>
+              <Box size={[0.44, 0.24, 0.04]} at={[0, 0.6, 0]} color={working ? '#ffe27a' : '#5b6f86'} glow={working ? 0.5 : 0} shadow={false} />
+              <Cyl r={0.14} h={0.08} at={[0, y, 0.03]} rot={[Math.PI / 2, 0, 0]} color={DARK} low center shadow={false} />
+            </group>
+          ))}
           <Box size={[0.04, 0.3, 0.8]} at={[w / 2 + 0.01, 0.42, 0]} color={working ? '#ffe27a' : '#5b6f86'} glow={working ? 0.5 : 0} shadow={false} />
           <Cyl r={0.13} h={0.4} at={[0.5, 1.08, -0.3]} color={STEEL} low />
           <Cyl r={0.18} h={0.06} at={[0.5, 1.46, -0.3]} color={DARK} low shadow={false} />
