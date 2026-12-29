@@ -512,15 +512,14 @@ function MortarPestle({ color }: { color: string }) {
         </group>
         {/* two capsules and a few tablets, as if dropped: the capsules together on the right, two tablets on the left; clear of the lamp post in front */}
         {[
-          [-0.1, 1.37, 1.45, 0.47, color],
-          [0.46, 1.48, 0.6, 0.47, '#f0629a'],
+          [-0.1, 1.37, 1.45, 0.46, color],
+          [0.46, 1.48, 0.6, 0.46, '#f0629a'],
         ].map(([a, r, turn, y, c]) => (
           <group key={a as number} position={[Math.cos(a as number) * (r as number), y as number, Math.sin(a as number) * (r as number)]} rotation={[0, turn as number, 0]}>
-            <Cyl r={0.17} h={0.26} at={[0.13, 0, 0]} rot={[0, 0, Math.PI / 2]} color="#ffffff" center />
-            <Ball r={0.17} at={[0.26, 0, 0]} color="#ffffff" />
-            {/* the cap is a little wider and slides over the other half */}
-            <Cyl r={0.19} h={0.3} at={[-0.09, 0, 0]} rot={[0, 0, Math.PI / 2]} color={c as string} center />
-            <Ball r={0.19} at={[-0.24, 0, 0]} color={c as string} />
+            <Cyl r={0.18} h={0.25} at={[0.125, 0, 0]} rot={[0, 0, Math.PI / 2]} color="#ffffff" center />
+            <Ball r={0.18} at={[0.25, 0, 0]} color="#ffffff" />
+            <Cyl r={0.18} h={0.25} at={[-0.125, 0, 0]} rot={[0, 0, Math.PI / 2]} color={c as string} center />
+            <Ball r={0.18} at={[-0.25, 0, 0]} color={c as string} />
           </group>
         ))}
         {[

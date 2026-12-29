@@ -87,9 +87,8 @@ const PARTS: Record<PackKind, (accent: string) => Part[]> = {
   ],
   // one capsule, not packed yet
   loose: (a) => [
-    ['capsuleRight', [0.055, 0.055, 0.055], [0, 0, 0], '#ffffff'],
-    // the cap is a little wider and slides over the other half, which leaves a step where they meet
-    ['capsuleLeft', [0.06, 0.06, 0.06], [0.02, 0, 0], a],
+    ['capsuleRight', [0.057, 0.057, 0.057], [0, 0, 0], '#ffffff'],
+    ['capsuleLeft', [0.057, 0.057, 0.057], [0, 0, 0], a],
   ],
 };
 
