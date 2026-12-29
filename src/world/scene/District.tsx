@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { BufferGeometry, CatmullRomCurve3, Color, CylinderGeometry, Float32BufferAttribute, MeshBasicMaterial, MeshStandardMaterial, Object3D, TubeGeometry, Vector3, type Group, type InstancedMesh } from 'three';
+import { BufferGeometry, CatmullRomCurve3, Color, CylinderGeometry, ExtrudeGeometry, Float32BufferAttribute, MeshBasicMaterial, MeshStandardMaterial, Object3D, Path, Shape, TorusGeometry, TubeGeometry, Vector3, type Group, type InstancedMesh } from 'three';
 import { center, districtRect, inflate, LANES_IN, LOT_SIZE, parkRect } from '../../config/layout';
 import type { SectorDefinition, SectorId } from '../../config/sectors';
 import type { SectorMood } from '../../engine/types';
@@ -204,7 +204,16 @@ export function Fountain() {
 const THREAD = new CatmullRomCurve3([new Vector3(0, 4.45, 0), new Vector3(0.75, 4.65, 0.1), new Vector3(1.6, 4.15, 0.2), new Vector3(1.88, 3.4, 0.15), new Vector3(1.62, 2.65, 0.05), new Vector3(1.22, 2.3, 0)]).getPoints(16);
 const LOOSE_END = new CatmullRomCurve3([new Vector3(0, 4.45, 0), new Vector3(-0.42, 4.4, -0.05), new Vector3(-0.66, 4.0, 0), new Vector3(-0.58, 3.6, 0.1)]).getPoints(8);
 
-/** Textiles: a giant spool of thread in the middle of the park, with a needle standing in it, threaded. It turns faster with district activity. */
+/** A button with four holes, lying flat with its underside at y = 0, and the raised edge round its top. */
+const BUTTON = { r: 0.8, thick: 0.13, rim: 0.1 };
+const BUTTON_DISC = (() => {
+  const shape = new Shape().absarc(0, 0, BUTTON.r, 0, Math.PI * 2, false);
+  for (const x of [-0.17, 0.17]) for (const y of [-0.17, 0.17]) shape.holes.push(new Path().absarc(x, y, 0.1, 0, Math.PI * 2, true));
+  return new ExtrudeGeometry(shape, { depth: BUTTON.thick, bevelEnabled: false, curveSegments: 16 }).rotateX(-Math.PI / 2);
+})();
+const BUTTON_RIM = new TorusGeometry(BUTTON.r - BUTTON.rim, BUTTON.rim, 8, 32).rotateX(Math.PI / 2);
+
+/** Textiles: a giant spool of thread in the middle of the park, with a needle standing in it, threaded, and a button dropped beside it. The spool turns faster with district activity. */
 function ThreadSpool({ color }: { color: string }) {
   const motion = useMotion();
   const spool = useRef<Group>(null);
@@ -212,35 +221,46 @@ function ThreadSpool({ color }: { color: string }) {
     if (spool.current) spool.current.rotation.y = motion.t * 0.4;
   });
   return (
-    // low enough to leave the district's sign behind it readable
-    <group scale={0.86}>
+    <group>
+      {/* the button: its outer edge on the ground, its inner one up on the plinth's step */}
       <Static>
-        <Cyl r={2.15} h={0.2} color="#c9bda9" />
-        <Cyl r={1.85} h={0.2} at={[0, 0.2, 0]} color="#e6dccb" />
+        <group rotation={[0, FACING + 0.42, 0]}>
+          <group position={[0, 0.2, 2.3]} rotation={[0.206, 0, 0]}>
+            <mesh geometry={BUTTON_DISC} material={mat('#35b3ad')} castShadow receiveShadow />
+            <mesh geometry={BUTTON_RIM} material={mat('#4cc7c0')} position={[0, BUTTON.thick, 0]} castShadow receiveShadow />
+          </group>
+        </group>
       </Static>
-      <group ref={spool} position={[0, 0.4, 0]}>
-        <Static moving>
-          <Cyl r={1.6} h={0.34} color="#c99a5b" />
-          <Cyl r={0.8} h={3.2} color="#b98548" />
-          {Array.from({ length: 9 }, (_, i) => (
-            <Cyl key={i} r={i % 2 ? 1.27 : 1.35} h={0.27} at={[0, 0.36 + i * 0.265, 0]} color={color} />
-          ))}
-          <Cyl r={1.6} h={0.34} at={[0, 2.78, 0]} color="#c99a5b" />
-          <Cyl r={0.36} h={0.03} at={[0, 3.2, 0]} color="#5b4230" shadow={false} />
-          {/* inlaid wedges, so its turning shows */}
-          {[0, 1, 2, 3, 4, 5].map((i) => {
-            const a = (i / 6) * Math.PI * 2;
-            return <Box key={i} size={[0.72, 0.03, 0.2]} at={[Math.cos(a) * 1.12, 3.12, Math.sin(a) * 1.12]} rot={[0, -a, 0]} color="#fff3cf" shadow={false} />;
-          })}
-          {/* the needle, open at the eye */}
-          <Cyl r={0.1} h={1.0} at={[0, 3.1, 0]} color="#d3dadd" low />
-          {[-0.12, 0.12].map((z) => (
-            <Box key={z} size={[0.12, 0.62, 0.08]} at={[0, 4.08, z]} color="#d3dadd" />
-          ))}
-          <Box size={[0.13, 0.1, 0.32]} at={[0, 4.02, 0]} color="#d3dadd" />
-          <Cyl r={0.16} h={0.13} at={[0, 4.72, 0]} rot={[0, 0, Math.PI / 2]} color="#d3dadd" low center />
-          {[THREAD, LOOSE_END].flatMap((points, k) => points.slice(1).map((p, i) => <Rope key={`${k}${i}`} from={points[i].toArray()} to={p.toArray()} color={color} r={0.055} />))}
+      {/* low enough to leave the district's sign behind it readable */}
+      <group scale={0.86}>
+        <Static>
+          <Cyl r={2.15} h={0.2} color="#c9bda9" />
+          <Cyl r={1.85} h={0.2} at={[0, 0.2, 0]} color="#e6dccb" />
         </Static>
+        <group ref={spool} position={[0, 0.4, 0]}>
+          <Static moving>
+            <Cyl r={1.6} h={0.34} color="#c99a5b" />
+            <Cyl r={0.8} h={3.2} color="#b98548" />
+            {Array.from({ length: 9 }, (_, i) => (
+              <Cyl key={i} r={i % 2 ? 1.27 : 1.35} h={0.27} at={[0, 0.36 + i * 0.265, 0]} color={color} />
+            ))}
+            <Cyl r={1.6} h={0.34} at={[0, 2.78, 0]} color="#c99a5b" />
+            <Cyl r={0.36} h={0.03} at={[0, 3.2, 0]} color="#5b4230" shadow={false} />
+            {/* inlaid wedges, so its turning shows */}
+            {[0, 1, 2, 3, 4, 5].map((i) => {
+              const a = (i / 6) * Math.PI * 2;
+              return <Box key={i} size={[0.72, 0.03, 0.2]} at={[Math.cos(a) * 1.12, 3.12, Math.sin(a) * 1.12]} rot={[0, -a, 0]} color="#fff3cf" shadow={false} />;
+            })}
+            {/* the needle, open at the eye */}
+            <Cyl r={0.1} h={1.0} at={[0, 3.1, 0]} color="#d3dadd" low />
+            {[-0.12, 0.12].map((z) => (
+              <Box key={z} size={[0.12, 0.62, 0.08]} at={[0, 4.08, z]} color="#d3dadd" />
+            ))}
+            <Box size={[0.13, 0.1, 0.32]} at={[0, 4.02, 0]} color="#d3dadd" />
+            <Cyl r={0.16} h={0.13} at={[0, 4.72, 0]} rot={[0, 0, Math.PI / 2]} color="#d3dadd" low center />
+            {[THREAD, LOOSE_END].flatMap((points, k) => points.slice(1).map((p, i) => <Rope key={`${k}${i}`} from={points[i].toArray()} to={p.toArray()} color={color} r={0.055} />))}
+          </Static>
+        </group>
       </group>
     </group>
   );
