@@ -15,7 +15,7 @@ npm run build    # typecheck + production build
 
 Controls: drag to pan, scroll or pinch to zoom, click a company or a district park to inspect it, Esc to deselect, **L** or the Legend button for the legend, **B** for the lab, **E** or the Edit map button for the map editor.
 
-The bottom dock has two tabs:
+The bottom dock starts folded into a small bar with play and the time. Click the day to open it, and the arrow in its corner to fold it again. It has two tabs:
 
 - **Player** plays the scenario (one tick = 45 simulated minutes, 2.5 s at 1×). Step by tick or by day, change speed, scrub, or reset. The caption says what to watch for that day, and a "Sites:" line lists what was started, finished or wound down.
 - **Edit map** shows the city flat from above. Drag a company or the park to another lot of its sector, a sector's name to another block, or a company on or off the map (up to eight per sector). Save applies it; it is kept in your browser only. *Default city* undoes everything.

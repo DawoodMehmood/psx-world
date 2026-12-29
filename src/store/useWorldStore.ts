@@ -7,7 +7,9 @@ interface WorldUiState {
   /** A district picked by clicking its park; only one of company or district is selected at a time. */
   selectedSector: SectorId | null;
   showLegend: boolean;
-  /** The lab panel: forces any level, build stage, state or event on the selected company. */
+  /** Whether the bottom dock (player and lab) is open. Folded, it is a small bar with play and the time. */
+  showDock: boolean;
+  /** The lab panel, in the dock: forces any level, build stage, state or event on the selected company. */
   showLab: boolean;
   /** The flat map where companies and sectors are moved. */
   showMap: boolean;
@@ -19,6 +21,9 @@ interface WorldUiState {
   hover: (ticker: string | null) => void;
   selectSector: (id: SectorId | null) => void;
   setShowLegend: (on: boolean) => void;
+  /** Folding the dock leaves the lab. */
+  setShowDock: (on: boolean) => void;
+  /** Opening the lab opens the dock. */
   setShowLab: (on: boolean) => void;
   setShowMap: (on: boolean) => void;
   setSound: (on: boolean) => void;
@@ -30,6 +35,7 @@ export const useWorldStore = create<WorldUiState>((set) => ({
   hoveredTicker: null,
   selectedSector: null,
   showLegend: false,
+  showDock: false,
   showLab: false,
   showMap: false,
   sound: false,
@@ -38,7 +44,8 @@ export const useWorldStore = create<WorldUiState>((set) => ({
   hover: (ticker) => set({ hoveredTicker: ticker }),
   selectSector: (id) => set(id ? { selectedSector: id, selectedTicker: null } : { selectedSector: null }),
   setShowLegend: (on) => set({ showLegend: on }),
-  setShowLab: (on) => set({ showLab: on }),
+  setShowDock: (on) => set(on ? { showDock: true } : { showDock: false, showLab: false }),
+  setShowLab: (on) => set(on ? { showDock: true, showLab: true } : { showLab: false }),
   setShowMap: (on) => set({ showMap: on }),
   setSound: (on) => set({ sound: on }),
   flyTo: (ticker) => set((s) => ({ focus: { ticker, nonce: (s.focus?.nonce ?? 0) + 1 } })),

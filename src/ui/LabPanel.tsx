@@ -19,17 +19,19 @@ const ROWS = [
 const nice = (level: string) => level.charAt(0) + level.slice(1).toLowerCase().replace('_', ' ');
 const KIND = { CORE: 'core', BUILDING: 'building', UPGRADE: 'upgrade' } as const;
 
-/** Key B toggles the lab; it also pauses playback so what you set stays on screen. */
+/** Key B opens the lab, and folds the dock away again; the lab also pauses playback so what you set stays on screen. */
 export function useLabKey() {
-  const setShow = useWorldStore((s) => s.setShowLab);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
-      if (e.key === 'b' || e.key === 'B') setShow(!useWorldStore.getState().showLab);
+      if (e.key !== 'b' && e.key !== 'B') return;
+      const { showLab, setShowLab, setShowDock } = useWorldStore.getState();
+      if (showLab) setShowDock(false);
+      else setShowLab(true);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [setShow]);
+  }, []);
 }
 
 /**

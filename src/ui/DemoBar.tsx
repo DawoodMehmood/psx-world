@@ -33,10 +33,12 @@ const ICONS = {
   stepBack: 'M19 5v14L9 12zM5 5h3v14H5z',
   dayFwd: 'M3 5v14l8-7zM11 5v14l8-7zM19 5h2.5v14H19z',
   dayBack: 'M21 5v14l-8-7zM13 5v14l-8-7zM2.5 5H5v14H2.5z',
+  open: 'M4 15.5 12 7.5l8 8-2 2-6-6-6 6z',
+  fold: 'M4 8.5 12 16.5l8-8-2-2-6 6-6-6z',
   reset: 'M12 4a8 8 0 1 1-7.4 5h2.2A6 6 0 1 0 12 6v3L7.5 5 12 1z',
 };
 
-/** Bottom dock: a Player tab (day caption, transport controls, speed, scrubber and clock) and a Lab tab. */
+/** Bottom dock: a Player tab (day caption, transport controls, speed, scrubber and clock) and a Lab tab. Folded away until it is asked for: then only play, the day and the time show. */
 export function DemoBar() {
   const { scenario, snapshots, index, playing, speed } = useSimStore();
   const { setPlaying, stepTick, stepDay, setSpeed, setIndex, reset, loadScenario } = useSimStore();
@@ -50,6 +52,8 @@ export function DemoBar() {
   const days = snapshots.length / TICKS_PER_DAY;
   const lab = useWorldStore((s) => s.showLab);
   const setLab = useWorldStore((s) => s.setShowLab);
+  const open = useWorldStore((s) => s.showDock);
+  const setOpen = useWorldStore((s) => s.setShowDock);
   const bar = useRef<HTMLDivElement>(null);
   // Cards that sit above the bar (company and district cards) read its height from --demo-h, because it grows when its controls wrap.
   useEffect(() => {
@@ -62,8 +66,26 @@ export function DemoBar() {
     return () => watcher.disconnect();
   }, []);
 
+  const play = (
+    <button className="play" onClick={() => setPlaying(!playing)} title={playing ? 'Pause' : 'Play'}>
+      <Icon d={playing ? ICONS.pause : ICONS.play} />
+    </button>
+  );
+
+  if (!open)
+    return (
+      <div className="panel demo folded" ref={bar} key="dock">
+        {play}
+        <button className="unfold" onClick={() => setOpen(true)} aria-expanded={false} title="Open the player">
+          <span>Day {clock.day}</span>
+          <strong>{clockTime(clock.tick)}</strong>
+          <Icon d={ICONS.open} />
+        </button>
+      </div>
+    );
+
   return (
-    <div className={`panel demo${lab ? ' lab-open' : ''}`} ref={bar}>
+    <div key="dock" className={`panel demo${lab ? ' lab-open' : ''}`} ref={bar}>
       <div className="tabs">
         <div className="tablist" role="tablist">
         <button role="tab" aria-selected={!lab} className={lab ? '' : 'on'} onClick={() => setLab(false)}>
@@ -73,6 +95,9 @@ export function DemoBar() {
           Lab
         </button>
         </div>
+        <button className="fold" onClick={() => setOpen(false)} aria-expanded title="Hide the player">
+          <Icon d={ICONS.fold} />
+        </button>
       </div>
       {lab ? (
         <LabBody />
@@ -102,9 +127,7 @@ export function DemoBar() {
         <button onClick={() => stepTick(-1)} title="Back a tick">
           <Icon d={ICONS.stepBack} />
         </button>
-        <button className="play" onClick={() => setPlaying(!playing)} title={playing ? 'Pause' : 'Play'}>
-          <Icon d={playing ? ICONS.pause : ICONS.play} />
-        </button>
+        {play}
         <button onClick={() => stepTick(1)} title="Forward a tick">
           <Icon d={ICONS.stepFwd} />
         </button>
