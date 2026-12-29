@@ -59,6 +59,8 @@ const JUICE = '#a9c93f';
 const SYRUP = '#e0922a';
 const CANE = ['#9cbb4c', '#b3cb62', '#7f9f3c', '#8d6a86'];
 const DRY_CANE = ['#c9b878', '#b8a566', '#d6c68c'];
+/** The pale rings between a cane's joints. */
+const RING = '#e3e6b4';
 
 const GLASS = new MeshStandardMaterial({ color: '#e6f6fa', transparent: true, opacity: 0.24, depthWrite: false, roughness: 0.3, flatShading: true });
 
@@ -202,8 +204,14 @@ function CanePile({ rows, long, colors = CANE, turn = 0 }: { rows: number[]; lon
       {rows.flatMap((n, y) =>
         Array.from({ length: n }, (_, i) => {
           const k = i * 7 + y * 5 + turn;
+          const shows = y === rows.length - 1 || i === n - 1;
+          const at: Vec3 = [((k % 4) - 1.5) * 0.05, 0.07 + y * 0.118, (i - (n - 1) / 2) * 0.132];
           return (
-            <Cyl key={`${y}${i}`} r={0.068} h={long * (0.9 + (k % 5) * 0.045)} at={[((k % 4) - 1.5) * 0.05, 0.07 + y * 0.118, (i - (n - 1) / 2) * 0.132]} rot={[0, 0, Math.PI / 2]} color={colors[k % colors.length]} low center shadow={y === rows.length - 1 || i === n - 1} />
+            <group key={`${y}${i}`}>
+              <Cyl r={0.068} h={long * (0.9 + (k % 5) * 0.045)} at={at} rot={[0, 0, Math.PI / 2]} color={colors[k % colors.length]} low center shadow={shows} />
+              {/* rings, on the canes that show */}
+              {shows && [-0.36, -0.12, 0.12, 0.36].map((o) => <Cyl key={o} r={0.074} h={0.03} at={[at[0] + (o + ((k % 3) - 1) * 0.03) * long, at[1], at[2]]} rot={[0, 0, Math.PI / 2]} color={RING} low center shadow={false} />)}
+            </group>
           );
         }),
       )}
@@ -241,6 +249,7 @@ const STALKS = 9;
 function Carrier({ accent, poor }: { accent: string; poor: boolean }) {
   const motion = useMotion();
   const stalks = useRef<InstancedMesh>(null);
+  const rings = useRef<InstancedMesh>(null);
   const up = HEAD[1] - FOOT[1];
   const back = FOOT[2] - HEAD[2];
   const length = Math.hypot(up, back);
@@ -256,8 +265,17 @@ function Carrier({ accent, poor }: { accent: string; poor: boolean }) {
       dummy.scale.set(0.065, 0.66, 0.065);
       dummy.updateMatrix();
       m.setMatrixAt(i, dummy.matrix);
+      const { x, z } = dummy.position;
+      dummy.scale.set(0.071, 0.03, 0.071);
+      for (let k = 0; k < 3; k++) {
+        const o = (k - 1) * 0.2 + ((i % 3) - 1) * 0.02;
+        dummy.position.set(x + Math.cos(dummy.rotation.y) * o, dummy.position.y, z - Math.sin(dummy.rotation.y) * o);
+        dummy.updateMatrix();
+        rings.current?.setMatrixAt(i * 3 + k, dummy.matrix);
+      }
     }
     m.instanceMatrix.needsUpdate = true;
+    if (rings.current) rings.current.instanceMatrix.needsUpdate = true;
   });
   return (
     <>
@@ -271,6 +289,7 @@ function Carrier({ accent, poor }: { accent: string; poor: boolean }) {
         {[-0.3, 0.3].flatMap((x) => [0.28, 0.68].map((f) => <Box key={`${x}${f}`} size={[0.07, FOOT[1] + up * f, 0.07]} at={[CX + x, 0, FOOT[2] - back * f]} color={STEEL_DARK} />))}
       </Static>
       <Many key={n} ref={stalks} args={[GEO.cylLow, mat(poor ? DRY_CANE[0] : CANE[1]), n]} frustumCulled={false} castShadow />
+      <Many key={`r${n}`} ref={rings} args={[GEO.cylLow, mat(RING), n * 3]} frustumCulled={false} />
     </>
   );
 }
@@ -1160,7 +1179,13 @@ function JuiceStall({ accent, health }: ArchetypeProps) {
             {on &&
               Array.from({ length: 7 }, (_, i) => {
                 const [a, k] = [i * 2.4, i ? 1 : 0];
-                return <Rope key={i} from={[Math.cos(a) * 0.09 * k, 0.1, Math.sin(a) * 0.09 * k]} to={[Math.cos(a) * 0.2 * k, 1.15 + (i % 3) * 0.12, Math.sin(a) * 0.2 * k]} r={0.045} color={CANE[i % CANE.length]} shadow />;
+                const point = (q: number): Vec3 => [Math.cos(a) * (0.09 + 0.11 * q) * k, 0.1 + (1.05 + (i % 3) * 0.12) * q, Math.sin(a) * (0.09 + 0.11 * q) * k];
+                return (
+                  <group key={i}>
+                    <Rope from={point(0)} to={point(1)} r={0.045} color={CANE[i % CANE.length]} shadow />
+                    {[0.42, 0.62, 0.82].map((q) => <Rope key={q} from={point(q + (i % 3) * 0.03)} to={point(q + (i % 3) * 0.03 + 0.025)} r={0.052} color={RING} />)}
+                  </group>
+                );
               })}
           </group>
         </group>
@@ -1180,7 +1205,7 @@ function JuiceStall({ accent, health }: ArchetypeProps) {
               rotation={[0, 0, Math.PI / 2]}
             />
           ))}
-          <Many ref={knots} args={[GEO.cylLow, mat('#d9dfa2'), KNOTS * FEED.length]} frustumCulled={false} />
+          <Many ref={knots} args={[GEO.cylLow, mat(RING), KNOTS * FEED.length]} frustumCulled={false} />
           <Many ref={chips} args={[GEO.box, mat('#ead7a6'), CHIPS]} frustumCulled={false} />
         </group>
       )}
