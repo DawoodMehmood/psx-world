@@ -286,7 +286,7 @@ describe('proximity', () => {
   });
 
   it('has no steady beat in the sites that once sounded like a train', () => {
-    for (const id of ['banks', 'oil', 'cement', 'power', 'fertilizer', 'autos', 'textiles', 'food', 'pharma', 'steel', 'fuel', 'gas'] as const)
+    for (const id of ['banks', 'oil', 'cement', 'tech', 'power', 'fertilizer', 'autos', 'textiles', 'food', 'pharma', 'steel', 'fuel', 'gas'] as const)
       for (const start of [1, 77, 4242]) {
         let seed = start;
         expect(beat(siteLoop(id, 8000, () => (seed = (seed * 16807) % 2147483647) / 2147483647), 8000), `${id} ${start}`).toBeLessThan(0.35);

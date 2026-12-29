@@ -691,11 +691,12 @@ The user was not happy with the first bank sector (three plain towers and a plaz
 The first campus was black sheds with blinking cubes, offices that looked like flats and a line of glowing balls nobody could name. It was designed again after the banks.
 
 - **You can see the work.** The coding studio (`CodingStudio` in `buildings/glassRooms.tsx`) has glass walls and a glass roof, because the camera looks down into it. People sit with their backs to the camera, so their screens face it; code grows on the screens line by line. More desks fill the busier the company is.
-- **What a company does** (`tech`: software, telecom or phones) shows on its roof sign (`</>`, signal bars, a phone) and at level 5: telecom and phone companies open a phone shop, a software company a second studio, since it has nothing to sell over a counter.
+- **What a company does** (`tech`: software, telecom or phones) shows on its roof sign (`</>`, signal bars, or a sign that is a phone itself, with apps on its screen; a small phone drawn on a board was not recognizable) and at level 5: telecom and phone companies open a phone shop, a software company a second studio, since it has nothing to sell over a counter.
 - **The data center** is a plain white hall with one long window onto racks of servers. The phone tower sends out rings of signal.
 - **One playful thing:** the staff's cricket pitch at level 9. The ball follows a full round: run-up, bounce, hit, catch, throw back.
 - **Landmark:** a giant old desktop computer whose keys go down one by one while code types itself on the screen.
 - **Hard moves:** the drone show stays. Down, error windows pop open over the campus instead of the rain cloud, which other sectors had too.
+- **Sound:** two people typing, one near and one further off, over quiet fans and hum. Each key is a dry click, a low thock and a lighter click back up, in words of uneven length with pauses, so it has no beat (tested). Asked for by the user.
 - Dropped: the network line, the lab dome, the crown on the roof and the everyday drones.
 
 ## 12. Items to tune by eye, and open questions

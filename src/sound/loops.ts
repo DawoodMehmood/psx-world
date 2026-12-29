@@ -13,7 +13,7 @@ export type SoundId = SectorId | 'gas';
  */
 
 /** Long enough that the uneven details don't become a pattern of their own. */
-const LOOP_SECONDS: Record<SoundId, number> = { banks: 21, oil: 2 * 6.36, cement: 12, tech: 4, power: 13, fertilizer: 15, autos: 22, textiles: 19, food: 17, pharma: 21, steel: 22, fuel: 20, gas: 23 };
+const LOOP_SECONDS: Record<SoundId, number> = { banks: 21, oil: 2 * 6.36, cement: 12, tech: 24, power: 13, fertilizer: 15, autos: 22, textiles: 19, food: 17, pharma: 21, steel: 22, fuel: 20, gas: 23 };
 const TAU = Math.PI * 2;
 
 /** Low-passed noise that joins up with its own start, about 0.3 rms whatever the cutoff. */
@@ -206,18 +206,49 @@ function factory(out: Float32Array, rate: number, seconds: number, random: Rando
   }
 }
 
-/** Servers: fans, a mains hum and sparse soft blips. */
+/**
+ * A tech office: people typing over the fans and the hum of the servers, with a
+ * few soft blips. They type in words of uneven length and stop to think, so it
+ * never falls into a beat.
+ */
 function servers(out: Float32Array, rate: number, seconds: number, random: Random) {
   const fans = noise(out.length, rate, 500, random);
   for (let i = 0; i < out.length; i++) {
     const t = i / rate;
-    const tone = (hz: number) => Math.sin(TAU * hz * t);
-    const p = (i / out.length) * 16;
-    const k = Math.floor(p);
-    const s = ((p % 1) * seconds) / 16;
-    const blip = [2, 3, 9, 14].includes(k) ? Math.min(1, s * 200) * Math.exp(-s * 26) * tone([880, 1175, 988, 1319][k % 4]) * 0.14 : 0;
-    out[i] = fans[i] * 0.4 + tone(110) * 0.13 + tone(220) * 0.06 + blip;
+    out[i] = fans[i] * 0.3 + Math.sin(TAU * 110 * t) * 0.09 + Math.sin(TAU * 220 * t) * 0.04;
   }
+  // a key: a dry click going down, a low thock as it lands, and a lighter click as it comes back up
+  const key = (at: number, tone: number, level: number) => {
+    const v = level * (0.7 + random() * 0.6);
+    const f = tone * (0.85 + random() * 0.3);
+    burst(out, rate, at, 0.02, 3000 * f, ringing(1800, rate), random, (s) => v * 0.6 * Math.min(1, s * 2500) * Math.exp(-s * 320));
+    burst(out, rate, at + 0.004, 0.06, 620 * f, ringing(420, rate), random, (s) => v * Math.min(1, s * 1200) * Math.exp(-s * 75));
+    burst(out, rate, at + 0.07 + random() * 0.05, 0.02, 3600 * f, ringing(2000, rate), random, (s) => v * 0.25 * Math.min(1, s * 2500) * Math.exp(-s * 350));
+  };
+  // one person near by and another further off, on a duller keyboard
+  for (const [tone, level, start] of [
+    [1, 0.62, 0.3],
+    [0.78, 0.3, 1.7],
+  ]) {
+    let t = start;
+    while (t < seconds - 1.2 + start * 0.4) {
+      const words = 2 + Math.floor(random() * 4);
+      for (let w = 0; w < words; w++) {
+        const letters = 2 + Math.floor(random() * 7);
+        for (let k = 0; k < letters; k++, t += 0.075 + random() ** 2 * 0.17) key(t, tone, level);
+        // the space bar is bigger and deeper
+        key(t, tone * 0.68, level * 1.15);
+        t += 0.13 + random() * 0.22;
+      }
+      // enter, firmly, and a moment to read it over
+      key(t + 0.12, tone * 0.75, level * 1.5);
+      t += 0.8 + random() * 1.5;
+    }
+  }
+  scattered(6, seconds, random).forEach((at, i) => {
+    const hz = [880, 1175, 988, 1319][i % 4];
+    strike(out, rate, at, 0.2, (s) => 0.09 * Math.min(1, s * 200) * Math.exp(-s * 26) * Math.sin(TAU * hz * s));
+  });
 }
 
 /**

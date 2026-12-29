@@ -17,6 +17,7 @@ import { PACK_PAINT } from './packs';
 const FRAME = '#f3f6f7';
 const FLOOR = '#d9cbb2';
 const DARK = '#26313b';
+const SHUT_CASE = '#a7a196';
 
 /** Clear enough to see people through. Shared, so all panes of a site are one mesh. */
 export const GLASS = new MeshStandardMaterial({ color: '#a9def5', transparent: true, opacity: 0.25, roughness: 0.4, depthWrite: false });
@@ -294,6 +295,29 @@ export function ServerRacks({ at, w, dark, seed }: { at: Vec3; w: number; dark: 
   );
 }
 
+const APPS = ['#ff6b5e', '#ffd24a', '#4fd07a', '#ffffff', '#b46bff', '#ff9a3d', '#ff7fc0', '#2f6fe0', '#ffe27a'];
+
+/** A sign that is a phone itself: a rounded case, a bright screen of apps, a camera hole and a row of favorites along the bottom. */
+function PhoneSign({ accent, off }: { accent: string; off: boolean }) {
+  const app = (x: number, y: number, color: string, size = 0.2) => <Box key={`${x}${y}`} size={[size, size, 0.03]} at={[x, y, 0.115]} color={color} glow={0.5} rounded={0.04} shadow={false} />;
+  return (
+    <group>
+      <Box size={[0.8, 0.14, 0.4]} color="#7d8a93" />
+      <Box size={[1.16, 2.06, 0.16]} at={[0, 0.1, 0]} color={off ? SHUT_CASE : accent} rounded={0.12} />
+      <Box size={[1.04, 1.94, 0.06]} at={[0, 0.16, 0.07]} color="#11181f" rounded={0.09} shadow={false} />
+      <Box size={[0.94, 1.8, 0.03]} at={[0, 0.23, 0.095]} color={off ? '#4a535a' : '#58b8f2'} glow={off ? 0 : 0.5} rounded={0.06} shadow={false} />
+      <Box size={[0.3, 0.08, 0.03]} at={[0, 1.88, 0.11]} color="#11181f" shadow={false} />
+      {!off && (
+        <>
+          {APPS.map((color, i) => app(((i % 3) - 1) * 0.29, 1.5 - Math.floor(i / 3) * 0.3, color))}
+          <Box size={[0.84, 0.3, 0.02]} at={[0, 0.32, 0.105]} color="#cfeaff" glow={0.4} rounded={0.05} shadow={false} />
+          {['#4fd07a', '#2f6fe0', '#ff6b5e'].map((color, i) => app((i - 1) * 0.27, 0.37, color))}
+        </>
+      )}
+    </group>
+  );
+}
+
 /** What a tech company does, as the sign on its roof shows it. */
 export function RoofSign({ kind, accent, off = false }: { kind: 'software' | 'telecom' | 'phones'; accent: string; off?: boolean }) {
   const ink = off ? '#7d868c' : '#ffffff';
@@ -303,6 +327,7 @@ export function RoofSign({ kind, accent, off = false }: { kind: 'software' | 'te
       <Box size={[0.1, len, 0.05]} at={[0, -len / 2, 0]} color={ink} glow={glow} shadow={false} />
     </group>
   );
+  if (kind === 'phones') return <PhoneSign accent={accent} off={off} />;
   return (
     <group>
       {[-0.55, 0.55].map((x) => (
@@ -318,13 +343,6 @@ export function RoofSign({ kind, accent, off = false }: { kind: 'software' | 'te
       )}
       {kind === 'telecom' &&
         [0.16, 0.3, 0.44, 0.58].map((h, i) => <Box key={h} size={[0.18, h, 0.05]} at={[-0.42 + i * 0.28, 0.37, 0.06]} color={ink} glow={glow} shadow={false} />)}
-      {kind === 'phones' && (
-        <>
-          <Box size={[0.4, 0.7, 0.05]} at={[0, 0.325, 0.06]} color={ink} shadow={false} />
-          <Box size={[0.32, 0.5, 0.03]} at={[0, 0.44, 0.08]} color={off ? '#4a535a' : '#63c8ff'} glow={glow} shadow={false} />
-          <Box size={[0.1, 0.05, 0.03]} at={[0, 0.355, 0.08]} color="#22303c" shadow={false} />
-        </>
-      )}
     </group>
   );
 }
