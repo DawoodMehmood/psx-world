@@ -196,3 +196,8 @@ export const siloTall = (scale: number) => 1.6 + scale * 1.3;
 export const capsuleHeight = (scale: number, upgraded: boolean) => 3.7 + scale * 1.9 + (upgraded ? 1.2 : 0);
 /** Floors of the laboratory. */
 export const labFloors = (scale: number) => 1 + Math.round(scale * 3);
+
+// ── steel ────────────────────────────────────────────────────────────────────
+
+/** The furnace, from the ground to the top of its shaft: taller for a bigger company; the level-3 upgrade raises it. */
+export const furnaceHeight = (scale: number, upgraded: boolean) => 3.7 + scale * 1.6 + (upgraded ? 1 : 0);

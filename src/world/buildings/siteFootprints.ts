@@ -1,7 +1,7 @@
 import { BAY_Z, PYLON_BASE } from './sitePlan';
 
 /*
- * Ground footprints of everything that can stand on a bank, oil, tech, power, fertilizer, automobile, textile, food or pharmaceutical site
+ * Ground footprints of everything that can stand on a bank, oil, tech, power, fertilizer, automobile, textile, food, pharmaceutical or steel site
  * (every tier, every upgrade), as plain rectangles in site coordinates, so
  * tests can check that nothing overlaps, nothing crowds the pad's edge and the
  * corners stay free for the event poles. Keep them in step with the site code:
@@ -433,6 +433,62 @@ export function pharmaFootprints(): Rect[] {
     ...pallets.map((p, i) => of(`pallets ${i}`, p)),
     of('garden', garden),
     of('pharmacy', pharmacy),
+    ...bays(),
+  ];
+}
+
+// ── steel ────────────────────────────────────────────────────────────────────
+
+export const STEEL = {
+  /*
+   * From left to right: scrap rides the hoist up to the furnace, the ladle
+   * carries the melt across the casting bay, and from the caster a line of hot
+   * bars runs along the front through two rolling stands, so the finished steel
+   * ends up beside the trucks.
+   */
+  furnace: { at: [1.65, 1.55], r: 1.15 },
+  /** The casting bay under its gantry; `caster` is where the ladle pours. */
+  bay: { at: [4.2, 1.5], w: 2.5, d: 2.3, h: 3.2, caster: 4.95 },
+  /** The hoist's track, seen from above. */
+  hoist: { at: [1.65, 3.45], w: 0.8, d: 1.45 },
+  /** Ingots cooling in a row. */
+  ingots: { at: [3.4, 3.72], w: 1.8, d: 0.8 },
+  /** The fume cleaner, the level-6 upgrade. */
+  cleaner: { at: [6.85, 1.4], w: 2.1, d: 2.1 },
+  /** Rolling halls in build order: slots 0, 1 and 3. */
+  halls: [
+    { at: [9.6, 1.4], w: 2.5, d: 2.1, h: 1.15 },
+    { at: [7.9, 8.3], w: 5.0, d: 1.9, h: 0.95 },
+    { at: [8.4, 11.2], w: 4.6, d: 1.5, h: 0.9 },
+  ],
+  line: { z: 3.76, stands: [6.6, 8.5], end: 10.35, w: 0.36 },
+  scrap: { at: [3.1, 5.15], w: 4.2, d: 1.2 },
+  /** Yards of finished steel: the first from the start, then slot 5. */
+  yards: [
+    { at: [8.3, 5.15], w: 4.8, d: 1.3 },
+    { at: [8.4, 13.05], w: 4.6, d: 1.3 },
+  ],
+  /** The scrapyard with its magnet crane, slot 2. */
+  magnet: { at: [2.7, 8.0], w: 3.3, d: 3.1 },
+  /** The steel frame going up, slot 4. */
+  frame: { at: [3.3, 12.1], w: 4.8, d: 3.2 },
+} as const;
+
+export function steelFootprints(): Rect[] {
+  const { furnace, bay, hoist, ingots, cleaner, halls, line, scrap, yards, magnet, frame } = STEEL;
+  const of = (name: string, p: { at: readonly [number, number]; w: number; d: number }) => rect(name, p.at[0], p.at[1], p.w, p.d);
+  return [
+    rect('furnace', furnace.at[0], furnace.at[1], furnace.r * 2, furnace.r * 2),
+    of('casting pit', bay),
+    of('hoist', hoist),
+    of('ingots', ingots),
+    of('fume cleaner', cleaner),
+    ...halls.map((p, i) => of(`hall ${i}`, p)),
+    { name: 'line', minX: bay.caster - line.w / 2, maxX: line.end + 0.35, minZ: bay.at[1] + bay.d / 2, maxZ: line.z + 0.36 },
+    of('scrap', scrap),
+    ...yards.map((p, i) => of(`yard ${i}`, p)),
+    of('scrapyard', magnet),
+    of('steel frame', frame),
     ...bays(),
   ];
 }

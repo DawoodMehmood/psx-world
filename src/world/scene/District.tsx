@@ -130,6 +130,8 @@ function Landmark({ id, color }: { id: SectorId; color: string }) {
       return <CookingPot color={color} />;
     case 'pharma':
       return <MortarPestle color={color} />;
+    case 'steel':
+      return <Anvil color={color} />;
   }
 }
 
@@ -544,6 +546,80 @@ function MortarPestle({ color }: { color: string }) {
             <Ball r={0.33} at={[0, 2.1, 0]} color={stone} />
           </group>
         </Static>
+      </group>
+    </group>
+  );
+}
+
+const STRUCK = 14;
+/** One blow of the hammer, as shares of it: up slowly, a moment at the top, down fast, a rest on the blade. */
+const BLOW = { up: 0.5, held: 0.6, down: 0.68 };
+
+/** Steel: a giant anvil with a glowing blade across it. The hammer comes down on it and sparks fly, more often when the district is busy. */
+function Anvil({ color }: { color: string }) {
+  const motion = useMotion();
+  const hammer = useRef<Group>(null);
+  const sparks = useRef<InstancedMesh>(null);
+  const spark = useMemo(() => new Object3D(), []);
+  useFrame(() => {
+    const p = (motion.t * 0.3) % 1;
+    const lift = p < BLOW.up ? Math.sin((p / BLOW.up) * (Math.PI / 2)) : p < BLOW.held ? 1 : p < BLOW.down ? 1 - ((p - BLOW.held) / (BLOW.down - BLOW.held)) ** 2 : 0;
+    if (hammer.current) hammer.current.rotation.z = -lift * 0.8;
+    const m = sparks.current;
+    if (!m) return;
+    const q = (p - BLOW.down) / (1 - BLOW.down);
+    m.visible = q > 0;
+    if (q <= 0) return;
+    for (let i = 0; i < STRUCK; i++) {
+      const a = i * 2.4;
+      const far = 0.9 + (i % 4) * 0.45;
+      spark.position.set(0.35 + Math.cos(a) * far * q, 2.62 + q * (2.6 + (i % 3) * 0.8) - q * q * 4.6, Math.sin(a) * far * q);
+      spark.rotation.set(q * 6, i, 0);
+      spark.scale.setScalar(0.13 * (1 - q));
+      spark.updateMatrix();
+      m.setMatrixAt(i, spark.matrix);
+    }
+    m.instanceMatrix.needsUpdate = true;
+  });
+  const iron = '#58636d';
+  const light = '#7b8791';
+  return (
+    <group>
+      <Static>
+        <Cyl r={2.05} h={0.14} color="#b4b9b4" />
+        <Cyl r={1.75} h={0.14} at={[0, 0.14, 0]} color="#dcdfdb" />
+        {/* a log for a block, with two hoops */}
+        <Cyl r={1.02} h={0.9} at={[0, 0.28, 0]} color="#a37444" />
+        <Cyl r={0.9} h={0.02} at={[0, 1.175, 0]} color="#c99a63" shadow={false} />
+        {[0.42, 0.88].map((y) => (
+          <Cyl key={y} r={1.05} h={0.11} at={[0, y, 0]} color={color} shadow={false} />
+        ))}
+        {/* along the screen: the foot, the waist, the face and the horn */}
+        <group rotation={[0, Math.PI / 4, 0]}>
+          <Box size={[1.5, 0.24, 1.0]} at={[0, 1.18, 0]} color={iron} />
+          <Box size={[0.8, 0.45, 0.62]} at={[0, 1.4, 0]} color={iron} />
+          <Box size={[1.9, 0.5, 0.86]} at={[0.1, 1.83, 0]} color={iron} />
+          <Box size={[1.94, 0.09, 0.9]} at={[0.1, 2.31, 0]} color={light} />
+          <Cone r={0.36} h={1.05} at={[-0.84, 2.06, 0]} rot={[0, 0, Math.PI / 2]} color={light} />
+          {/* the blade, still hot */}
+          <Box size={[1.5, 0.1, 0.24]} at={[0.45, 2.4, 0]} color="#ff7a24" glow={0.9} shadow={false} />
+          <Box size={[0.5, 0.11, 0.25]} at={[0.35, 2.4, 0]} color="#ffc04a" glow={0.9} shadow={false} />
+          {/* the post the hammer swings from */}
+          <Box size={[0.3, 2.75, 0.3]} at={[2.05, 0.14, 0]} color={color} />
+          <Box size={[0.42, 0.14, 0.62]} at={[2.05, 2.86, 0]} color={light} />
+        </group>
+      </Static>
+      <group rotation={[0, Math.PI / 4, 0]}>
+        <group ref={hammer} position={[2.05, 3.1, 0]}>
+          <Static moving>
+            <Cyl r={0.12} h={2.3} at={[-1.0, 0, 0]} rot={[0, 0, Math.PI / 2]} color="#a37444" low center />
+            <Cyl r={0.2} h={0.34} rot={[Math.PI / 2, 0, 0]} color={color} low center />
+            <Box size={[0.62, 1.0, 0.62]} at={[-1.7, -0.58, 0]} color={iron} />
+            <Box size={[0.68, 0.14, 0.68]} at={[-1.7, -0.58, 0]} color={light} />
+            <Box size={[0.66, 0.12, 0.66]} at={[-1.7, 0.12, 0]} color={color} />
+          </Static>
+        </group>
+        <instancedMesh ref={sparks} args={[GEO.box, mat('#ffc04a', 0.9), STRUCK]} frustumCulled={false} />
       </group>
     </group>
   );

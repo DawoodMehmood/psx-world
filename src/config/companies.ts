@@ -1,7 +1,7 @@
 import { logPosition } from '../engine/size';
 import { SECTOR_BY_ID, type SectorId } from './sectors';
 
-export type Archetype = 'bank' | 'oil' | 'cement' | 'tech' | 'power' | 'fertilizer' | 'auto' | 'textile' | 'food' | 'pharma';
+export type Archetype = 'bank' | 'oil' | 'cement' | 'tech' | 'power' | 'fertilizer' | 'auto' | 'textile' | 'food' | 'pharma' | 'steel';
 
 /** What an automobile plant builds: it shows on its line, in its yard and on its transporters. */
 export type Makes = 'cars' | 'bikes' | 'tractors' | 'trucks';
@@ -11,6 +11,9 @@ export type Packs = 'milk' | 'snacks' | 'jars' | 'drinks' | 'oil';
 
 /** What a pharmaceutical plant makes: it shows on its belts, on its pallets and in its pharmacy. */
 export type Doses = 'pills' | 'capsules' | 'syrup' | 'vials';
+
+/** What a steel mill makes: it shows at the end of its rolling line, in its yard and on its trucks. */
+export type Steel = 'coils' | 'bars' | 'pipes' | 'beams';
 
 export interface CompanyDefinition {
   ticker: string;
@@ -30,6 +33,8 @@ export interface CompanyDefinition {
   packs?: Packs;
   /** Pharmaceutical companies only: what it makes. */
   doses?: Doses;
+  /** Steel companies only: what it makes. */
+  steel?: Steel;
 }
 
 type RawCompany = Omit<CompanyDefinition, 'scale' | 'accent' | 'archetype'> & { accent?: string };
@@ -42,7 +47,7 @@ export function accentFor(ticker: string): string {
   return `hsl(${hue} 62% 46%)`;
 }
 
-const ARCHETYPE_OF: Record<SectorId, Archetype> = { banks: 'bank', oil: 'oil', cement: 'cement', tech: 'tech', power: 'power', fertilizer: 'fertilizer', autos: 'auto', textiles: 'textile', food: 'food', pharma: 'pharma' };
+const ARCHETYPE_OF: Record<SectorId, Archetype> = { banks: 'bank', oil: 'oil', cement: 'cement', tech: 'tech', power: 'power', fertilizer: 'fertilizer', autos: 'auto', textiles: 'textile', food: 'food', pharma: 'pharma', steel: 'steel' };
 
 /**
  * Every company the city can show: the candidates for each district's lots.
@@ -155,6 +160,18 @@ const RAW_COMPANIES: RawCompany[] = [
   { ticker: 'CPHL', name: 'Citi Pharma', sectorId: 'pharma', marketCap: 13.8, accent: '#1f9aa8', sharesOutstanding: 228461200, doses: 'pills' },
   { ticker: 'BFBIO', name: 'BF Biosciences', sectorId: 'pharma', marketCap: 11.1, accent: '#dca017', sharesOutstanding: 88333334, doses: 'vials' },
   { ticker: 'MACTER', name: 'Macter International', sectorId: 'pharma', marketCap: 9.8, accent: '#16877a', sharesOutstanding: 229055090, doses: 'vials' },
+
+  // steel: the ten largest makers of steel things under PSX's Engineering (price × shares, dps.psx.com.pk, 29 Dec 2026)
+  { ticker: 'ISL', name: 'International Steels', sectorId: 'steel', marketCap: 35.3, accent: '#2468b8', sharesOutstanding: 435000000, steel: 'coils' },
+  { ticker: 'MUGHAL', name: 'Mughal Iron & Steel', sectorId: 'steel', marketCap: 19.6, accent: '#d23b2f', sharesOutstanding: 335633933, steel: 'bars' },
+  { ticker: 'INIL', name: 'International Industries', sectorId: 'steel', marketCap: 18.3, accent: '#1d9a8f', sharesOutstanding: 131881860, steel: 'pipes' },
+  { ticker: 'ASL', name: 'Aisha Steel Mills', sectorId: 'steel', marketCap: 13.2, accent: '#7a4fb8', sharesOutstanding: 930784821, steel: 'coils' },
+  { ticker: 'CSAP', name: 'Crescent Steel & Allied Products', sectorId: 'steel', marketCap: 6.1, accent: '#3f8f4a', sharesOutstanding: 77632491, steel: 'pipes' },
+  { ticker: 'PECO', name: 'Pakistan Engineering Company', sectorId: 'steel', marketCap: 5.8, accent: '#e0a21c', sharesOutstanding: 5690200, steel: 'beams' },
+  { ticker: 'ASTL', name: 'Amreli Steels', sectorId: 'steel', marketCap: 5.6, accent: '#3d9c46', sharesOutstanding: 337011427, steel: 'bars' },
+  { ticker: 'BECO', name: 'Beco Steel', sectorId: 'steel', marketCap: 4.9, accent: '#c2557f', sharesOutstanding: 1249625100, steel: 'bars' },
+  { ticker: 'AGHA', name: 'Agha Steel Industries', sectorId: 'steel', marketCap: 4.2, accent: '#2f86c9', sharesOutstanding: 721381051, steel: 'bars' },
+  { ticker: 'DSL', name: 'Dost Steels', sectorId: 'steel', marketCap: 2, accent: '#8a6a3a', sharesOutstanding: 444695577, steel: 'bars' },
 ];
 
 /** Scale is each company's place in its sector's cap range, so UBL (Rs 1,026B) reads bigger than MEBL (Rs 955B), and TRG far smaller than a placeholder would have said. */
@@ -199,6 +216,7 @@ export const SITE_TIERS: Record<Archetype, SiteTier[]> = {
   textile: STANDARD_TIERS,
   food: STANDARD_TIERS,
   pharma: STANDARD_TIERS,
+  steel: STANDARD_TIERS,
 };
 
 export const siteTier = (c: CompanyDefinition, tier: number) => SITE_TIERS[c.archetype][Math.min(tier, SITE_TIERS[c.archetype].length) - 1];

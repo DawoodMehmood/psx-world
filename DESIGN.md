@@ -309,6 +309,21 @@ Level 1 is the core site and always exists. **Footprint** (rows of the 14×14 lo
 | 9 | B | second row of cartons |
 | 10 | U | DNA helix turning on the laboratory roof |
 
+### Steel (steel mill)
+
+| Lvl | Type | Adds |
+|---|---|---|
+| 1 | core | furnace, scrap hoist, ladle bay and caster, ingots, rolling line with two stands and a shear, scrap bins, yard of finished steel |
+| 2 | B | rolling hall |
+| 3 | U | taller furnace |
+| 4 | B + site | second rolling hall |
+| 5 | B | scrapyard with a magnet crane |
+| 6 | U | fume cleaner with a fan |
+| 7 | B + site | third rolling hall |
+| 8 | B | steel frame going up, with the crew at lunch along its top beam |
+| 9 | B | second yard of finished steel |
+| 10 | U | control cabin over the ladle bay |
+
 ### Adding another sector
 
 A sector is complete when it defines: **the 10-level ladder, its closure order (§6), its activity actors, its hard-up effect, its hard-down effect, and its district landmark.** Everything else is shared. The files to touch are listed in README, *Add a sector*.
@@ -365,6 +380,7 @@ Closure applies to the newest ⌈⅓⌉ (WEAK) of built **buildings**; upgrades 
 | **Textiles** | newest hall shut down: grey, dark, red tag | only the brick mill runs; a few faded lengths of cloth on the tower, dye vats dry, rolls under a sheet, catwalk empty, weeds |
 | **Food** | newest hall shut down: grey, dark, red tag | one pot of three still cooks; unsold cartons under sheets, field bare, terrace closed, weeds |
 | **Pharmaceuticals** | newest hall shut down: grey, dark, red tag | one flask of three still bubbles; unsold cartons under sheets, herb beds bare, pharmacy shut, weeds |
+| **Steel** | newest hall shut down: grey, dark, red tag | furnace cold, ladle hanging empty, a few bars still rolled; the steel in the yard rusts, magnet crane still, nobody on the beam, weeds |
 
 All archetypes also cone off bays and reduce the crew in proportion.
 
@@ -382,6 +398,7 @@ All archetypes also cone off bays and reduce the crew in proportion.
 | **Textiles** | the loom barely moving | cones spinning, cloth streaming through the printer, models on the catwalk, trucks in every bay |
 | **Food** | the pots barely stirred | pots steaming, packs racing down the spiral, a full terrace, trucks in every bay |
 | **Pharmaceuticals** | flasks barely bubbling, granules lying low in the capsule | granules whirling to the top, a full belt, a queue at the pharmacy, vans in every bay |
+| **Steel** | ladle barely moving, a wisp of smoke | ladle swinging and pouring in sparks, bars racing through the rolls, a full row of crew on the beam, trucks in every bay |
 
 ### Hard-move effects, per sector
 
@@ -397,6 +414,7 @@ All archetypes also cone off bays and reduce the crew in proportion.
 | **Textiles** | patterned carpets fly round over the mill, rippling, each with a rider; confetti | the cloth on the drying tower rips: some lengths stream by a corner, others blow away over the yard, and loose thread tangles below |
 | **Food** | popcorn bursts out of the pots, bounces round the yard and lies there a moment; confetti | the pots boil over: froth climbs out and what was cooking runs across the yard |
 | **Pharmaceuticals** | giant capsules shoot out of the tower, turn over, pull apart and spill colored beads; confetti | pills pour out of the tower, bounce over the yard and lie there |
+| **Steel** | red-hot girders fly in from all around, lock into a tower over the mill and cool to the company's color; golden sparks | the melt breaks out of the caster and runs glowing across the yard, spitting and steaming |
 
 ## 7. Timescales and late joiners
 
@@ -541,7 +559,7 @@ Open the **Lab tab of the bottom dock** (next to Player; or press **B**, or "Ope
 
 ### More companies per sector: lots and rosters (built)
 
-- **Lots are separate from companies.** A district is a 3×3 grid of cells (eight lots plus the park in the far corner); the middle nine blocks are 180 wide and the whole city, five blocks each way, 290. `config/roster.ts` says who stands where: up to six per district by default (hand-picked for variety of size, not top-N by cap), chosen from a pool of 86 real companies (10 banks, 4 oil and gas exploration, 9 cement, 8 tech, 10 power, 5 fertilizer, 10 automobiles, 10 textiles, 10 food, 10 pharmaceuticals).
+- **Lots are separate from companies.** A district is a 3×3 grid of cells (eight lots plus the park in the far corner); the middle nine blocks are 180 wide and the whole city, five blocks each way, 290. `config/roster.ts` says who stands where: up to six per district by default (hand-picked for variety of size, not top-N by cap), chosen from a pool of 96 real companies (10 banks, 4 oil and gas exploration, 9 cement, 8 tech, 10 power, 5 fertilizer, 10 automobiles, 10 textiles, 10 food, 10 pharmaceuticals, 10 steel).
 - **One district is one PSX sector** (29 December 2026, the user's rule). Six is a maximum, not a minimum: oil has the four listed exploration companies and fertilizer its five, and the empty lots are open ground. Fuel marketing (PSO, SNGP, APL, SSGC), refining (ATRL) and chemicals (LCI, LOTCHEM, EPCL, GCIL, SITC) are separate PSX sectors that could get blocks of their own; their entries are in git before that date.
 - **Bigger companies stand further back** (28 December 2026), so tall buildings don't hide small ones. The default roster sorts each district's companies by market cap onto its lots, back to front, whichever block the district is in; a test checks it. It uses the starting market cap, so companies keep their lots as they grow or shrink, and a viewer's own swaps stay where they put them.
 - **Swaps are personal.** The company card has "Company on this lot": pick any company of that sector; choosing one already on another lot trades places. Saved in this browser only (`psx-world-roster`); "Back to the default city" clears it. Pure logic and tests in `config/roster.ts`. A swap changes the lot instantly: the site snaps to the new company's level, with no wind-down and rebuild yet.
@@ -612,6 +630,16 @@ Open the **Lab tab of the bottom dock** (next to Player; or press **B**, or "Ope
 - **The crosses are green,** as on pharmacies. The red cross is a protected emblem and is not used. The park's round mortar has one, facing the camera, as a solid block standing out from the stone; two thin ones looked stuck on, and one lying flat looked printed.
 - **Block:** `[0, 2]`, past oil, in the outer ring.
 - **Sound:** pills pouring into bottles in uneven rushes, a cap snapped on, slow bubbles, over the low breath of an air system. Every pill is the same dry tick with no note in it. Tested for whine, steady beats and hiss.
+
+### An eleventh sector: steel (built)
+
+- **Companies:** ten under PSX's *Engineering*, with prices and share counts from dps.psx.com.pk on 29 December 2026. That sector also holds companies that don't make steel, so it is named *Steel & Engineering* and shows the steel ones. Left out: KSB Pumps (pumps) and Dadex (pipes that aren't steel), Mughal's class C shares (the same company twice), and ITTEFAQ, BCL and MSCL for size.
+- **What each one makes** (`steel`: coils, bars, pipes or beams) decides what leaves the rolling line, lies in the yard and rides on the trucks. `beams` stands for PECO, whose range is wider than one shape.
+- **The site follows the work from left to right:** scrap up the hoist into the furnace, the ladle across its bay to the caster, then one line that starts as thick yellow blocks, turns to long red bars after the first stand and to finished steel after the second, beside the trucks. Every mill has the same line, though some of the real companies buy their steel and only roll it.
+- **The furnace** is the sector's signature, in the company's color, taller for a bigger company.
+- **Rust instead of dust sheets** for a struggling mill: steel left outside rusts.
+- **Block:** `[0, -2]`, past tech, in the outer ring.
+- **Sound:** the low uneven breath of a furnace, bars trundling over rollers, bundles set down with a dull clank, a pour that swells and sinks. The clanks' pitches don't agree and die at once, or they would be bells. Tested for whine, steady beats and hiss.
 
 ## 12. Items to tune by eye, and open questions
 

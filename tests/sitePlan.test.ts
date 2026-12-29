@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LOT_SIZE } from '../src/config/layout';
 import { cornerOffset, cornerPost, eventPosts, POST_BASE_R, spotIsFree } from '../src/world/effects/posts';
-import { capsuleHeight, labFloors, dryingTowerHeight, millFloors, towerFloors, derrickBands, derrickHeight, flareHeight, FEED_BELT, HOPPER, HOPPER_OPENING, KILN_CX, KILN_LEN, KILN_START, PREHEATER_X, STOCKPILES, BURNER_X, cementFootprints, cementSilos, cementSpots, hides, KILN_Z, prillTowerBands, prillTowerHeight, siloBands, siloHeight, preheaterBands, preheaterHeight, kitchenFloors, siloTall, spiralHeight, spiralTurns } from '../src/world/buildings/sitePlan';
+import { capsuleHeight, furnaceHeight, labFloors, dryingTowerHeight, millFloors, towerFloors, derrickBands, derrickHeight, flareHeight, FEED_BELT, HOPPER, HOPPER_OPENING, KILN_CX, KILN_LEN, KILN_START, PREHEATER_X, STOCKPILES, BURNER_X, cementFootprints, cementSilos, cementSpots, hides, KILN_Z, prillTowerBands, prillTowerHeight, siloBands, siloHeight, preheaterBands, preheaterHeight, kitchenFloors, siloTall, spiralHeight, spiralTurns } from '../src/world/buildings/sitePlan';
 
 describe('cement layout: nothing low hides behind a silo', () => {
   const spots = cementSpots();
@@ -48,7 +48,7 @@ describe('size shows in the number of bands', () => {
 });
 
 describe('event poles', () => {
-  const archetypes = ['cement', 'bank', 'oil', 'tech', 'power', 'fertilizer', 'auto', 'textile', 'food', 'pharma'] as const;
+  const archetypes = ['cement', 'bank', 'oil', 'tech', 'power', 'fertilizer', 'auto', 'textile', 'food', 'pharma', 'steel'] as const;
 
   it.each(archetypes.flatMap((a) => [6, 10, 14].map((d) => [a, d] as const)))('%s at depth %d: three distinct poles, each inside the pad and clear of every part', (archetype, depth) => {
     const { lightA, lightB, siren } = eventPosts(archetype, depth);
@@ -195,5 +195,12 @@ describe('pharmaceutical sizes and upgrades', () => {
     expect(labFloors(0.99)).toBeGreaterThan(labFloors(0.3));
     expect(capsuleHeight(0.99, false)).toBeGreaterThan(capsuleHeight(0.3, false));
     expect(capsuleHeight(0.5, true)).toBeGreaterThan(capsuleHeight(0.5, false));
+  });
+});
+
+describe('steel sizes and upgrades', () => {
+  it('a bigger company has a taller furnace, and the upgrade raises it', () => {
+    expect(furnaceHeight(0.99, false)).toBeGreaterThan(furnaceHeight(0.3, false));
+    expect(furnaceHeight(0.5, true)).toBeGreaterThan(furnaceHeight(0.5, false));
   });
 });

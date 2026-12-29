@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { AdditiveBlending, BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, CylinderGeometry, MeshBasicMaterial, MeshStandardMaterial, Object3D, RingGeometry, TorusGeometry, TubeGeometry, Vector3, type Group, type InstancedMesh, type Material, type Mesh } from 'three';
+import { AdditiveBlending, BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, CylinderGeometry, MeshBasicMaterial, MeshStandardMaterial, Object3D, Quaternion, RingGeometry, TorusGeometry, TubeGeometry, Vector3, type Group, type InstancedMesh, type Material, type Mesh } from 'three';
 import { mergeBufferGeometries } from 'three-stdlib';
-import type { Archetype, Doses, Makes, Packs } from '../../config/companies';
+import type { Archetype, Doses, Makes, Packs, Steel } from '../../config/companies';
 import { createRng } from '../../engine/rng';
 import type { EventType, MarketEvent } from '../../engine/types';
 import { LOT_SIZE } from '../../config/layout';
@@ -18,7 +18,7 @@ import { PYLON_H } from '../buildings/sitePlan';
 import { eventPosts, postOffset, POST_BASE_R } from './posts';
 
 /** Effects are placed in coordinates centered on the site; `size` is the site's side. */
-type EffectProps = { magnitude: number; top: number; accent: string; seed: number; size: number; depth: number; archetype: Archetype; makes?: Makes; packs?: Packs; doses?: Doses };
+type EffectProps = { magnitude: number; top: number; accent: string; seed: number; size: number; depth: number; archetype: Archetype; makes?: Makes; packs?: Packs; doses?: Doses; steel?: Steel };
 
 const EFFECTS: Partial<Record<EventType, (p: EffectProps) => React.JSX.Element>> = {
   BIG_UP: Fireworks,
@@ -44,6 +44,7 @@ const SECTOR_EFFECTS: Partial<Record<Archetype, Partial<Record<EventType, (p: Ef
   textile: { BIG_UP: FlyingCarpets, BIG_DOWN: TornCloth },
   food: { BIG_UP: Popcorn, BIG_DOWN: BoilOver },
   pharma: { BIG_UP: CapsuleBurst, BIG_DOWN: PillSpill },
+  steel: { BIG_UP: GirderTower, BIG_DOWN: MeltSpill },
 };
 
 /**
@@ -51,13 +52,13 @@ const SECTOR_EFFECTS: Partial<Record<Archetype, Partial<Record<EventType, (p: Ef
  * mounted while its event is active and sized by the event's magnitude.
  * HALT has no entry here: the plot draws barrier tape and freezes instead.
  */
-export function EventEffects({ events, top, accent, depth, archetype, makes, packs, doses }: { events: MarketEvent[]; top: number; accent: string; depth: number; archetype?: Archetype; makes?: Makes; packs?: Packs; doses?: Doses }) {
+export function EventEffects({ events, top, accent, depth, archetype, makes, packs, doses, steel }: { events: MarketEvent[]; top: number; accent: string; depth: number; archetype?: Archetype; makes?: Makes; packs?: Packs; doses?: Doses; steel?: Steel }) {
   const size = Math.min(depth, LOT_SIZE);
   return (
     <>
       {events.map((e) => {
         const Effect = (archetype && SECTOR_EFFECTS[archetype]?.[e.type]) || EFFECTS[e.type];
-        return Effect ? <Effect key={e.id} magnitude={e.magnitude} top={top} accent={accent} seed={e.startIndex} size={size} depth={depth} archetype={archetype ?? 'cement'} makes={makes} packs={packs} doses={doses} /> : null;
+        return Effect ? <Effect key={e.id} magnitude={e.magnitude} top={top} accent={accent} seed={e.startIndex} size={size} depth={depth} archetype={archetype ?? 'cement'} makes={makes} packs={packs} doses={doses} steel={steel} /> : null;
       })}
     </>
   );
@@ -1260,6 +1261,154 @@ function PillSpill(p: EffectProps) {
     <>
       <Alarm {...p} smoke={false} />
       <instancedMesh key={`${n}${accent}`} ref={mesh} args={[shape, PACK_PAINT, n]} frustumCulled={false} receiveShadow />
+    </>
+  );
+}
+
+/** Levels of the girder tower, and seconds it takes to go up and from one building of it to the next. */
+const STOREYS = 5;
+const ASSEMBLY = 3.4;
+const TOWER_CYCLE = 9;
+const SPARK_COLORS = ['#ffd45a', '#ffa22e', '#ff6a1f', '#ffffff'];
+
+/** Steel, big move up: girders fly in red hot from all around, lock together into a tower over the mill and cool to the company's color; golden sparks. */
+function GirderTower(p: EffectProps) {
+  const { magnitude, seed, accent, top } = p;
+  const mesh = useRef<InstancedMesh>(null);
+  const height = top + 1.2 + magnitude * 2;
+  const girders = useMemo(() => {
+    const rng = createRng(seed + 57);
+    const half = (f: number) => 0.14 + 2.7 * (1 - f) ** 1.9;
+    const corner = (level: number, k: number): Vector3 => {
+      const f = level / STOREYS;
+      const a = Math.PI / 4 + (k * Math.PI) / 2;
+      return new Vector3(Math.cos(a) * Math.SQRT2 * half(f), f * height, Math.sin(a) * Math.SQRT2 * half(f));
+    };
+    const ends: [Vector3, Vector3, number][] = [];
+    for (let level = 0; level < STOREYS; level++) {
+      for (let k = 0; k < 4; k++) ends.push([corner(level, k), corner(level + 1, k), 0.2]);
+      if (level < STOREYS - 1) for (let k = 0; k < 4; k++) ends.push([corner(level + 1, k), corner(level + 1, k + 1), 0.14]);
+      if (level > 0 && level < 4) for (let k = 0; k < 4; k++) ends.push([corner(level, k), corner(level + 1, k + 1), 0.09]);
+    }
+    const along = new Vector3(0, 1, 0);
+    return ends.map(([a, b, thick], i) => {
+      const from = rng() * Math.PI * 2;
+      return {
+        at: a.clone().add(b).multiplyScalar(0.5),
+        turn: new Quaternion().setFromUnitVectors(along, b.clone().sub(a).normalize()),
+        size: new Vector3(thick, a.distanceTo(b) + thick * 0.6, thick),
+        start: (i / ends.length) * ASSEMBLY,
+        from: new Vector3(Math.cos(from) * (5 + rng() * 3), 3 + rng() * 6, Math.sin(from) * (5 + rng() * 3)),
+        spin: new Quaternion().setFromAxisAngle(new Vector3(rng() - 0.5, rng() - 0.5, rng() - 0.5).normalize(), 2 + rng() * 2),
+      };
+    });
+  }, [seed, height]);
+  const [hot, cold, shade] = useMemo(() => [new Color('#ff9a30'), new Color(accent), new Color()], [accent]);
+  const age = useAge();
+  useFrame(({ clock }) => {
+    const m = mesh.current;
+    if (!m) return;
+    const t = isCalm() ? TOWER_CYCLE * 0.7 : age(clock.elapsedTime) % TOWER_CYCLE;
+    const gone = Math.max(0, (t - TOWER_CYCLE + 0.7) / 0.7);
+    girders.forEach(({ at, turn, size, start, from, spin }, i) => {
+      const f = Math.max(0, Math.min(1, (t - start) / 1.1));
+      const ease = 1 - (1 - f) ** 3;
+      dummy.position.lerpVectors(from, at, ease);
+      dummy.quaternion.copy(spin).slerp(IDENTITY, ease).premultiply(turn);
+      dummy.scale.copy(size).multiplyScalar(f <= 0 ? 0.0001 : Math.min(1, f * 5) * (1 - gone) + 0.0001);
+      dummy.updateMatrix();
+      m.setMatrixAt(i, dummy.matrix);
+      m.setColorAt(i, shade.lerpColors(hot, cold, Math.max(0, Math.min(1, (t - start - 1) / 1.3))));
+    });
+    dummy.rotation.set(0, 0, 0);
+    m.instanceMatrix.needsUpdate = true;
+    if (m.instanceColor) m.instanceColor.needsUpdate = true;
+  });
+  return (
+    <>
+      <instancedMesh key={girders.length} ref={mesh} args={[GEO.box, GIRDER, girders.length]} frustumCulled={false} castShadow />
+      <Fireworks {...p} top={height - 0.6} palette={SPARK_COLORS} />
+    </>
+  );
+}
+const IDENTITY = new Quaternion();
+const GIRDER = new MeshStandardMaterial({ color: '#ffffff', flatShading: true, roughness: 0.6 });
+
+/** The melt on the ground, as rounds that run into each other: [x, z, radius, when it starts]. */
+const MELT: [number, number, number, number][] = [
+  [4.7, 2.9, 0.62, 0],
+  [3.7, 3.15, 0.72, 0.08],
+  [5.6, 3.15, 0.72, 0.1],
+  [4.4, 4.2, 0.85, 0.22],
+  [2.75, 4.15, 0.72, 0.3],
+  [5.75, 4.4, 0.8, 0.34],
+  [7.05, 4.45, 0.72, 0.48],
+  [1.3, 4.5, 0.55, 0.55],
+  [8.2, 4.4, 0.5, 0.62],
+];
+const MELT_RIM = new MeshBasicMaterial({ color: '#d8431c', toneMapped: false });
+const MELT_CORE = new MeshBasicMaterial({ color: '#ffb23a', toneMapped: false });
+const SPITS = 26;
+
+/** Steel, big move down: the sirens, and the melt breaks out of the caster. It runs glowing across the yard, spitting and steaming. */
+function MeltSpill(p: EffectProps) {
+  const { depth, magnitude, seed } = p;
+  const rim = useRef<InstancedMesh>(null);
+  const core = useRef<InstancedMesh>(null);
+  const spits = useRef<InstancedMesh>(null);
+  const steam = useRef<InstancedMesh>(null);
+  const calm = useCalm();
+  const n = particles(SPITS, calm);
+  const [ox, oz] = postOffset([0, 0], depth);
+  const drops = useMemo(() => {
+    const rng = createRng(seed + 71);
+    return Array.from({ length: n }, (_, i) => ({ pool: MELT[i % MELT.length], a: rng() * Math.PI * 2, r: rng() * 0.5, high: 0.5 + rng() * 0.9, k: rng() * 10 }));
+  }, [seed, n]);
+  const age = useAge();
+  useFrame(({ clock }) => {
+    const since = age(clock.elapsedTime);
+    const t = effectTime(since);
+    const reach = isCalm() ? 1 : Math.min(1, since / 5);
+    const grown = (start: number) => Math.max(0, Math.min(1, (reach - start) / 0.35));
+    MELT.forEach(([x, z, r, start], i) => {
+      const size = r * (0.8 + magnitude * 0.3) * grown(start);
+      const swell = 1 + wobble(Math.sin(t * 1.6 + i * 1.9)) * 0.05;
+      dummy.rotation.set(0, i, 0);
+      dummy.position.set(x, 0.065, z);
+      dummy.scale.set(Math.max(0.0001, size), 0.03, Math.max(0.0001, size * 0.85));
+      dummy.updateMatrix();
+      rim.current?.setMatrixAt(i, dummy.matrix);
+      dummy.position.y = 0.09;
+      dummy.scale.set(Math.max(0.0001, size * 0.74 * swell), 0.03, Math.max(0.0001, size * 0.62 * swell));
+      dummy.updateMatrix();
+      core.current?.setMatrixAt(i, dummy.matrix);
+    });
+    drops.forEach(({ pool: [x, z, , start], a, r, high, k }, i) => {
+      const q = (t * 0.8 + k) % 1;
+      const there = grown(start);
+      dummy.position.set(x + Math.cos(a) * r * (0.4 + q), 0.1 + 4 * high * q * (1 - q), z + Math.sin(a) * r * (0.4 + q));
+      dummy.rotation.set(q * 5, i, 0);
+      dummy.scale.setScalar(Math.max(0.0001, 0.08 * there * (1 - q * 0.5)));
+      dummy.updateMatrix();
+      spits.current?.setMatrixAt(i, dummy.matrix);
+      const s = (t * 0.3 + k * 1.7) % 1;
+      dummy.position.set(x + Math.cos(a + 2) * r, 0.2 + s * 1.7, z + Math.sin(a + 2) * r);
+      dummy.scale.setScalar(Math.max(0.0001, (0.09 + s * 0.22) * Math.sin(Math.PI * s) * there));
+      dummy.updateMatrix();
+      steam.current?.setMatrixAt(i, dummy.matrix);
+    });
+    dummy.rotation.set(0, 0, 0);
+    for (const m of [rim.current, core.current, spits.current, steam.current]) if (m) m.instanceMatrix.needsUpdate = true;
+  });
+  return (
+    <>
+      <Alarm {...p} smoke={false} />
+      <group position={[ox, 0, oz]}>
+        <instancedMesh ref={rim} args={[GEO.cyl, MELT_RIM, MELT.length]} frustumCulled={false} />
+        <instancedMesh ref={core} args={[GEO.cyl, MELT_CORE, MELT.length]} frustumCulled={false} />
+        <instancedMesh key={`s${n}`} ref={spits} args={[GEO.box, MELT_CORE, n]} frustumCulled={false} />
+        <instancedMesh key={`w${n}`} ref={steam} args={[GEO.blob, mat('#e9e6e2'), n]} frustumCulled={false} />
+      </group>
     </>
   );
 }

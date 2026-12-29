@@ -10,7 +10,7 @@ import type { SectorId } from '../config/sectors';
  */
 
 /** Long enough that the uneven details don't become a pattern of their own. */
-const LOOP_SECONDS: Record<SectorId, number> = { banks: 14, oil: 2 * 6.36, cement: 12, tech: 4, power: 13, fertilizer: 15, autos: 22, textiles: 19, food: 17, pharma: 21 };
+const LOOP_SECONDS: Record<SectorId, number> = { banks: 14, oil: 2 * 6.36, cement: 12, tech: 4, power: 13, fertilizer: 15, autos: 22, textiles: 19, food: 17, pharma: 21, steel: 22 };
 const TAU = Math.PI * 2;
 
 /** Low-passed noise that joins up with its own start, about 0.3 rms whatever the cutoff. */
@@ -495,6 +495,53 @@ function dispensary(out: Float32Array, rate: number, seconds: number, random: Ra
     }
 }
 
+/**
+ * A steel mill: the deep, uneven breath of a furnace under everything, bars
+ * trundling over rollers in the distance, now and then a bundle of steel set
+ * down with a dull clank, and a pour that swells and sinks. The clanks die
+ * within a quarter of a second and their pitches don't agree, or they are
+ * bells; nothing comes at even moments, or it is a train.
+ */
+function steelworks(out: Float32Array, rate: number, seconds: number, random: Random) {
+  const deep = noise(out.length, rate, 130, random);
+  const fire = noise(out.length, rate, 260, random);
+  for (let i = 0; i < out.length; i++) {
+    const t = i / rate;
+    const breath = 1 + 0.22 * Math.sin((TAU * 3 * t) / seconds) + 0.14 * Math.sin((TAU * 7 * t) / seconds + 2);
+    out[i] = 0.42 * breath * deep[i] + 0.12 * (2 - breath) * fire[i] + 0.018 * Math.sin((TAU * 1583 * t) / seconds);
+  }
+  // steel knocked against steel: a thud with a short, sour clank on top
+  const clank = (at: number, size: number) => {
+    const loose = 0.96 + random() * 0.08;
+    burst(out, rate, at, 0.2, 170, ringing(150, rate), random, (s) => 0.85 * size * Math.min(1, s * 300) * Math.exp(-s * 24));
+    strike(out, rate, at, 0.26, (s) =>
+      0.17 * size * Math.min(1, s * 900) * [[331, 1, 20], [547, 0.8, 24], [883, 0.6, 30], [1390, 0.4, 42], [2130, 0.25, 60]].reduce((v, [hz, level, fade], p) => v + level * Math.exp(-s * fade) * Math.sin(TAU * hz * loose * s + p * 1.3), 0),
+    );
+  };
+  // a bundle lands, and settles with one to three smaller knocks
+  for (const at of scattered(7, seconds, random)) {
+    const size = 0.65 + random() * 0.4;
+    clank(at, size);
+    for (let k = 0, t = at; k < 1 + Math.floor(random() * 3); k++) {
+      t += 0.09 + random() * 0.2;
+      clank(t, size * (0.5 - k * 0.12));
+    }
+  }
+  // a bar trundling over the rollers: soft low knocks, closer together and further apart again
+  for (const at of scattered(4, seconds, random)) {
+    const length = 1.5 + random() * 1.2;
+    for (let t = 0; t < length; t += 0.07 + random() * 0.13) {
+      const size = Math.sin((Math.PI * t) / length) * (0.5 + random() * 0.5);
+      burst(out, rate, at + t, 0.09, 230 + random() * 60, ringing(210, rate), random, (s) => 0.42 * size * Math.min(1, s * 500) * Math.exp(-s * 48));
+    }
+  }
+  // the pour: a soft rush that swells and sinks, low enough not to hiss
+  for (const at of scattered(3, seconds, random)) {
+    const length = 2.4 + random();
+    burst(out, rate, at, length, 420, ringing(420, rate), random, (s) => 0.26 * Math.sin(Math.PI * Math.min(1, s / length)) ** 2);
+  }
+}
+
 /** Seconds between one start of the herd's loop and the next: long, so the same moo is not soon heard again. */
 const HERD_SECONDS = 26;
 
@@ -557,9 +604,9 @@ function smooth(v: number): number {
 }
 
 /** Evens the sites out: the hall is mostly quiet, the factory never is. */
-const LEVEL: Record<SectorId, number> = { banks: 1.6, oil: 1.1, cement: 1, tech: 1, power: 1.1, fertilizer: 1.2, autos: 1.2, textiles: 1.2, food: 1, pharma: 1.1 };
+const LEVEL: Record<SectorId, number> = { banks: 1.6, oil: 1.1, cement: 1, tech: 1, power: 1.1, fertilizer: 1.2, autos: 1.2, textiles: 1.2, food: 1, pharma: 1.1, steel: 1.1 };
 
-const SITES: Record<SectorId, typeof bank> = { banks: bank, oil: pumpjack, cement: factory, tech: servers, power: station, fertilizer: bagging, autos: assembly, textiles: weaving, food: kitchen, pharma: dispensary };
+const SITES: Record<SectorId, typeof bank> = { banks: bank, oil: pumpjack, cement: factory, tech: servers, power: station, fertilizer: bagging, autos: assembly, textiles: weaving, food: kitchen, pharma: dispensary, steel: steelworks };
 
 export function sectorLoop(id: SectorId, rate: number, random: Random = Math.random): Float32Array {
   const out = new Float32Array(Math.round(rate * LOOP_SECONDS[id]));

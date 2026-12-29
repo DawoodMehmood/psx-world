@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SITE_TIERS } from '../src/config/companies';
 import { LOT_SIZE } from '../src/config/layout';
 import { packPath } from '../src/world/buildings/FoodPlant';
-import { AUTO, autoFootprints, bankFootprints, FERT, fertilizerFootprints, FOOD, foodFootprints, oilFootprints, PHARMA, pharmaFootprints, powerFootprints, techFootprints, TEX, textileFootprints, type Rect } from '../src/world/buildings/siteFootprints';
+import { AUTO, autoFootprints, bankFootprints, FERT, fertilizerFootprints, FOOD, foodFootprints, oilFootprints, PHARMA, pharmaFootprints, powerFootprints, STEEL, steelFootprints, techFootprints, TEX, textileFootprints, type Rect } from '../src/world/buildings/siteFootprints';
 
 const sites: [string, () => Rect[]][] = [
   ['banks', bankFootprints],
@@ -14,6 +14,7 @@ const sites: [string, () => Rect[]][] = [
   ['textiles', textileFootprints],
   ['food', foodFootprints],
   ['pharma', pharmaFootprints],
+  ['steel', steelFootprints],
 ];
 
 describe.each(sites)('%s site footprints', (_, footprints) => {
@@ -156,6 +157,22 @@ describe('pharmaceutical site', () => {
   it('runs the work from the flasks to the cartons, left to right', () => {
     const { flasks, tower, belt } = PHARMA;
     const order = [...flasks.x, tower.at[0], belt.filler, belt.boxer, belt.end];
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+});
+
+describe('steel site', () => {
+  it('builds each slot on the land its level opens', () => {
+    const end = (p: { at: readonly [number, number]; d: number }) => p.at[1] + p.d / 2;
+    const [small, middle, whole] = SITE_TIERS.steel.map((t) => t.depth);
+    for (const p of [STEEL.bay, STEEL.hoist, STEEL.cleaner, STEEL.halls[0], STEEL.scrap, STEEL.yards[0]]) expect(end(p)).toBeLessThan(small);
+    for (const p of [STEEL.halls[1], STEEL.magnet]) expect(end(p)).toBeLessThan(middle);
+    for (const p of [STEEL.halls[2], STEEL.frame, STEEL.yards[1]]) expect(end(p)).toBeLessThan(whole);
+  });
+
+  it('runs the work from the furnace to the finished steel, left to right', () => {
+    const { furnace, bay, line } = STEEL;
+    const order = [furnace.at[0], bay.at[0], bay.caster, ...line.stands, line.end];
     expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 });

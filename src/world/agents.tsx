@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { BufferGeometry, Float32BufferAttribute, LatheGeometry, Matrix4, Vector2, type Group, type InstancedMesh } from 'three';
-import type { Makes, Packs } from '../config/companies';
+import type { Makes, Packs, Steel } from '../config/companies';
 import { Product } from './buildings/products';
 import { Ball, Blob, Box, Cyl, Dome, GEO, mat } from './kit';
 import { Static } from './Static';
@@ -9,6 +9,7 @@ import { agentCount, useMotion } from './motion';
 import { wobble } from './calm';
 import { useDraft } from './editDraft';
 import { CROSS_GREEN, Pack } from './buildings/packs';
+import { SteelPile } from './buildings/steel';
 import { RollPrint, SPOOL_R } from './buildings/prints';
 
 const HELMETS = ['#ffcf3a', '#ffffff', '#ff8a2a'];
@@ -433,6 +434,26 @@ export function PharmaVan(props: { cab: string; accent: string; __src?: string }
         {/* it is kept cold */}
         <Box size={[0.2, 0.26, 0.56]} at={[0.56, 1.06, 0]} color="#c3ccd1" />
         {[-0.7, 0.85].map((x) => (
+          <Cyl key={x} r={0.2} h={0.9} at={[x, 0.2, 0]} rot={[Math.PI / 2, 0, 0]} color="#2c2c34" low center shadow={false} />
+        ))}
+      </Static>
+    </group>
+  );
+}
+
+/** Flatbed truck of a steel mill, nose along +x, loaded with what the mill makes. */
+export function SteelTruck(props: { cab: string; accent: string; steel: Steel; __src?: string }) {
+  const { cab, accent, steel, __src } = useDraft(props);
+  return (
+    <group userData={__src ? { src: __src } : undefined}>
+      <Static moving single>
+        <Box size={[2.3, 0.18, 0.8]} at={[0, 0.26, 0]} color="#454e56" />
+        <Box size={[0.58, 0.78, 0.8]} at={[0.88, 0.44, 0]} color={cab} rounded={0.08} />
+        <Box size={[0.08, 0.3, 0.6]} at={[1.18, 0.82, 0]} color="#cfe9f7" shadow={false} />
+        <Box size={[1.64, 0.07, 0.86]} at={[-0.33, 0.44, 0]} color={accent} />
+        <Box size={[0.07, 0.5, 0.8]} at={[0.48, 0.5, 0]} color="#454e56" />
+        <SteelPile kind={steel} accent={accent} at={[-0.38, 0.51, 0]} size={0.88} long={steel === 'coils' ? 1.1 : 1.7} />
+        {[-0.85, -0.4, 0.85].map((x) => (
           <Cyl key={x} r={0.2} h={0.9} at={[x, 0.2, 0]} rot={[Math.PI / 2, 0, 0]} color="#2c2c34" low center shadow={false} />
         ))}
       </Static>

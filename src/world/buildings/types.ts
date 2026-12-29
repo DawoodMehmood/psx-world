@@ -1,4 +1,4 @@
-import type { Doses, Makes, Packs } from '../../config/companies';
+import type { Doses, Makes, Packs, Steel } from '../../config/companies';
 import type { Health, SlotState } from '../../engine/types';
 
 export interface ArchetypeProps {
@@ -18,4 +18,6 @@ export interface ArchetypeProps {
   packs?: Packs;
   /** What a pharmaceutical plant makes; pills if it doesn't say. */
   doses?: Doses;
+  /** What a steel mill makes; bars if it doesn't say. */
+  steel?: Steel;
 }
