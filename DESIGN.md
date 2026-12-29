@@ -159,20 +159,20 @@ Level 1 is the core site and always exists. **Footprint** (rows of the 14×14 lo
 
 **Bays** (one vehicle each) and **crowd capacity** also follow the level: `bays = 1 + floor(level / 2)`.
 
-### Banks (tidy downtown, glass, plazas)
+### Banks (tidy downtown, glass, money at work)
 
 | Lvl | Type | Adds |
 |---|---|---|
-| 1 | core | HQ tower, plaza, ATM |
-| 2 | B | branch hall |
-| 3 | U | HQ gains floors; plaza fountain |
-| 4 | B + site | second tower |
-| 5 | B | office wing |
-| 6 | U | second tower gains floors; plaza trees and planters |
-| 7 | B + site | second wing |
-| 8 | B | tallest tower |
-| 9 | B | rotunda |
-| 10 | U | sky bridge between towers; gold crown on the tallest tower |
+| 1 | core | head office, strongroom with a round door, counting machine and coin track, cash machines, pallets of money |
+| 2 | B | banking hall |
+| 3 | U | head office gains 2 floors |
+| 4 | B + site | branch |
+| 5 | B | savings garden, where coins grow on trees |
+| 6 | U | clock tower |
+| 7 | B + site | second branch |
+| 8 | B | a cash machine as tall as a house |
+| 9 | B | second row of pallets |
+| 10 | U | helicopter and its pad on the strongroom |
 
 ### Oil & Gas (dusty industrial yard)
 
@@ -385,7 +385,7 @@ Closure applies to the newest ⌈⅓⌉ (WEAK) of built **buildings**; upgrades 
 
 | | WEAK | STRUGGLING |
 |---|---|---|
-| **Banks** | front-most building closed: TO LET board, roof greyed | only the HQ open; ATM out, fountain dry, weeds |
+| **Banks** | front-most building closed: TO LET board, roof greyed | only the head office open; vault shut, cash machines out, money trees bare, pallets nearly empty, weeds |
 | **Oil & Gas** | newest pumpjack shut in: still, grey, red tag | only the first pumpjack runs; flare out, tanks rusting, dry scrub |
 | **Cement** | newest kiln line mothballed under tarp, no smoke; about a third of bays coned off | only the first kiln line; most bays closed; windows boarded, silos patched, weeds |
 | **Tech** | front-most building closed: servers dark, TO LET board | only the HQ open; café shut, lawn overgrown |
@@ -404,7 +404,7 @@ All archetypes also cone off bays and reduce the crew in proportion.
 
 | | QUIET | BUSY / FRENZY |
 |---|---|---|
-| **Banks** | few people, a cash van parked | crowds on the plaza, cars and the van in every bay, nearly all windows lit |
+| **Banks** | the vault opens rarely, few people, a cash van parked | the vault opens again and again, queues at the hall and cash machines, vans and cars in every bay, nearly all windows lit |
 | **Oil & Gas** | pumpjacks nodding slowly, small flare | pumpjacks fast, big flare, tankers in every bay |
 | **Cement** | slow conveyor, one truck parked | fast conveyor, trucks in every bay, kiln glow, thick smoke |
 | **Tech** | rare data pulses on the network line | rapid pulses, lit server windows, delivery drones over the HQ |
@@ -421,7 +421,7 @@ All archetypes also cone off bays and reduce the crew in proportion.
 
 | | UP_HARD | DOWN_HARD |
 |---|---|---|
-| **Banks** | gold confetti | rain cloud over the plaza |
+| **Banks** | a fountain of gold coins from the head office's roof, banknotes fluttering down | a gust blowing banknotes off across the site |
 | **Oil & Gas** | a gusher shooting up from the wellhead | black smoke column |
 | **Cement** | confetti and bright kiln glow | dust cloud over the yard |
 | **Tech** | drone light show | rain cloud; partial window blackout |
@@ -566,7 +566,7 @@ Each step ends with tests and a build.
 
 - **Footprints and checks first** (`buildings/siteFootprints.ts`, `tests/siteFootprints.test.ts`): every part of the bank, oil and tech sites has a ground rectangle, and tests check no two overlap and nothing leaves the pad. They found overlaps that were already there and I moved the parts: two bank trees sat inside office wings, oil pumpjack 2's pad touched the processing-unit pad, and tech's dish farm pad overlapped a data center's (plus the café and one tree).
 - **Event poles** (`effects/posts.ts`): each site now picks its pole spots from its own footprints: the true corner when free, otherwise the nearest free spot on the pad's edge. Only the front-left and back-right corners are free on banks and oil; tech's front-left is blocked at tiers 2 and 3. A test checks all four sectors at every depth.
-- **Banks:** level 3 = HQ +2 floors and a plaza fountain; level 6 = second tower +2 floors and planters along the plaza; level 10 = glass sky bridge HQ to second tower and a gold crown on the HQ. Hard moves: gold confetti up; sirens and a rain cloud over the plaza down.
+- **Banks** (rebuilt since, see below): level 3 = HQ +2 floors and a plaza fountain; level 6 = second tower +2 floors and planters along the plaza; level 10 = glass sky bridge HQ to second tower and a gold crown on the HQ. Hard moves: gold confetti up; sirens and a rain cloud over the plaza down.
 - **Oil:** the derrick shows size with bands (like cement). Level 3 = taller derrick; level 6 = taller flare with a bigger burner and flame; level 10 = the control hut becomes a two-storey control centre with a radio mast, plus floodlights round the yard. Hard moves: a gusher up; sirens and a tall black smoke column down.
 - **Tech:** level 3 = HQ +2 floors and a taller mast; level 6 = relay nodes on the network line and turning cooling fans on every data center roof; level 10 = glass bridge HQ to office block and a lit crown ring on the HQ roof. Hard moves: a drone light show up; sirens, a rain cloud and part of the windows going dark (`motion.blackout`) down. The network line's pulses are now evenly spaced like cement's belt.
 - Not yet checked by eye: how the sky bridges, planters and bridge/crown details read at the normal zoom; the demo scenarios never take oil or tech to level 10, so I forced that state to look at it.
@@ -672,6 +672,16 @@ Open the **Lab tab of the bottom dock** (next to Player; or press **B**, or "Ope
 - **The gas networks sound of kitchens:** a stove's knob and a soft "fwoomp" as it lights, a simmering pot that now and then boils up and knocks its lid about, naans slapped on a table. `soundOf` in `spatial.ts` picks a company's sound; seen from further away the district plays both, each as loud as its share of the companies.
 - **Two pipes, never side by side for nothing:** white brings the fuel from the main tank to the first pump, yellow takes it from the second one, under the ground to the trucks or, at a gas network, along the back and round to the homes. They used to run together and cross by the price sign, which read as a mistake.
 - **The gasholder's bell** shows how much gas is stored: up as the holder fills, down as the homes use it. Its wall is as long as its climb, so it slides out of the base and never floats above it.
+
+### The banks, rebuilt (29 December 2026)
+
+The user was not happy with the first bank sector (three plain towers and a plaza), so it was designed again to the standard of the later ones.
+
+- **The story is the vault.** Coins roll out of the counting machine, line up along a track, the wheel on the round door spins, the door swings open on a heap of gold, the coins roll in and it shuts. The timing and the path are plain numbers in `buildings/vault.ts`; tests check that coins never touch, never jump and only pass an open door.
+- **One tower, not three.** The head office carries the size (`bankFloors`, `bankTop`), with a lift up its near corner and a coin turning on its roof. Everything else is low enough to see past.
+- **Money shapes** (`buildings/money.tsx`) are shared with the park and the events. Notes go by Pakistani colors: green 500s, blue 1000s, red 100s.
+- **Landmark:** a giant *gullak*, the clay pot people save coins in. A coin flips up and drops through its slot. (No piggy bank: a pig is the wrong symbol here.)
+- **Events never show a run on the bank:** these are real companies' names.
 
 ## 12. Items to tune by eye, and open questions
 

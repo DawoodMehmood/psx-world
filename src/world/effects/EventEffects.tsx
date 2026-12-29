@@ -12,6 +12,7 @@ import { useMotion } from '../motion';
 import { blink, effectTime, isCalm, particles, useCalm, wobble } from '../calm';
 import { Fleet, paints, type ProductKind } from '../buildings/products';
 import { cloths, RIBBON } from '../buildings/TextileMill';
+import { COIN, COIN_PAINT, NOTES } from '../buildings/money';
 import { COOKING, PACK_PAINT, packShape } from '../buildings/packs';
 import { BANK, FERT, FOOD, FUEL, OIL, PHARMA, POWER, TECH, TEX, yardSpots } from '../buildings/siteFootprints';
 import { PYLON_H } from '../buildings/sitePlan';
@@ -35,7 +36,7 @@ const EFFECTS: Partial<Record<EventType, (p: EffectProps) => React.JSX.Element>>
  */
 const SECTOR_EFFECTS: Partial<Record<Archetype, Partial<Record<EventType, (p: EffectProps) => React.JSX.Element>>>> = {
   cement: { BIG_UP: KilnCheer, BIG_DOWN: DustStorm },
-  bank: { BIG_UP: GoldConfetti, BIG_DOWN: PlazaRain },
+  bank: { BIG_UP: MoneyFountain, BIG_DOWN: NotesBlownAway },
   oil: { BIG_UP: Gusher, BIG_DOWN: SmokeColumn },
   tech: { BIG_UP: DroneShow, BIG_DOWN: CampusStorm },
   power: { BIG_UP: Surge, BIG_DOWN: PowerCut },
@@ -381,18 +382,102 @@ function DustCloud({ magnitude, size, seed, material = mat('#c8b48e') }: EffectP
 
 const GOLD = ['#ffd23f', '#f2c14e', '#fff2b0', '#ffffff', '#e8b030'];
 
-/** Banks, big move up: the confetti is gold. */
-function GoldConfetti(p: EffectProps) {
-  return <Fireworks {...p} palette={GOLD} />;
+/** A banknote of size 1: thin, twice as long as wide. */
+const NOTE = new BoxGeometry(0.5, 0.02, 0.26);
+
+/** Banknotes by the dozen, each placed every frame by `fly`. */
+function Notes({ count, fly }: { count: number; fly: (i: number, seconds: number, o: Object3D) => void }) {
+  const mesh = useRef<InstancedMesh>(null);
+  const material = useMemo(() => new MeshStandardMaterial({ color: '#ffffff', flatShading: true, roughness: 0.85, emissive: '#444444', emissiveIntensity: 0.4 }), []);
+  useLayoutEffect(() => {
+    const c = new Color();
+    for (let i = 0; i < count; i++) mesh.current?.setColorAt(i, c.set(NOTES[i % NOTES.length]));
+    if (mesh.current?.instanceColor) mesh.current.instanceColor.needsUpdate = true;
+    material.needsUpdate = true;
+  }, [count, material]);
+  useEffect(() => () => material.dispose(), [material]);
+  useFrame(({ clock }) => {
+    const m = mesh.current;
+    if (!m) return;
+    const t = effectTime(clock.elapsedTime);
+    for (let i = 0; i < count; i++) {
+      fly(i, t, dummy);
+      dummy.updateMatrix();
+      m.setMatrixAt(i, dummy.matrix);
+    }
+    m.instanceMatrix.needsUpdate = true;
+  });
+  return <instancedMesh ref={mesh} args={[NOTE, material, count]} frustumCulled={false} />;
 }
 
-/** Banks, big move down: the sirens, and a small dark rain cloud hanging over the plaza. */
-function PlazaRain(p: EffectProps) {
-  const [x, z] = postOffset([BANK.atm.at[0] + 3, BANK.atm.at[1]], p.depth);
+/** Banks, big move up: a fountain of gold coins out of the head office's roof, and banknotes fluttering down all round. */
+function MoneyFountain({ magnitude, top, seed, size, depth }: EffectProps) {
+  const calm = useCalm();
+  const n = particles(Math.round(26 + magnitude * 30), calm);
+  const coins = useRef<InstancedMesh>(null);
+  const [hx, hz] = postOffset([BANK.hq.at[0], BANK.hq.at[1]], depth);
+  const spots = useMemo(() => {
+    const rng = createRng(seed + 61);
+    return Array.from({ length: Math.max(n, 60) }, () => ({ a: rng() * Math.PI * 2, r: 1.2 + rng() * 3.2, phase: rng(), up: 0.7 + rng() * 0.5, x: (rng() - 0.5) * (size - 2), z: (rng() - 0.5) * (size - 2) }));
+  }, [n, seed, size]);
+  useFrame(({ clock }) => {
+    const m = coins.current;
+    if (!m) return;
+    const t = effectTime(clock.elapsedTime);
+    for (let i = 0; i < n; i++) {
+      const { a, r, phase, up } = spots[i];
+      const p = (t * 0.42 + phase) % 1;
+      // up out of the roof, over, and down to the ground
+      const y = top - 0.8 + Math.sin(Math.min(1, p / 0.7) * Math.PI) * (1.6 + magnitude * 1.8) * up - Math.max(0, p - 0.35) ** 2 * 2.37 * (top - 0.8);
+      dummy.position.set(hx + Math.cos(a) * r * p * 1.5, Math.max(0.1, y), hz + Math.sin(a) * r * p * 1.5);
+      dummy.rotation.set(wobble(t * 5) + i, i * 1.7, 0);
+      dummy.scale.setScalar(p > 0.97 ? 0.0001 : 0.24);
+      dummy.updateMatrix();
+      m.setMatrixAt(i, dummy.matrix);
+    }
+    m.instanceMatrix.needsUpdate = true;
+  });
+  return (
+    <>
+      <instancedMesh ref={coins} args={[COIN, COIN_PAINT, n]} frustumCulled={false} />
+      <Notes
+        count={particles(Math.round(16 + magnitude * 18), calm)}
+        fly={(i, t, o) => {
+          const { x, z, phase } = spots[i];
+          const p = (t * 0.13 + phase) % 1;
+          const sway = Math.sin(t * 1.8 + i * 1.9);
+          o.position.set(x + wobble(sway) * 0.7, (top + 1.5) * (1 - p) + 0.2, z + wobble(Math.cos(t * 1.4 + i)) * 0.4);
+          o.rotation.set(wobble(sway) * 0.7, i + t * 0.5, wobble(sway) * 0.5);
+          o.scale.setScalar(p > 0.98 ? 0.0001 : 1);
+        }}
+      />
+    </>
+  );
+}
+
+/** Banks, big move down: the siren, and a gust that carries banknotes off across the site. */
+function NotesBlownAway(p: EffectProps) {
+  const { magnitude, seed, size, depth } = p;
+  const calm = useCalm();
+  const n = particles(Math.round(22 + magnitude * 26), calm);
+  const spots = useMemo(() => {
+    const rng = createRng(seed + 67);
+    return Array.from({ length: n }, () => ({ z: (rng() - 0.5) * (depth - 1.5), phase: rng(), lift: 0.5 + rng() * 2.6, pace: 0.8 + rng() * 0.5 }));
+  }, [n, seed, depth]);
   return (
     <>
       <Alarm {...p} smoke={false} />
-      <RainCloud {...p} top={2.6} at={[x, z]} />
+      <Notes
+        count={n}
+        fly={(i, t, o) => {
+          const { z, phase, lift, pace } = spots[i];
+          const f = (t * 0.2 * pace + phase) % 1;
+          // up from the ground, over and over, and away toward the street
+          o.position.set((f - 0.5) * (size + 3), 0.3 + lift * Math.sin(Math.min(1, f * 1.3) * Math.PI * 0.6) + wobble(Math.sin(t * 3 + i)) * 0.25, z + wobble(Math.sin(t * 1.1 + i * 2)) * 0.8);
+          o.rotation.set(wobble(t * 3) + i, i * 2.2, wobble(t * 4) + i);
+          o.scale.setScalar(Math.min(1, f * 8, (1 - f) * 8) + 0.0001);
+        }}
+      />
     </>
   );
 }

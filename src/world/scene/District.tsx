@@ -1,11 +1,12 @@
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { BufferGeometry, CatmullRomCurve3, CylinderGeometry, Float32BufferAttribute, MeshStandardMaterial, Object3D, TubeGeometry, Vector3, type Group, type InstancedMesh } from 'three';
+import { BufferGeometry, CatmullRomCurve3, CylinderGeometry, Float32BufferAttribute, LatheGeometry, MeshStandardMaterial, Object3D, TubeGeometry, Vector2, Vector3, type Group, type InstancedMesh } from 'three';
 import { center, districtRect, inflate, LANES_IN, LOT_SIZE, parkRect } from '../../config/layout';
 import type { SectorDefinition, SectorId } from '../../config/sectors';
 import type { SectorMood } from '../../engine/types';
 import { useSectorVisual } from '../../store/useSimStore';
 import { useWorldStore } from '../../store/useWorldStore';
+import { COIN, COIN_PAINT, CoinStack, GOLD } from '../buildings/money';
 import { CROSS_GREEN } from '../buildings/packs';
 import { WindTurbine } from '../buildings/PowerPlant';
 import { Antenna } from '../buildings/TechCampus';
@@ -107,7 +108,7 @@ function ParkRing({ color }: { color: string }) {
 function Landmark({ id, color }: { id: SectorId; color: string }) {
   switch (id) {
     case 'banks':
-      return <Fountain />;
+      return <MoneyPot color={color} />;
     case 'oil':
       return <FlareTower color={color} />;
     case 'cement':
@@ -193,7 +194,7 @@ function Bunting({ mood, color }: { mood: SectorMood; color: string }) {
   );
 }
 
-/** Banks, and the Exchange's square: a tiered fountain. Its water rises higher with activity. */
+/** The Exchange's square: a tiered fountain. Its water rises higher with activity. */
 export function Fountain() {
   return (
     <group>
@@ -484,6 +485,90 @@ const HERB_MIX: [number, number, number, number, string][] = Array.from({ length
 
 /** The way to the camera, as a turn about the vertical. */
 const FACING = Math.PI / 4;
+
+/** The pot's outline, [radius, height]: a narrow foot, a round belly, and shoulders that close up to a knob. */
+const POT_OUTLINE: [number, number][] = [
+  [0, 0],
+  [0.72, 0],
+  [0.78, 0.12],
+  [1.22, 0.62],
+  [1.42, 1.15],
+  [1.36, 1.62],
+  [1.06, 2.05],
+  [0.62, 2.34],
+  [0.4, 2.42],
+  [0, 2.44],
+];
+const POT = new LatheGeometry(POT_OUTLINE.map(([r, y]) => new Vector2(r, y)), 20);
+/** The pot's radius at a height. */
+const potRadius = (y: number) => {
+  const i = Math.max(2, POT_OUTLINE.findIndex(([, h]) => h >= y));
+  const [[r0, y0], [r1, y1]] = [POT_OUTLINE[i - 1], POT_OUTLINE[i]];
+  return r0 + ((r1 - r0) * (y - y0)) / (y1 - y0);
+};
+const POT_BASE = 0.28;
+/** Where a coin starts, on the stack in front of the pot, and the slot it drops into. */
+const FLIP = { from: 1.72, up: 0.95, slot: POT_BASE + 2.44, r: 0.36 };
+
+/** Banks: a giant gullak, the clay pot people save their coins in. A coin flips up from the stack in front of it and drops through the slot, more often when the district is busy. */
+function MoneyPot({ color }: { color: string }) {
+  const motion = useMotion();
+  const coin = useRef<Group>(null);
+  useFrame(() => {
+    const g = coin.current;
+    if (!g) return;
+    const p = (motion.t * 0.3) % 1;
+    const f = Math.min(1, Math.max(0, (p - 0.25) / 0.6));
+    // up in an arc, and down through the slot until the pot hides it
+    const end = FLIP.slot - FLIP.r - 0.1;
+    g.position.set(0, FLIP.up + (end - FLIP.up) * f + Math.sin(f * Math.PI) * 2.3, FLIP.from * (1 - Math.min(1, f / 0.78)));
+    // it turns over as it flies and is upright, edge to the slot, from there on
+    g.rotation.x = (1 - Math.min(1, f / 0.78)) * -Math.PI * 4.5;
+    g.visible = f < 1;
+  });
+  const clay = '#c4703c';
+  const pale = '#f3e3c4';
+  return (
+    <group>
+      <Static>
+        <Cyl r={2.05} h={0.14} color="#c9bda4" />
+        <Cyl r={1.95} h={0.14} at={[0, 0.14, 0]} color="#eee5d2" />
+        <group rotation={[0, FACING, 0]}>
+          <group position={[0, POT_BASE, -0.25]}>
+            <mesh geometry={POT} material={mat(clay)} castShadow receiveShadow />
+            {/* painted rings, and dots round the belly */}
+            {[
+              [0.62, 0.1, pale],
+              [1.56, 0.1, pale],
+              [1.72, 0.12, color],
+            ].map(([y, h, c]) => (
+              <Cyl key={y as number} r={Math.max(potRadius(y as number), potRadius((y as number) + (h as number))) + 0.02} h={h as number} at={[0, y as number, 0]} color={c as string} shadow={false} />
+            ))}
+            {Array.from({ length: 14 }, (_, i) => {
+              const a = (i / 14) * Math.PI * 2;
+              return <Ball key={i} r={0.1} at={[Math.sin(a) * 1.39, 1.12, Math.cos(a) * 1.39]} color={i % 2 ? pale : color} shadow={false} />;
+            })}
+            {/* the slot */}
+            <Box size={[0.98, 0.1, 0.36]} at={[0, 2.38, 0]} color="#a8592c" />
+            <Box size={[0.82, 0.02, 0.17]} at={[0, 2.475, 0]} color="#2e1a10" shadow={false} />
+          </group>
+          {/* the stack the coins come from, and a few beside it */}
+          <CoinStack at={[0, POT_BASE, 1.47]} r={0.36} h={0.3} />
+          <CoinStack at={[-0.78, POT_BASE, 1.34]} r={0.3} h={0.46} />
+          <CoinStack at={[0.8, POT_BASE, 1.32]} r={0.3} h={0.2} />
+          <Cyl r={0.3} h={0.07} at={[1.2, POT_BASE, 1.02]} color={GOLD.face} />
+        </group>
+      </Static>
+      <group rotation={[0, FACING, 0]}>
+        <group position={[0, 0, -0.25]}>
+          <group ref={coin}>
+            <mesh geometry={COIN} material={COIN_PAINT} scale={FLIP.r} castShadow />
+          </group>
+        </group>
+      </group>
+    </group>
+  );
+}
 
 /** Pharmaceuticals: a giant stone mortar on a round plinth, with herbs in it. The pestle leans over and grinds round, faster when the district is busy. */
 function MortarPestle({ color }: { color: string }) {

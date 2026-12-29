@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LOT_SIZE } from '../src/config/layout';
 import { cornerOffset, cornerPost, eventPosts, POST_BASE_R, spotIsFree } from '../src/world/effects/posts';
-import { bankFloors, bankTowerHeight, cityHeight, stackHeight, techFloors, techTowerHeight, towerHeight, capsuleHeight, fuelTankHeight, furnaceHeight, labFloors, dryingTowerHeight, millFloors, towerFloors, derrickBands, derrickHeight, flareHeight, FEED_BELT, HOPPER, HOPPER_OPENING, KILN_CX, KILN_LEN, KILN_START, PREHEATER_X, STOCKPILES, BURNER_X, cementFootprints, cementSilos, cementSpots, hides, KILN_Z, prillTowerBands, prillTowerHeight, siloBands, siloHeight, preheaterBands, preheaterHeight, kitchenFloors, siloTall, spiralHeight, spiralTurns } from '../src/world/buildings/sitePlan';
+import { bankFloors, bankTop, cityHeight, stackHeight, techFloors, techTowerHeight, towerHeight, capsuleHeight, fuelTankHeight, furnaceHeight, labFloors, dryingTowerHeight, millFloors, towerFloors, derrickBands, derrickHeight, flareHeight, FEED_BELT, HOPPER, HOPPER_OPENING, KILN_CX, KILN_LEN, KILN_START, PREHEATER_X, STOCKPILES, BURNER_X, cementFootprints, cementSilos, cementSpots, hides, KILN_Z, prillTowerBands, prillTowerHeight, siloBands, siloHeight, preheaterBands, preheaterHeight, kitchenFloors, siloTall, spiralHeight, spiralTurns } from '../src/world/buildings/sitePlan';
 
 describe('cement layout: nothing low hides behind a silo', () => {
   const spots = cementSpots();
@@ -216,7 +216,7 @@ describe('sizes across sectors', () => {
   // the tallest each can be on the map, and about how tall such a thing is in real life, in metres (DESIGN.md says where from)
   const tallest: [string, number, number][] = [
     ['power station stack', stackHeight(1, true), 165],
-    ['bank tower', 1.65 + bankTowerHeight(bankFloors(1, 0, true)), 116],
+    ['bank head office', bankTop(bankFloors(1, true)), 116],
     ['prilling tower', prillTowerHeight(1, true), 80],
     ['tech HQ', techTowerHeight(techFloors(1, true)), 60],
     ['drilling rig', 0.5 + derrickHeight(1, true) + 0.5, 55],

@@ -12,7 +12,7 @@ import { PowerPlant } from './PowerPlant';
 import { SteelMill } from './SteelMill';
 import { TechCampus } from './TechCampus';
 import { TextileMill } from './TextileMill';
-import { bankFloors, bankTowerHeight, techFloors, techTowerHeight } from './sitePlan';
+import { bankFloors, bankTop, techFloors, techTowerHeight } from './sitePlan';
 import type { ArchetypeProps } from './types';
 
 /** Building recipe per archetype, drawn in site coordinates (origin at the lot's front corner, site in −x/−z). */
@@ -35,7 +35,7 @@ export const ARCHETYPES: Record<Archetype, ComponentType<ArchetypeProps>> = {
 export function archetypeHeight(archetype: Archetype, scale: number): number {
   switch (archetype) {
     case 'bank':
-      return bankTowerHeight(bankFloors(scale, 0)) + 2.6;
+      return bankTop(bankFloors(scale, false)) + 0.5;
     case 'oil':
       return 5.5 + scale * 1.7;
     case 'cement':

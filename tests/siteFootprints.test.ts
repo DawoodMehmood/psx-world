@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { SITE_TIERS } from '../src/config/companies';
 import { LOT_SIZE } from '../src/config/layout';
 import { CAR_GAP, newCars, PUMP_AT, ROAD_LENGTH, roadAt, stepCars } from '../src/world/buildings/forecourt';
+import { COIN_R, coinAt, COINS, doorAt, INSIDE_Z, TRACK_LENGTH, trackAt, wheelAt } from '../src/world/buildings/vault';
 import { packPath } from '../src/world/buildings/FoodPlant';
-import { AUTO, autoFootprints, bankFootprints, FERT, fertilizerFootprints, FOOD, foodFootprints, FUEL, fuelFootprints, oilFootprints, PHARMA, pharmaFootprints, powerFootprints, STEEL, steelFootprints, techFootprints, TEX, textileFootprints, type Rect } from '../src/world/buildings/siteFootprints';
+import { AUTO, autoFootprints, BANK, bankFootprints, FERT, fertilizerFootprints, FOOD, foodFootprints, FUEL, fuelFootprints, oilFootprints, PHARMA, pharmaFootprints, powerFootprints, STEEL, steelFootprints, techFootprints, TEX, textileFootprints, type Rect } from '../src/world/buildings/siteFootprints';
 
 const sites: [string, () => Rect[]][] = [
   ['banks', bankFootprints],
@@ -41,6 +42,45 @@ describe.each(sites)('%s site footprints', (_, footprints) => {
       expect(r.minZ, r.name).toBeGreaterThanOrEqual(0.05);
       expect(r.maxX, r.name).toBeLessThanOrEqual(LOT_SIZE);
       expect(r.maxZ, r.name).toBeLessThanOrEqual(LOT_SIZE + 1e-6);
+    }
+  });
+});
+
+describe('bank site', () => {
+  it('builds each slot on the land its level opens', () => {
+    const end = (p: { at: readonly [number, number]; d: number }) => p.at[1] + p.d / 2;
+    const [small, middle, whole] = SITE_TIERS.bank.map((t) => t.depth);
+    for (const p of [BANK.hq, BANK.strongroom, BANK.clock, BANK.hall, BANK.sorter, BANK.atm, BANK.pallets[0]]) expect(end(p)).toBeLessThan(small);
+    for (const p of [BANK.branches[0], BANK.garden]) expect(end(p)).toBeLessThan(middle);
+    for (const p of [BANK.branches[1], BANK.machine, BANK.pallets[1]]) expect(end(p)).toBeLessThan(whole);
+  });
+
+  it('rolls the coins to the vault without a jump, never into each other, and only through an open door', () => {
+    let last = trackAt(0);
+    for (let s = 0.02; s <= TRACK_LENGTH; s += 0.02) {
+      const at = trackAt(s);
+      expect(Math.hypot(at.x - last.x, at.z - last.z), `${s}`).toBeLessThan(0.03);
+      last = at;
+    }
+    expect(last.z).toBeCloseTo(INSIDE_Z, 1);
+    const door = BANK.strongroom.at[1] + BANK.strongroom.d / 2 + 0.6;
+    for (let p = 0; p < 1; p += 0.002) {
+      for (let i = 0; i < COINS; i++) {
+        const s = coinAt(i, p);
+        if (i) expect(coinAt(i - 1, p) - s).toBeGreaterThan(COIN_R * 2);
+        if (s > 0 && s < TRACK_LENGTH && trackAt(s).z - COIN_R < door) expect(doorAt(p), `coin ${i} at ${p}`).toBeGreaterThan(0.95);
+      }
+    }
+  });
+
+  it('starts and ends a round shut and locked, with every coin out of sight', () => {
+    for (const p of [0, 1]) {
+      expect(doorAt(p)).toBe(0);
+      expect(wheelAt(p)).toBe(0);
+    }
+    for (let i = 0; i < COINS; i++) {
+      expect(coinAt(i, 0)).toBeLessThanOrEqual(0);
+      expect(coinAt(i, 1)).toBeGreaterThan(TRACK_LENGTH);
     }
   });
 });

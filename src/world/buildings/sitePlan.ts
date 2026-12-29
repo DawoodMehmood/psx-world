@@ -149,9 +149,13 @@ export const cityHeight = (metres: number) => 0.85 * metres ** 0.55;
 /** One storey of an office tower, about the same as a floor in the other sectors. A person is 0.8 tall. */
 export const STOREY = 0.75;
 
-/** Storeys of a bank's three towers, in build order, and the height of a tower's walls. */
-export const bankFloors = (scale: number, tower: 0 | 1 | 2, upgraded = false) => Math.round([5 + scale * 6, 4 + scale * 4, 6 + scale * 5][tower]) + (upgraded ? 2 : 0);
-export const bankTowerHeight = (floors: number) => 0.45 + floors * STOREY;
+/** Storeys of a bank's head office above its lobby: more for a bigger company; the level-3 upgrade adds two. */
+export const bankFloors = (scale: number, upgraded: boolean) => 3 + Math.round(scale * 6) + (upgraded ? 2 : 0);
+export const BANK_LOBBY = 1.1;
+/** Its walls, from the ground to the foot of the crown. */
+export const bankWalls = (floors: number) => BANK_LOBBY + 0.25 + floors * STOREY;
+/** All of it, up to the top edge of the coin on the roof. */
+export const bankTop = (floors: number) => bankWalls(floors) + 2.26;
 /** Storeys of a tech company's HQ, and the height of an office tower's walls there. */
 export const techFloors = (scale: number, upgraded: boolean) => Math.round(3 + scale * 5) + (upgraded ? 2 : 0);
 export const techTowerHeight = (floors: number) => 0.4 + floors * STOREY;

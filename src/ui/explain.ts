@@ -21,10 +21,10 @@ const ACTIVITY_LOOK: Record<Archetype, Record<Activity, string>> = {
     FRENZY: 'every bay busy, the conveyor and kilns flat out',
   },
   bank: {
-    QUIET: 'few people, few lit windows',
-    NORMAL: 'people and cars coming and going',
-    BUSY: 'more people and cars, most windows lit',
-    FRENZY: 'crowds, every bay busy, every window lit',
+    QUIET: 'few people, few lit windows, the vault opens rarely',
+    NORMAL: 'coins rolling into the vault, people and cash vans coming and going',
+    BUSY: 'the vault opens often, more people queue, most windows lit',
+    FRENZY: 'coins pouring into the vault, long queues, every bay busy, every window lit',
   },
   oil: {
     QUIET: 'pumpjacks nodding slowly, a small flare',
@@ -95,8 +95,8 @@ const DECLINE_LOOK: Record<Archetype, Partial<Record<Health, string>>> = {
     STRUGGLING: 'only the first kiln runs, most bays are closed, windows are boarded up and weeds come through the yard',
   },
   bank: {
-    WEAK: 'the front-most building has closed with a TO LET board, a car bay is coned off and fewer people come in',
-    STRUGGLING: 'only the HQ stays open, the rest is dark and to let, the ATM is out and the fountain is dry',
+    WEAK: 'the front-most building has closed with a TO LET board, a van bay is coned off, one pallet of money is gone and fewer people come in',
+    STRUGGLING: 'only the head office stays open, the vault stays shut, the cash machines are out, the money trees are bare and the pallets nearly empty',
   },
   oil: {
     WEAK: 'the newest pumpjack is shut in, a tanker bay is closed and the crew is cut back',

@@ -22,36 +22,53 @@ const bays = (): Rect[] => BAY_Z.map((z, i) => ({ name: `bay ${i}`, minX: 11.4, 
 // ── banks ────────────────────────────────────────────────────────────────────
 
 export const BANK = {
-  /** The plaza between the skyline and the first rows, where the ATM, the plaza fountain and the planters stand. */
-  atm: { at: [2.4, 4.7] },
-  plazaFountain: { at: [3.75, 5.0], r: 0.75 },
-  planters: [
-    { at: [1.3, 5.5], w: 0.9, d: 0.45 },
-    { at: [10.3, 5.5], w: 0.9, d: 0.45 },
+  /*
+   * From left to right along the back edge: the head office, the strongroom
+   * with its round door, the clock tower and the banking hall. In front, big
+   * coins roll from the counting machine on the right to the strongroom.
+   */
+  hq: { at: [2.1, 1.63], w: 3.3, d: 2.75 },
+  strongroom: { at: [5.3, 1.4], w: 2.7, d: 2.2, h: 2.35 },
+  /** The clock tower, the level-6 upgrade. */
+  clock: { at: [7.3, 1.3], w: 0.95, d: 0.95 },
+  /** Banking hall, slot 0. */
+  hall: { at: [9.6, 1.5], w: 3.1, d: 2.5 },
+  sorter: { at: [10.1, 3.85], w: 1.1, d: 0.8 },
+  track: { z: 3.85, w: 0.44 },
+  atm: { at: [1.95, 4.6], w: 2.3, d: 0.9 },
+  /** Branches: slots 1 and 3. */
+  branches: [
+    { at: [7.9, 8.3], w: 5.0, d: 1.9 },
+    { at: [8.4, 11.2], w: 4.6, d: 1.5 },
   ],
-  /** Garden fountain (tier 2). */
-  fountain: { at: [2.2, 8.0], r: 1.0 },
+  /** Savings garden, slot 2. */
+  garden: { at: [2.7, 8.2], w: 4.2, d: 3.0 },
+  /** The giant cash machine, slot 4. */
+  machine: { at: [2.7, 12.0], w: 4.2, d: 3.0 },
+  /** Pallets of gold, notes and coins beside the cash vans: the first from the start, then slot 5. */
+  pallets: [
+    { at: [8.3, 5.05], w: 4.8, d: 1.1 },
+    { at: [8.4, 13.05], w: 4.6, d: 1.1 },
+  ],
 } as const;
 
 export function bankFootprints(): Rect[] {
-  const [ax, az] = BANK.atm.at;
-  const pf = BANK.plazaFountain;
+  const { hq, strongroom, clock, hall, sorter, track, atm, branches, garden, machine, pallets } = BANK;
+  const of = (name: string, p: { at: readonly [number, number]; w: number; d: number }) => rect(name, p.at[0], p.at[1], p.w, p.d);
+  const front = strongroom.at[1] + strongroom.d / 2;
   return [
-    rect('HQ and its base', 2.3, 1.9, 4.2, 3.6),
-    rect('second tower', 6.1, 1.9, 2.8, 3.2),
-    rect('third tower', 9.4, 1.9, 2.8, 3.2),
-    rect('branch hall', 7.2, 5.0, 4.6, 1.9),
-    rect('wing 1', 6.4, 8.0, 4.5, 2.5),
-    rect('wing 2', 6.4, 12.0, 4.5, 2.5),
-    rect('rotunda', 2.2, 12.2, 2.6, 2.6),
-    rect('ATM', ax, az, 0.8, 0.6),
-    rect('plaza fountain', pf.at[0], pf.at[1], pf.r * 2, pf.r * 2),
-    ...BANK.planters.map((p, i) => rect(`planter ${i}`, p.at[0], p.at[1], p.w, p.d)),
-    rect('garden fountain', BANK.fountain.at[0], BANK.fountain.at[1], BANK.fountain.r * 2, BANK.fountain.r * 2),
-    rect('tree a', 3.4, 9.4, 0.8, 0.8),
-    rect('tree b', 9.9, 9.5, 0.8, 0.8),
-    rect('tree c', 9.8, 13.3, 0.8, 0.8),
-    rect('tree d', 3.8, 10.2, 0.8, 0.8),
+    of('head office', hq),
+    of('strongroom', strongroom),
+    of('clock tower', clock),
+    of('banking hall', hall),
+    of('counting machine', sorter),
+    { name: 'coin track', minX: strongroom.at[0] - track.w / 2, maxX: sorter.at[0] - sorter.w / 2, minZ: track.z - track.w / 2, maxZ: track.z + track.w / 2 },
+    { name: 'coin track into the vault', minX: strongroom.at[0] - track.w / 2, maxX: strongroom.at[0] + track.w / 2, minZ: front, maxZ: track.z - track.w / 2 },
+    of('cash machines', atm),
+    ...branches.map((p, i) => of(`branch ${i}`, p)),
+    of('savings garden', garden),
+    of('giant cash machine', machine),
+    ...pallets.map((p, i) => of(`pallets ${i}`, p)),
     ...bays(),
   ];
 }
