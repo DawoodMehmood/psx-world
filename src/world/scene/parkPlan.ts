@@ -12,8 +12,8 @@ export const LAMPS: [number, number][] = [
 ];
 export const LAMP_H = 2.2;
 
-/** Round bushes in the four corners. */
-export const BUSH_R = 0.55;
+/** Bushes in the four corners, and about how far each reaches from its middle. */
+export const BUSH_R = 0.75;
 export const BUSHES: [number, number][] = [
   [-4.5, -4.5],
   [4.5, 4.5],

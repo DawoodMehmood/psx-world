@@ -6,7 +6,7 @@ import { useRosterStore } from '../../store/useRosterStore';
 import { avenues, inflate, overlaps, parkRect, lotRect, districtStreets, center, blockRect, BLOCKS, openBlocks, outward, signSpot, LANES_IN, LOT_SIZE, SQUARE_HALF, type Rect } from '../../config/layout';
 import { PAVED } from '../buildings/Exchange';
 import { SECTORS, type SectorId } from '../../config/sectors';
-import { Blob, Box, Car, Cone, Cyl, Trees, Ball, type Vec3 } from '../kit';
+import { Blob, Box, Car, Cone, Cyl, Trees, type Vec3 } from '../kit';
 import { Static } from '../Static';
 import { District } from './District';
 import { SectorSign } from './SectorSign';
@@ -131,6 +131,26 @@ export function Scenery() {
   );
 }
 
+/** A bush's lumps of leaves, [x, z, height of the middle, half-width, half-height, green]: a big one in the middle and smaller ones leaning on it, all sunk a little into the ground. */
+const BUSH: [number, number, number, number, number, string][] = [
+  [0, 0, 0.32, 0.54, 0.5, '#4c9e46'],
+  [0.42, 0.14, 0.15, 0.38, 0.36, '#5cb84a'],
+  [-0.4, 0.2, 0.18, 0.4, 0.38, '#439541'],
+  [0.06, 0.42, 0.1, 0.35, 0.31, '#58b04a'],
+  [0.1, -0.42, 0.16, 0.38, 0.36, '#439541'],
+];
+
+/** A low, uneven clump of leaves with the trees' facets. `turn` keeps two from looking the same. */
+function Bush({ at, turn }: { at: Vec3; turn: number }) {
+  return (
+    <group position={at} rotation={[0, turn, 0]}>
+      {BUSH.map(([x, z, y, wide, tall, color], i) => (
+        <Blob key={i} size={[wide, tall, wide]} at={[x, y, z]} rot={[0.2, i * 1.3, 0.15]} color={color} />
+      ))}
+    </group>
+  );
+}
+
 /** District park: a path cross with planters. The outer corner is left clear for the district sign. */
 function Park({ rect, corner }: { rect: Rect; corner: [number, number] }) {
   const [x, z] = center(rect);
@@ -143,8 +163,8 @@ function Park({ rect, corner }: { rect: Rect; corner: [number, number] }) {
       {BUSHES
         .filter(([dx, dz]) => !(Math.sign(dx) === corner[0] && Math.sign(dz) === corner[1]))
         .map(([dx, dz]) => (
-        <Ball key={`${dx}${dz}`} r={BUSH_R} at={[dx, 0.4, dz]} color="#4c9e46" />
-      ))}
+          <Bush key={`${dx}${dz}`} at={[dx, 0, dz]} turn={dx * 0.3 + dz * 0.2} />
+        ))}
       </Static>
     </group>
   );

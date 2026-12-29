@@ -728,14 +728,11 @@ Steel's anvil and pharma's mortar follow the rule less closely, being the tool a
 
 Every district had its own ground colour, mostly slightly different greens, which only looked inconsistent. At the user's request they share one (`GRASS` in `config/sectors.ts`), the same as the open land round the city. A sector keeps another ground only if its work calls for it: sand for oil and gas exploration, pale quarry stone for cement. The others were checked and none needs its own.
 
-**Lamps in the parks** (`scene/parkPlan.ts`, 30 December 2026, the user's idea): one beside each arm of the path cross, always on the left as you walk out. They used to stand on the diagonals, so one was hidden behind the landmark and one stood in front of it. Nothing round or tall stands right behind a lamp, where its globe looked like a mistake, and no tree stands in front of one or on a path.
+**Lamps in the parks** (`scene/parkPlan.ts`, 30 December 2026, the user's idea): one beside each arm of the path cross, always on the left as you walk out. They used to stand on the diagonals, so one was hidden behind the landmark and one stood in front of it. Nothing round or tall stands right behind a lamp, where its globe looked like a mistake, and no tree stands in front of one or on a path. The bushes in the corners are low, uneven clumps with the trees' facets; they were plain balls and looked like it.
 
 ## 12. Items to tune by eye, and open questions
 
 Starting numbers to tune: all band thresholds, weights (0.7/0.3 ceiling; 0.35/0.25/0.40 health; 0.7/0.3 activity), the 60-day and 5-year windows, build durations, hysteresis margins, the level at which footprint steps.
-
-To do:
-- **Round bushes in the parks** (asked for by the user, 29 December 2026): they are plain balls and look like it. Make them less spherical, so they read as bushes. Not urgent: the user wants to be asked about it again some time after the new landmarks are done, so ask before starting. They are drawn in `Park` in `src/world/scene/Scenery.tsx`; places and size are in `scene/parkPlan.ts`.
 
 Open:
 - Does the light pool read clearly enough for Direction at the zoomed-out view? Prototype on one company before committing.
