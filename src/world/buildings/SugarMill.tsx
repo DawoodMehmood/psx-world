@@ -742,6 +742,7 @@ function Hall({ index, accent, seed, health, slots }: ArchetypeProps & { index: 
 }
 
 const COPPER = '#d0793f';
+const SPIRIT = '#8fd3e8';
 
 /** What the mill makes besides sugar, in a corner of the front row. */
 function Extra({ kind, accent }: { kind: Sugar; accent: string }) {
@@ -782,10 +783,25 @@ function Extra({ kind, accent }: { kind: Sugar; accent: string }) {
             <Box size={[0.2, 0.12, 0.05]} at={[-0.35, 0.07, 0.33]} color="#ff9a2e" glow={0.8} shadow={false} />
             <Ball r={0.36} at={[-0.35, 0.52, 0]} color={COPPER} />
             <Cyl r={0.13} h={0.3} at={[-0.35, 0.8, 0]} color={COPPER} low />
-            <Rope from={[-0.35, 1.07, 0]} to={[0.42, 0.86, 0]} r={0.07} color={COPPER} shadow />
-            <Cyl r={0.24} h={0.72} at={[0.45, 0.05, 0]} color={accent} />
-            <Cyl r={0.26} h={0.06} at={[0.45, 0.6, 0]} color="#ffffff" shadow={false} />
-            <Cyl r={0.2} h={0.02} at={[0.45, 0.77, 0]} color="#8fd3e8" shadow={false} />
+            {/* the pipe bends down over the middle of the tub, and the spirit runs out of it */}
+            <Rope from={[-0.35, 1.07, 0]} to={[0.43, 0.98, 0]} r={0.06} color={COPPER} shadow />
+            <Rope from={[0.43, 1.02, 0]} to={[0.43, 0.8, 0]} r={0.06} color={COPPER} shadow />
+            <Cyl r={0.075} h={0.05} at={[0.43, 0.78, 0]} color="#a85a2a" low shadow={false} />
+            <Cyl r={0.024} h={0.38} at={[0.43, 0.42, 0]} color={SPIRIT} low shadow={false} />
+            {/* the tub: open, of upright boards, with two hoops and the spirit standing inside below the rim */}
+            <group position={[0.43, 0.05, 0]}>
+              <Cyl r={0.25} h={0.36} color={WOOD} />
+              <Cyl r={0.245} h={0.02} at={[0, 0.36, 0]} color={SPIRIT} shadow={false} />
+              <Cyl r={0.085} h={0.012} at={[0, 0.378, 0]} color="#d8f1f8" low shadow={false} />
+              {Array.from({ length: 12 }, (_, k) => (
+                <group key={k} rotation={[0, (k * Math.PI) / 6, 0]}>
+                  <Box size={[0.145, 0.5, 0.04]} at={[0, 0, 0.27]} color={k % 2 ? '#a8713f' : '#94602f'} shadow={k % 3 === 0} />
+                  {[0.07, 0.36].map((y) => (
+                    <Box key={y} size={[0.156, 0.06, 0.02]} at={[0, y, 0.294]} color={accent} shadow={false} />
+                  ))}
+                </group>
+              ))}
+            </group>
           </>
         )}
         {kind === 'power' && (
