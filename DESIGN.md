@@ -609,7 +609,7 @@ Open the **Lab tab of the bottom dock** (next to Player; or press **B**, or "Ope
 - **What each one makes** (`doses`: pills, capsules, syrup or vials) decides what rides the belt, lies on the open pallet and stands in the pharmacy's window. The vans carry only a stripe and a cross: the user found bottles on their roofs out of place. The packs are generic; no real brands. The shapes share a table with the food packs (`packs.tsx`), and the pallets are one component for both (`pallets.tsx`).
 - **The site follows the work from left to right:** flasks, piped into the capsule tower, then a belt from its foot: loose pills to the filler, packs to the boxer, cartons to the pallets beside the vans.
 - **The capsule tower** is the sector's signature: a capsule on legs, the lower half in the company's color and the upper half glass, with granules whirling inside. Taller for a bigger company.
-- **The crosses are green,** as on pharmacies. The red cross is a protected emblem and is not used. The park's round mortar has one, facing the camera, with its arms bent to follow the wall; two flat ones looked stuck on.
+- **The crosses are green,** as on pharmacies. The red cross is a protected emblem and is not used. The park's round mortar has one, facing the camera, on one of the wall's flat sides; two bigger ones looked stuck on.
 - **Block:** `[0, 2]`, past oil, in the outer ring.
 - **Sound:** pills pouring into bottles in uneven rushes, a cap snapped on, slow bubbles, over the low breath of an air system. Every pill is the same dry tick with no note in it. Tested for whine, steady beats and hiss.
 

@@ -497,27 +497,22 @@ function MortarPestle({ color }: { color: string }) {
         {/* a foot, a waist, a round bowl and a thick lip */}
         <Cyl r={0.98} h={0.2} at={[0, 0.28, 0]} color={stone} />
         <Cyl r={0.62} h={0.36} at={[0, 0.48, 0]} color="#dde2dd" />
-        <mesh geometry={GEO.dome} material={mat(stone)} position={[0, 1.5, 0]} rotation={[Math.PI, 0, 0]} scale={[1.5, 0.92, 1.5]} castShadow receiveShadow />
+        <mesh geometry={GEO.dome} material={mat(stone)} position={[0, 1.72, 0]} rotation={[Math.PI, 0, 0]} scale={[1.5, 1.08, 1.5]} castShadow receiveShadow />
         {/* the wall has 18 flat sides; turned so that one of them faces the camera, for the cross */}
-        <Cyl r={1.5} h={0.86} at={[0, 1.5, 0]} rot={[0, FACING - Math.PI / 18, 0]} color={stone} />
+        <Cyl r={1.5} h={0.7} at={[0, 1.72, 0]} rot={[0, FACING - Math.PI / 18, 0]} color={stone} />
         <Cyl r={1.62} h={0.2} at={[0, 2.32, 0]} color={color} />
         <Cyl r={1.36} h={0.03} at={[0, 2.51, 0]} color="#59803f" shadow={false} />
         {HERB_MIX.map(([a, r, y, size, c], i) => (
           <Blob key={i} size={[size, size * 0.55, size * 0.7]} at={[Math.cos(a) * r, y, Math.sin(a) * r]} rot={[i, a, 0.3]} color={c} shadow={false} />
         ))}
-        {/* one green cross, flat against the wall: its arms bend round onto the sides next to it */}
+        {/* one green cross, small enough to lie on that one flat side, and low enough to clear the overhanging lip */}
         <group rotation={[0, FACING, 0]}>
-          <Box size={[0.25, 0.7, 0.06]} at={[0, 1.55, 1.485]} color={CROSS_GREEN} shadow={false} />
-          <Box size={[0.53, 0.25, 0.06]} at={[0, 1.775, 1.484]} color={CROSS_GREEN} shadow={false} />
-          {[-1, 1].map((side) => (
-            <group key={side} rotation={[0, (side * Math.PI) / 9, 0]}>
-              <Box size={[0.1, 0.25, 0.06]} at={[side * -0.21, 1.775, 1.484]} color={CROSS_GREEN} shadow={false} />
-            </group>
-          ))}
+          <Box size={[0.18, 0.52, 0.06]} at={[0, 1.53, 1.485]} color={CROSS_GREEN} shadow={false} />
+          <Box size={[0.52, 0.18, 0.06]} at={[0, 1.7, 1.484]} color={CROSS_GREEN} shadow={false} />
         </group>
-        {/* two capsules and a few tablets, as if dropped: one capsule by the foot, one rolled off onto the paving; clear of the lamp post in front */}
+        {/* two capsules and a few tablets, as if dropped: the capsules lie at different angles; clear of the lamp post in front */}
         {[
-          [0.22, 2.4, 1.75, 0.2, color],
+          [0.14, 1.42, 1.8, 0.47, color],
           [1.22, 1.42, 0.35, 0.47, '#f0629a'],
         ].map(([a, r, turn, y, c]) => (
           <group key={a as number} position={[Math.cos(a as number) * (r as number), y as number, Math.sin(a as number) * (r as number)]} rotation={[0, turn as number, 0]}>
