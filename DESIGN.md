@@ -694,7 +694,7 @@ Open the **Lab tab of the bottom dock** (next to Player; or press **B**, or "Ope
 ### A thirteenth sector: sugar (built)
 
 - **Companies:** ten under PSX's *Sugar & Allied Industries*, with prices and share counts from dps.psx.com.pk on 30 December 2026: the nine largest, and Mirpurkhas for its paper mill. About twenty smaller ones are left out.
-- **What each one makes besides sugar** (`sugar`: molasses, ethanol, power or paper) stands in a corner of the front row: barrels, an ethanol plant, a generator with its pole, or rolls of paper. Every mill has molasses left over; it stands for those that sell only that.
+- **What each one makes besides sugar** (`sugar`: molasses, ethanol, power or paper) stands in a corner of the front row: barrels, a copper still, a generator with its pole, or rolls of paper. Every mill has molasses left over; it stands for those that sell only that.
 - **The site follows the work from left to right:** cane up the belt into two ribbed rollers, green juice through a pipe into the pan, dry fibre out onto a heap, sugar from the pan into the spinner, then one belt that carries loose sugar to the cube press, cubes to the bagger and sacks to the trucks. Real mills bag loose sugar and make few cubes; cubes are what everyone recognises.
 - **The boiling pan is the signature,** and its glass shows the whole story in one column: green juice at the top, then gold, amber and caramel, and white sugar at the bottom.
 - **The boiler house burns the fibre,** as real mills do. It is the level-6 upgrade.
