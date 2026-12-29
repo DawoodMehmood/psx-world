@@ -12,10 +12,9 @@ export const LAMPS: [number, number][] = [
 ];
 export const LAMP_H = 2.2;
 
-/** Bushes in the four corners, and about how far each reaches from its middle. */
+/** Bushes in three corners, and about how far each reaches from its middle. The corner behind the landmark stays empty. */
 export const BUSH_R = 0.75;
 export const BUSHES: [number, number][] = [
-  [-4.5, -4.5],
   [4.5, 4.5],
   [-4.5, 4.5],
   [4.5, -4.5],
@@ -31,10 +30,13 @@ export function behindLamp(x: number, z: number): boolean {
   });
 }
 
-/** Whether a tree standing here would hide part of a lamp post, or stand on a path. */
+/** Whether something standing here is seen right behind the landmark, sticking out over its top. */
+export const behindLandmark = (x: number, z: number): boolean => Math.abs(x - z) < 3.5 && x + z < 0 && x + z > -14;
+
+/** Whether a tree standing here would hide part of a lamp post, show behind the landmark, or stand on a path. */
 export function badForTree(x: number, z: number): boolean {
   const onPath = (across: number, along: number) => Math.abs(across) < 1.35 && Math.abs(along) < 7.2;
-  if (onPath(x, z) || onPath(z, x) || behindLamp(x, z)) return true;
+  if (onPath(x, z) || onPath(z, x) || behindLamp(x, z) || behindLandmark(x, z)) return true;
   return LAMPS.some(([lx, lz]) => {
     const front = x + z - (lx + lz);
     // a tree is up to 2.4 tall, and covers the ground behind it for twice that

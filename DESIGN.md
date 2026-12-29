@@ -759,7 +759,7 @@ Steel's anvil and pharma's mortar follow the rule less closely, being the tool a
 
 Every district had its own ground colour, mostly slightly different greens, which only looked inconsistent. At the user's request they share one (`GRASS` in `config/sectors.ts`), the same as the open land round the city. A sector keeps another ground only if its work calls for it: sand for oil and gas exploration, pale quarry stone for cement. The others were checked and none needs its own.
 
-**Lamps in the parks** (`scene/parkPlan.ts`, 30 December 2026, the user's idea): one beside each arm of the path cross, always on the left as you walk out. They used to stand on the diagonals, so one was hidden behind the landmark and one stood in front of it. Nothing round or tall stands right behind a lamp, where its globe looked like a mistake, and no tree stands in front of one or on a path. The bushes in the corners are low, uneven clumps with the trees' facets; they were plain balls and looked like it.
+**Lamps in the parks** (`scene/parkPlan.ts`, 30 December 2026, the user's idea): one beside each arm of the path cross, always on the left as you walk out. They used to stand on the diagonals, so one was hidden behind the landmark and one stood in front of it. Nothing round or tall stands right behind a lamp, where its globe looked like a mistake, and no tree stands in front of one or on a path. The bushes in the corners are low, uneven clumps with the trees' facets; they were plain balls and looked like it. The corner behind the landmark is left empty, with no bush or tree: one there showed over the landmark's top (the user's call).
 
 ## 12. Items to tune by eye, and open questions
 

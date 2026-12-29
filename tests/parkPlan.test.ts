@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { badForTree, BUSHES, behindLamp, LAMPS } from '../src/world/scene/parkPlan';
+import { badForTree, BUSHES, behindLamp, behindLandmark, LAMPS } from '../src/world/scene/parkPlan';
 
 describe('park plan', () => {
   it('keeps the lamps out of the view of the landmark, in front and behind', () => {
@@ -26,6 +26,10 @@ describe('park plan', () => {
   });
 
   it('keeps every bush out from behind the lamp posts', () => {
-    for (const [x, z] of BUSHES) expect(behindLamp(x, z), `${x}, ${z}`).toBe(false);
+    for (const [x, z] of BUSHES) {
+      expect(behindLamp(x, z), `${x}, ${z}`).toBe(false);
+      expect(behindLandmark(x, z), `${x}, ${z}`).toBe(false);
+    }
+    expect(badForTree(-4.5, -4.5)).toBe(true);
   });
 });
