@@ -268,7 +268,7 @@ function Hoist({ top, accent }: { top: number; accent: string }) {
     const p = (motion.t * 0.055) % 1;
     const ease = (f: number) => f * f * (3 - 2 * f);
     const s = p < 0.12 ? 0 : p < 0.5 ? ease((p - 0.12) / 0.38) : p < 0.62 ? 1 : ease(1 - (p - 0.62) / 0.38);
-    cart.current?.position.set(0, 0.16, -0.25 - s * (length - 0.55));
+    cart.current?.position.set(0, 0.11, -0.25 - s * (length - 0.55));
     if (load.current) load.current.visible = p < 0.56;
   });
   return (
@@ -282,15 +282,23 @@ function Hoist({ top, accent }: { top: number; accent: string }) {
         ))}
       </Static>
       <group ref={cart}>
+        {/* a wheeled frame that follows the track, and the cart hung on it level, so its load doesn't look about to slide out */}
         <Static moving single>
-          <Box size={[0.44, 0.3, 0.46]} color={accent} />
-          <Box size={[0.48, 0.06, 0.5]} at={[0, 0.26, 0]} color="#f3f1ea" />
+          <Box size={[0.36, 0.05, 0.56]} at={[0, 0.02, 0]} color={IRON_LIGHT} />
+          {[-0.2, 0.2].flatMap((x) => [-0.2, 0.2].map((z) => <Cyl key={`${x}${z}`} r={0.07} h={0.07} at={[x, 0, z]} rot={[0, 0, Math.PI / 2]} color="#2c2c34" low center shadow={false} />))}
         </Static>
-        <group ref={load}>
+        <group position={[0, 0.27, 0.1]} rotation={[-tilt, 0, 0]}>
           <Static moving single>
-            <Box size={[0.2, 0.16, 0.2]} at={[-0.08, 0.3, 0.07]} rot={[0, 0.4, 0.2]} color="#7d8890" />
-            <Box size={[0.18, 0.14, 0.18]} at={[0.1, 0.3, -0.08]} rot={[0.2, 0.9, 0]} color="#b0633f" />
+            <Box size={[0.46, 0.32, 0.42]} color={accent} />
+            <Box size={[0.5, 0.06, 0.46]} at={[0, 0.28, 0]} color="#f3f1ea" />
+            <Box size={[0.38, 0.02, 0.34]} at={[0, 0.33, 0]} color="#33302e" shadow={false} />
           </Static>
+          <group ref={load}>
+            <Static moving single>
+              <Box size={[0.2, 0.16, 0.2]} at={[-0.08, 0.3, 0.05]} rot={[0, 0.4, 0.2]} color="#7d8890" />
+              <Box size={[0.18, 0.14, 0.18]} at={[0.1, 0.3, -0.07]} rot={[0.2, 0.9, 0]} color="#b0633f" />
+            </Static>
+          </group>
         </group>
       </group>
     </group>
