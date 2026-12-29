@@ -282,9 +282,11 @@ function MainTank({ top, accent, fuel, working }: { top: number; accent: string;
         <Static moving>
           {holder ? (
             <>
-              {/* what is below the ring is hidden inside the base */}
-              <Cyl r={1.26} h={0.95} at={[0, -0.95, 0]} color="#dfe5e6" />
-              <Cyl r={1.28} h={0.1} at={[0, -0.12, 0]} color={paint} shadow={false} />
+              {/* as long as its whole climb, so it never leaves the base; what isn't out yet is inside it and under the ground */}
+              <Cyl r={1.26} h={top} at={[0, -top, 0]} color="#dfe5e6" />
+              {[0.12, 0.92, 1.72].filter((y) => y < top).map((y) => (
+                <Cyl key={y} r={1.28} h={0.1} at={[0, -y, 0]} color={paint} shadow={false} />
+              ))}
               <Cone r={1.26} h={0.3} color="#cfd6d8" />
               <Cyl r={0.12} h={0.2} at={[0, 0.25, 0]} color={DARK} low />
             </>

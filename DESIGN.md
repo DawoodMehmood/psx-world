@@ -670,7 +670,7 @@ Open the **Lab tab of the bottom dock** (next to Player; or press **B**, or "Ope
 - **Sound:** a low hum, fuel glugging into a tank with the pitch climbing as it fills, the nozzle's clunk and clack, a car door, and an old station's ding-ding. No engines: synthesized ones sounded like someone blowing their lips. Quieter than the steel mill, which stays the loudest.
 - **The gas networks sound of kitchens:** a stove's knob and a soft "fwoomp" as it lights, a simmering pot that now and then boils up and knocks its lid about, naans slapped on a table. `soundOf` in `spatial.ts` picks a company's sound; seen from further away the district plays both, each as loud as its share of the companies.
 - **Two pipes, never side by side for nothing:** white brings the fuel from the main tank to the first pump, yellow takes it from the second one, under the ground to the trucks or, at a gas network, along the back and round to the homes. They used to run together and cross by the price sign, which read as a mistake.
-- **The gasholder's bell** shows how much gas is stored: up as the holder fills, down as the homes use it.
+- **The gasholder's bell** shows how much gas is stored: up as the holder fills, down as the homes use it. Its wall is as long as its climb, so it slides out of the base and never floats above it.
 
 ## 12. Items to tune by eye, and open questions
 
