@@ -59,6 +59,20 @@ export function hear(l: Listener, x: number, z: number, reach = earshot(l)): Hea
   return { gain: 1 - (1 - near) * closeness(l), pan: Math.max(-1, Math.min(1, right)) * 0.7 };
 }
 
+/** The loudest of the companies with cows, as heard from here. Only from close by: from high up the city would moo. */
+export function herdMix(l: Listener, roster: Roster, hasCows: (ticker: string) => boolean): Heard {
+  const reach = earshotIn(l, roster);
+  let best: Heard = { gain: 0, pan: 0 };
+  for (const s of SECTORS)
+    roster[s.id].forEach((ticker, plot) => {
+      if (!ticker || !hasCows(ticker)) return;
+      const h = hear(l, ...lotCenter(s.id, plot), reach);
+      const gain = h.gain * closeness(l);
+      if (gain > best.gain) best = { gain, pan: h.pan };
+    });
+  return best;
+}
+
 /**
  * How loud each sector's own sound is and where it comes from: its companies'
  * activity (0–1), each counted by how well it is heard. A halted company

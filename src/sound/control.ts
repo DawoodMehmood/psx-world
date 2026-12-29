@@ -6,9 +6,9 @@ import { ACTIVITY_INTENSITY } from '../engine/visual';
 import { useRosterStore } from '../store/useRosterStore';
 import { effectiveCompany, useSimStore } from '../store/useSimStore';
 import { useWorldStore } from '../store/useWorldStore';
-import { ambience, newCues } from './cues';
+import { ambience, hasCows, newCues } from './cues';
 import { createEngine, FADE, type Engine } from './engine';
-import { closeness, earshot, earshotIn, hear, OPENING, sectorMix, type Heard, type Listener } from './spatial';
+import { closeness, earshot, earshotIn, hear, herdMix, OPENING, sectorMix, type Heard, type Listener } from './spatial';
 
 /*
  * Turns sound on and off. Off on every visit: browsers only allow audio after
@@ -31,9 +31,10 @@ function setAmbience() {
     const c = effectiveCompany(s, ticker);
     return c.halted ? 0 : ACTIVITY_INTENSITY[c.activity];
   });
+  const herd = herdMix(listener, useRosterStore.getState().roster, (ticker) => hasCows(COMPANY_BY_TICKER[ticker].packs, effectiveCompany(s, ticker)));
   // the city's hum steps back as you get close to something, except the Exchange, where the whole market is what you hear; rain falls everywhere
   const elsewhere = 1 - hear(listener, 0, 0, Math.max(earshot(listener), SQUARE_HALF * 1.5)).gain;
-  engine.ambience({ city: city * (1 - 0.85 * closeness(listener) * elsewhere), rain, sectors });
+  engine.ambience({ city: city * (1 - 0.85 * closeness(listener) * elsewhere), rain, sectors, herd });
 }
 
 /** How a company sounds from where the camera is. */

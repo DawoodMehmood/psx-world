@@ -1,5 +1,6 @@
 import { applyOverride, type Override } from '../engine/lab';
-import type { CompanyState, EventType, MarketState, Snapshot } from '../engine/types';
+import type { Packs } from '../config/companies';
+import { HEALTH, type CompanyState, type EventType, type MarketState, type Snapshot } from '../engine/types';
 import { ACTIVITY_INTENSITY } from '../engine/visual';
 import type { Heard } from './spatial';
 
@@ -64,4 +65,12 @@ export function newCues(prev: SoundState, next: SoundState, tickers: string[], h
     }
   }
   return [...best.values()].sort((a, b) => loudness(b) - loudness(a)).slice(0, MAX_CUES);
+}
+
+/** The field is a food plant's third building slot (SLOTS in FoodPlant.tsx). */
+const FIELD = 2;
+
+/** Whether cows stand in a company's field: a dairy's, once built, unless it is struggling. A halted one is silent. */
+export function hasCows(packs: Packs | undefined, c: Pick<CompanyState, 'slots' | 'health' | 'halted'>): boolean {
+  return packs === 'milk' && !c.halted && c.health !== HEALTH[0] && c.slots[FIELD]?.stage === 'COMPLETE';
 }

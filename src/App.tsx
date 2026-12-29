@@ -10,6 +10,7 @@ import { DistrictPanel } from './ui/DistrictPanel';
 import { MapButton, MapEditor } from './ui/MapEditor';
 import { useCityKey } from './store/useRosterStore';
 import { useLabKey } from './ui/LabPanel';
+import { SoundButton } from './ui/SoundButton';
 import { useSoundKey } from './sound/control';
 import { PERF } from './perf/flag';
 
@@ -34,6 +35,7 @@ export default function App() {
       </header>
       <LegendButton />
       <MapButton />
+      <SoundButton />
       <Legend />
       <InfoPanel />
       <DistrictPanel />

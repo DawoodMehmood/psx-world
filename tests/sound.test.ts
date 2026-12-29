@@ -3,9 +3,9 @@ import type { CompanyState, EventType, MarketEvent, Snapshot } from '../src/engi
 import { center, LOT_COUNT, lotCenter, parkRect } from '../src/config/layout';
 import { DEFAULT_ROSTER } from '../src/config/roster';
 import { SECTORS } from '../src/config/sectors';
-import { ambience, MAX_CUES, newCues as cuesHeard, type SoundState } from '../src/sound/cues';
-import { HORN, sectorLoop } from '../src/sound/loops';
-import { closeness, hear, OPENING, sectorMix, type Heard } from '../src/sound/spatial';
+import { ambience, hasCows, MAX_CUES, newCues as cuesHeard, type SoundState } from '../src/sound/cues';
+import { herdLoop, HORN, sectorLoop } from '../src/sound/loops';
+import { closeness, hear, herdMix, OPENING, sectorMix, type Heard } from '../src/sound/spatial';
 
 const near: Heard = { gain: 1, pan: 0 };
 const newCues = (a: SoundState, b: SoundState, tickers: string[], hearing: (t: string) => Heard = () => near) => cuesHeard(a, b, tickers, hearing);
@@ -130,6 +130,35 @@ describe('proximity', () => {
     expect(from(0, 1)).toEqual([{ type: 'BIG_UP', magnitude: 0.3, gain: 1, pan: 0 }]);
     expect(from(0.3, 1)[0].magnitude).toBe(0.3);
     expect(from(0, 0)).toEqual([]);
+  });
+
+  it('lets cows be heard only up close, and only where they stand', () => {
+    const cows = (t: string) => t === 'NESTLE';
+    const [x, z] = lotCenter('food', DEFAULT_ROSTER.food.indexOf('NESTLE'));
+    expect(herdMix({ x, z, zoom: 3.4 }, DEFAULT_ROSTER, cows).gain).toBe(1);
+    expect(herdMix(OPENING, DEFAULT_ROSTER, cows).gain).toBe(0);
+    const [ox, oz] = lotCenter('food', DEFAULT_ROSTER.food.indexOf('MUREB'));
+    expect(herdMix({ x: ox, z: oz, zoom: 3.4 }, DEFAULT_ROSTER, cows).gain).toBeLessThan(0.05);
+  });
+
+  it('has cows at a dairy with a built, tended field, and nowhere else', () => {
+    const slots = [0, 1, 2].map(() => ({ stage: 'COMPLETE' })) as unknown as CompanyState['slots'];
+    const c = { slots, health: 'STEADY', halted: false } as unknown as CompanyState;
+    expect(hasCows('milk', c)).toBe(true);
+    expect(hasCows('oil', c)).toBe(false);
+    expect(hasCows(undefined, c)).toBe(false);
+    expect(hasCows('milk', { ...c, health: 'STRUGGLING' })).toBe(false);
+    expect(hasCows('milk', { ...c, halted: true })).toBe(false);
+    expect(hasCows('milk', { ...c, slots: slots.slice(0, 2) })).toBe(false);
+  });
+
+  it('moos a few times a loop, with quiet in between', () => {
+    let seed = 1;
+    const loop = herdLoop(8000, () => (seed = (seed * 16807) % 2147483647) / 2147483647);
+    const loud = Array.from({ length: Math.floor(loop.length / 800) }, (_, i) => loop.subarray(i * 800, (i + 1) * 800).reduce((m, v) => Math.max(m, Math.abs(v)), 0));
+    expect(Math.max(...loud)).toBeGreaterThan(0.4);
+    expect(Math.max(...loud)).toBeLessThan(1);
+    expect(loud.filter((v) => v < 0.01).length / loud.length).toBeGreaterThan(0.4);
   });
 
   it('draws loops that are audible, never clip and join up without a click', () => {

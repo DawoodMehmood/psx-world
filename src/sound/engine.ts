@@ -1,7 +1,7 @@
 import type { EventType } from '../engine/types';
 import { SECTORS, type SectorId } from '../config/sectors';
 import { loudness, type Cue } from './cues';
-import { sectorLoop } from './loops';
+import { herdLoop, sectorLoop } from './loops';
 import type { Heard } from './spatial';
 
 /*
@@ -11,8 +11,8 @@ import type { Heard } from './spatial';
  */
 
 export interface Engine {
-  /** `city` and `rain` are the background (0–1); `sectors` is each kind of site as heard from here, with its pace (0–1). */
-  ambience: (a: { city: number; rain: number; sectors: Record<SectorId, Heard & { pace: number }> }) => void;
+  /** `city` and `rain` are the background (0–1); `sectors` is each kind of site as heard from here, with its pace (0–1), and `herd` the cows. */
+  ambience: (a: { city: number; rain: number; herd: Heard; sectors: Record<SectorId, Heard & { pace: number }> }) => void;
   play: (cue: Cue) => void;
   /** Fades everything in or out. */
   fade: (on: boolean) => void;
@@ -22,8 +22,9 @@ export interface Engine {
 const LOOP_RATE = 24000;
 /** Overall loudness, and how long a fade takes to settle (seconds). */
 const MASTER = 1;
-/** Loudness of a frantic site right in front of you. */
+/** Loudness of a frantic site right in front of you, and of the cows there. */
 const SITE = 0.8;
+const HERD = 0.6;
 export const FADE = 0.08;
 
 export function createEngine(ctx: BaseAudioContext): Engine {
@@ -63,22 +64,22 @@ export function createEngine(ctx: BaseAudioContext): Engine {
   const city = bed([['lowpass', 250], ['lowpass', 400]]);
   const rain = bed([['highpass', 1500], ['lowpass', 6500]]);
 
-  const sites = Object.fromEntries(
-    SECTORS.map(({ id }) => {
-      const drawn = sectorLoop(id, LOOP_RATE);
-      const loop = ctx.createBuffer(1, drawn.length, LOOP_RATE);
-      loop.getChannelData(0).set(drawn);
-      const source = ctx.createBufferSource();
-      source.buffer = loop;
-      source.loop = true;
-      const gain = ctx.createGain();
-      gain.gain.value = 0;
-      const pan = ctx.createStereoPanner();
-      source.connect(gain).connect(pan).connect(master);
-      source.start();
-      return [id, { source, gain, pan }];
-    }),
-  ) as Record<SectorId, { source: AudioBufferSourceNode; gain: GainNode; pan: StereoPannerNode }>;
+  /** A drawn loop, playing silently until its gain is raised. */
+  const player = (drawn: Float32Array) => {
+    const loop = ctx.createBuffer(1, drawn.length, LOOP_RATE);
+    loop.getChannelData(0).set(drawn);
+    const source = ctx.createBufferSource();
+    source.buffer = loop;
+    source.loop = true;
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    const pan = ctx.createStereoPanner();
+    source.connect(gain).connect(pan).connect(master);
+    source.start();
+    return { source, gain, pan };
+  };
+  const sites = Object.fromEntries(SECTORS.map(({ id }) => [id, player(sectorLoop(id, LOOP_RATE))])) as Record<SectorId, ReturnType<typeof player>>;
+  const herd = player(herdLoop(LOOP_RATE));
 
   /** Where the notes of the cue being played come out. */
   let out: AudioNode = master;
@@ -123,6 +124,8 @@ export function createEngine(ctx: BaseAudioContext): Engine {
       ease(city.gain.gain, a.city * 0.35, 0.3);
       ease(city.filters[1].frequency, 250 + a.city * 450, 0.8);
       ease(rain.gain.gain, a.rain * 0.06, 0.8);
+      ease(herd.gain.gain, a.herd.gain * HERD, 0.15);
+      ease(herd.pan.pan, a.herd.pan, 0.15);
       for (const { id } of SECTORS) {
         const { gain, pan, pace } = a.sectors[id];
         const site = sites[id];

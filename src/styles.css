@@ -63,7 +63,8 @@ body {
 }
 
 .info {
-  top: 16px;
+  /* under the sound button */
+  top: 66px;
   right: 16px;
   width: 260px;
   padding: 14px 16px 16px;
@@ -286,13 +287,6 @@ body {
 .demo .tablist {
   display: flex;
   gap: 6px;
-}
-
-.demo .tabs .sound {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-left: auto;
 }
 
 .demo .tabs button {
@@ -682,8 +676,26 @@ body {
   box-shadow: 0 2px 0 var(--edge);
 }
 
-.legend-button.on {
+.legend-button.on,
+.sound-button.on {
   background: #ffd23f;
+}
+
+.sound-button {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 3px solid var(--edge);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--ink);
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--edge);
 }
 
 .legend {
@@ -1226,13 +1238,19 @@ body {
     font-size: 11px;
     padding: 2px 7px;
   }
+  .sound-button {
+    top: 12px;
+    right: 12px;
+    width: 38px;
+    height: 38px;
+  }
   .legend-button {
-    top: 14px;
+    top: 62px;
     left: auto;
     right: 12px;
   }
   .map-button {
-    top: 64px;
+    top: 100px;
   }
   .legend-button.on ~ .map-button {
     display: block;
@@ -1275,14 +1293,14 @@ body {
     border-radius: 14px;
   }
   .legend {
-    top: 100px;
+    top: 138px;
     left: 12px;
     right: 12px;
     width: auto;
-    max-height: calc(100% - var(--demo-h, 120px) - 124px);
+    max-height: calc(100% - var(--demo-h, 120px) - 162px);
   }
   .override-banner {
-    top: 100px;
+    top: 138px;
     max-width: calc(100% - 24px);
     white-space: normal;
   }
@@ -1292,7 +1310,7 @@ body {
     right: 12px;
     bottom: calc(var(--demo-h, 120px) + 24px);
     width: auto;
-    max-height: calc(100% - var(--demo-h, 120px) - 140px);
+    max-height: calc(100% - var(--demo-h, 120px) - 166px);
   }
   .demo {
     bottom: 12px;

@@ -450,6 +450,52 @@ function kitchen(out: Float32Array, rate: number, seconds: number, random: Rando
   }
 }
 
+/** Seconds between one start of the herd's loop and the next: long, so the same moo is not soon heard again. */
+const HERD_SECONDS = 26;
+
+/**
+ * Cows in a dairy's field: five moos a loop, from three cows, with quiet in
+ * between. A moo is a buzzing throat heard through a mouth that starts shut
+ * ("mmm"), opens ("ooo") and closes again, while the note climbs and then sinks.
+ */
+export function herdLoop(rate: number, random: Random = Math.random): Float32Array {
+  const out = new Float32Array(Math.round(rate * HERD_SECONDS));
+  const cows = [118, 134, 104];
+  scattered(5, HERD_SECONDS, random).forEach((at, k) => {
+    const length = 1.35 + random() * 0.8;
+    const note = cows[k % cows.length] * (0.97 + random() * 0.06);
+    const n = Math.floor(length * rate);
+    // [pitch shut, pitch open, width, share]
+    const mouth = [[250, 480, 90, 1], [620, 860, 130, 0.5], [2100, 2350, 260, 0.07]].map((m) => ({ m, y1: 0, y2: 0 }));
+    const voice = new Float32Array(n);
+    let turn = 0;
+    let shake = 0;
+    for (let i = 0; i < n; i++) {
+      const q = i / n;
+      // up a third in the first part, level, then down past where it began
+      const f = note * (1 + 0.24 * Math.sin(Math.PI * Math.min(1, q * 1.25)) - 0.2 * Math.max(0, q - 0.6)) * (1 + shake);
+      shake += (random() - 0.5) * 0.004 - shake * 0.02;
+      turn = (turn + f / rate) % 1;
+      const throat = 1 - 2 * turn + (random() - 0.5) * 0.12;
+      const open = Math.min(1, Math.max(0, (q - 0.1) / 0.28)) * Math.min(1, Math.max(0, (1 - q) / 0.3));
+      let v = 0;
+      for (const part of mouth) {
+        const [shut, wide, width, share] = part.m;
+        const ring = ringing(width, rate);
+        const y = throat * (1 - ring) + 2 * ring * Math.cos((TAU * (shut + (wide - shut) * open)) / rate) * part.y1 - ring * ring * part.y2;
+        part.y2 = part.y1;
+        part.y1 = y;
+        v += y * share;
+      }
+      voice[i] = v * (0.35 + 0.65 * open) * Math.min(1, q * 9, (1 - q) * 6);
+    }
+    const peak = voice.reduce((most, v) => Math.max(most, Math.abs(v)), 0);
+    const size = 0.5 + random() * 0.2;
+    strike(out, rate, at, length, (s) => ((voice[Math.floor(s * rate)] ?? 0) / peak) * size);
+  });
+  return out;
+}
+
 /** Evens the sites out: the hall is mostly quiet, the factory never is. */
 const LEVEL: Record<SectorId, number> = { banks: 1.6, oil: 1.1, cement: 1, tech: 1, power: 1.1, fertilizer: 1.2, autos: 1.2, textiles: 1.2, food: 1 };
 
