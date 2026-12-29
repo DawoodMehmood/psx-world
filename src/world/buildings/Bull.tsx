@@ -82,10 +82,12 @@ const DARK = mergeGeometries([...LEGS.map((l) => {
 
 const SCALE = 1.35;
 const PLINTH = 0.95;
+/** Turned a little clockwise from square, plinth and all, so it faces the camera more. */
+const TURN = -0.3;
 
 export function ChargingBull({ at: [x, y, z] }: { at: [number, number, number] }) {
   return (
-    <group position={[x, y, z]}>
+    <group position={[x, y, z]} rotation={[0, TURN, 0]}>
       <Static>
         <Box size={[6.6, 0.2, 3]} color="#bfb59d" />
         <Box size={[6, PLINTH - 0.35, 2.4]} at={[0, 0.2, 0]} color="#8d8676" />

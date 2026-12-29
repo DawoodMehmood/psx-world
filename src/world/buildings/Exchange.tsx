@@ -113,13 +113,6 @@ export function Exchange() {
         <Building />
         <mesh ref={beacon} geometry={GEO.ball} material={beaconMat} position={[0, 18.1, 0]} />
 
-        {/* flags either side of the two front steps */}
-        {[-8.4, -5.6, 5.6, 8.4].map((o, i) => (
-          <group key={o}>
-            <Flag at={[11, o]} color={i % 2 ? '#ffffff' : GREEN} />
-            <Flag at={[o, 11]} color={i % 2 ? '#ffffff' : GREEN} />
-          </group>
-        ))}
         <Sign at={[GARDEN + 3.2, GARDEN + 3.2]} text="Pakistan Stock Exchange" color={GREEN} />
 
         <LightPool at={[0, 0.14, 0]} w={PAVED} d={PAVED} />
@@ -213,19 +206,6 @@ function Garden({ corner: [cx, cz] }: { corner: [number, number] }) {
       {(front ? FRONT_TREES : FOUNTAIN_TREES).map(([x, z]) => (
         <Tree key={`${x}${z}`} at={[x * cx, 0.1, z * cz]} size={1.05} />
       ))}
-    </group>
-  );
-}
-
-/** A flag on a pole, turned to face the camera. */
-function Flag({ at: [x, z], color }: { at: [number, number]; color: string }) {
-  return (
-    <group position={[x, 0.08, z]} rotation={[0, Math.PI / 4, 0]}>
-      <Static>
-        <Cyl r={0.18} h={0.2} color="#d9cfb8" low />
-        <Cyl r={0.05} h={4.4} color="#cfd8dc" low />
-        <Box size={[1.2, 0.75, 0.05]} at={[0.65, 3.55, 0]} color={color} />
-      </Static>
     </group>
   );
 }
