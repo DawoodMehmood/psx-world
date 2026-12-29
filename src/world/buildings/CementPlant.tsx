@@ -12,7 +12,7 @@ import { BAY_Z, BayLines, BayVehicles, ClosedBay, DOCK_X, isBuilt, openBays, run
 import { crewMax } from '../../engine/visual';
 import { UpgradeSite } from '../construction/UpgradeSite';
 import { dumpDrop, flowPhase } from '../flow';
-import { BURNER_X, EXCAVATOR, FEED_BELT, HALL_X, HALL_Z, HOPPER, HOPPER_OPENING, KILN_CX, KILN_LEN, KILN_Z, PACKING, PREHEATER_X, preheaterBands, preheaterHeight, QUARRY, SILO_R, SILO_X, siloBands, siloHeight, STOCKPILES } from './sitePlan';
+import { BURNER_X, EXCAVATOR, FEED_BELT, HALL_X, HALL_Z, HOPPER, HOPPER_OPENING, KILN_CX, KILN_LEN, KILN_Z, PACKING, PREHEATER_X, preheaterFloors, preheaterHeight, PREHEATER_ROOM, QUARRY, SILO_R, SILO_X, siloBands, siloHeight, STOCKPILES } from './sitePlan';
 import type { ArchetypeProps } from './types';
 
 /*
@@ -284,7 +284,7 @@ function KilnLine({ line, scale, accent, health, slots, upgrades, bare = false }
         <Kiln at={[0, y, 0]} length={KILN_LEN} r={0.5} piers={[-1.6, 0, 1.6]} color={bare ? '#c9c2b6' : accent} bare={bare} wrapped={mothballed} />
         {!bare && <KilnGlow at={[KILN_LEN / 2 + 0.25, y - 0.55, 0]} cold={mothballed} />}
       </group>
-      <Preheater z={z} h={bare ? towerH * 0.45 : towerH} accent={accent} stack={!bare} smoke={!bare && !mothballed} tall={tall} bands={preheaterBands(scale)} />
+      <Preheater z={z} h={bare ? towerH * 0.45 : towerH} accent={accent} stack={!bare} smoke={!bare && !mothballed} tall={tall} floors={bare ? 1 : preheaterFloors(scale, tall)} />
       {mothballed && (
         // chained shut: a rope with a padlock board across the front of the line
         <group position={[burnerX + 0.35, 0, z]} rotation={[0, Math.PI / 2, 0]}>
@@ -302,28 +302,67 @@ function KilnLine({ line, scale, accent, health, slots, upgrades, bare = false }
   );
 }
 
-function Preheater({ z, h, accent, stack, smoke, bands, tall = false }: { z: number; h: number; accent: string; stack: boolean; smoke: boolean; bands: number; tall?: boolean }) {
+/**
+ * A preheater: an open concrete frame with a cyclone on every floor, a drum that
+ * narrows to a funnel. Powdered rock falls from one to the next while the
+ * kiln's hot gas climbs the pipes between them, and leaves by the stack on top.
+ */
+function Preheater({ z, h, accent, stack, smoke, floors, tall = false }: { z: number; h: number; accent: string; stack: boolean; smoke: boolean; floors: number; tall?: boolean }) {
   const x = PREHEATER_X;
   const stackH = tall ? 2.2 : 1.4;
+  const room = stack ? PREHEATER_ROOM : 0.1;
+  const storey = (h - room) / floors;
+  /** The cyclones stand by turns on the left and the right as the camera sees them, so none hides another. */
+  const spot = (i: number): [number, number] => (i % 2 ? [0.4, -0.3] : [-0.3, 0.4]);
+  const concrete = '#d8d0c0';
   return (
     <group>
       <Static>
-        <Box size={[1.7, h, 1.7]} at={[x, 0, z]} color="#d8d0c0" rounded={0.08} />
-        {/* one band per step of company size */}
-        {Array.from({ length: bands }, (_, i) => (
-          <Box key={i} size={[1.85, 0.14, 1.85]} at={[x, h * (0.14 + (0.76 * i) / Math.max(1, bands - 1)), z]} color="#8a8174" />
-        ))}
+        <group position={[x, 0, z]}>
+          {stack && <Box size={[1.7, room, 1.7]} color={concrete} />}
+          {[-1, 1].flatMap((sx) => [-1, 1].map((sz) => <Box key={`${sx}${sz}`} size={[0.17, h - room, 0.17]} at={[sx * 0.765, room, sz * 0.765]} color={concrete} />))}
+          {Array.from({ length: floors + 1 }, (_, i) => (
+            <group key={i} position={[0, room + i * storey, 0]}>
+              {/* only beams round the edge, or the floors would hide the funnels; the top one is a roof */}
+              {i === 0 || i === floors ? (
+                <Box size={[1.85, 0.1, 1.85]} at={[0, -0.05, 0]} color="#a59c8c" />
+              ) : (
+                [-1, 1].flatMap((s) => [
+                  <Box key={`x${s}`} size={[1.85, 0.12, 0.2]} at={[0, -0.06, s * 0.825]} color="#a59c8c" />,
+                  <Box key={`z${s}`} size={[0.2, 0.12, 1.45]} at={[s * 0.825, -0.06, 0]} color="#a59c8c" />,
+                ])
+              )}
+              {/* a hand rail along the two sides the camera sees */}
+              {stack && (
+                <>
+                  <Box size={[1.85, 0.035, 0.035]} at={[0, 0.24, 0.9]} color="#e8c547" shadow={false} />
+                  <Box size={[0.035, 0.035, 1.85]} at={[0.9, 0.24, 0]} color="#e8c547" shadow={false} />
+                </>
+              )}
+            </group>
+          ))}
+          {stack &&
+            Array.from({ length: floors }, (_, i) => {
+              const [cx, cz] = spot(i);
+              const y = room + i * storey;
+              const [nx, nz] = spot(i + 1);
+              return (
+                <group key={i}>
+                  <Cyl r={0.44} h={storey * 0.34} at={[cx, y + storey * 0.58, cz]} color={smoke ? accent : '#a39d92'} />
+                  <mesh geometry={GEO.cone} material={mat('#ece8df')} position={[cx, y + storey * 0.33, cz]} rotation={[Math.PI, 0, 0]} scale={[0.44, storey * 0.5, 0.44]} castShadow />
+                  <Cyl r={0.09} h={storey * 0.22} at={[cx, y, cz]} color="#8e979c" low />
+                  {/* the gas pipe from this one's top, up through the floor to the next */}
+                  {i < floors - 1 && <Rope from={[cx, y + storey * 0.9, cz]} to={[nx, y + storey * 1.72, nz]} r={0.12} color="#8e979c" shadow />}
+                </group>
+              );
+            })}
+          {/* the hot gas comes up from the kiln at the back */}
+          {stack && <Cyl r={0.2} h={h - room} at={[-0.45, room, -0.45]} color="#b9b1a3" low />}
+        </group>
         {stack && (
           <>
             <Cyl r={0.24} h={stackH} at={[x - 0.3, h, z - 0.3]} color="#b9b1a3" />
             <Cyl r={0.26} h={0.18} at={[x - 0.3, h + stackH - 0.16, z - 0.3]} color={smoke ? accent : '#8a8174'} />
-          </>
-        )}
-        {/* the upgrade adds a second cyclone on the back-left edge, where a tall part hides nothing */}
-        {tall && (
-          <>
-            <Cyl r={0.34} h={h * 0.78} at={[x - 0.95, 0, z]} color="#d8d0c0" />
-            <Cone r={0.34} h={0.5} at={[x - 0.95, h * 0.78, z]} color="#8a8174" />
           </>
         )}
       </Static>

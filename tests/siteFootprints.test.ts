@@ -4,7 +4,7 @@ import { LOT_SIZE } from '../src/config/layout';
 import { CAR_GAP, newCars, PUMP_AT, ROAD_LENGTH, roadAt, stepCars } from '../src/world/buildings/forecourt';
 import { COIN_R, coinAt, COINS, doorAt, INSIDE_Z, TRACK_LENGTH, trackAt, wheelAt } from '../src/world/buildings/vault';
 import { packPath } from '../src/world/buildings/FoodPlant';
-import { AUTO, autoFootprints, BANK, bankFootprints, FERT, fertilizerFootprints, FOOD, foodFootprints, FUEL, fuelFootprints, oilFootprints, PHARMA, pharmaFootprints, powerFootprints, STEEL, steelFootprints, techFootprints, TEX, textileFootprints, type Rect } from '../src/world/buildings/siteFootprints';
+import { AUTO, autoFootprints, BANK, bankFootprints, FERT, fertilizerFootprints, FOOD, foodFootprints, FUEL, fuelFootprints, oilFootprints, OIL, OIL_PIPES, PHARMA, pharmaFootprints, powerFootprints, STEEL, steelFootprints, techFootprints, TEX, textileFootprints, type Rect } from '../src/world/buildings/siteFootprints';
 
 const sites: [string, () => Rect[]][] = [
   ['banks', bankFootprints],
@@ -254,5 +254,42 @@ describe('fuel site', () => {
     expect(filled.size).toBe(7);
     run(0, 120);
     expect(cars.every((c) => c.state === 'away')).toBe(true);
+  });
+});
+
+describe('oil pipes', () => {
+  type P = readonly [number, number, number];
+  /** How far a point is from a pipe, in all three directions. */
+  const away = ([x, y, z]: P, path: readonly P[]) =>
+    Math.min(
+      ...path.slice(1).map((b, i) => {
+        const a = path[i];
+        const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+        const t = Math.min(1, Math.max(0, ((x - a[0]) * d[0] + (y - a[1]) * d[1] + (z - a[2]) * d[2]) / (d[0] ** 2 + d[1] ** 2 + d[2] ** 2)));
+        return Math.hypot(x - a[0] - d[0] * t, y - a[1] - d[1] * t, z - a[2] - d[2] * t);
+      }),
+    );
+  const { separator, column, flare } = OIL;
+  const meets = (p: P): boolean => {
+    const [x, , z] = p;
+    const wall = (at: readonly [number, number], r: number) => Math.hypot(x - at[0], z - at[1]) <= r;
+    return (
+      OIL.pumpjacks.some(([px, pz]) => Math.hypot(x - px - 0.95, z - pz) < 0.05) ||
+      OIL.tanks.some((at) => wall(at, OIL.tankR)) ||
+      wall(column.at, column.r) ||
+      (Math.abs(x - separator.at[0]) < separator.r && Math.abs(z - separator.at[1]) < separator.len / 2) ||
+      (Math.abs(x - flare.at[0]) < 0.4 && Math.abs(z - flare.at[1]) < 0.4) ||
+      Math.abs(x - OIL.headerX) < 0.01
+    );
+  };
+
+  it.each(OIL_PIPES.map((p) => [p.name, p] as const))('%s: both ends meet something that is there', (_, pipe) => {
+    // only pipes that stand whenever this one does count
+    const others = OIL_PIPES.filter((o) => o !== pipe && o.tier <= pipe.tier && (o.slot === undefined || pipe.slot === undefined || o.slot <= pipe.slot));
+    for (const end of [pipe.path[0], pipe.path[pipe.path.length - 1]]) expect(meets(end) || others.some((o) => away(end, o.path) < 0.02)).toBe(true);
+  });
+
+  it('every well has a pipe', () => {
+    for (const [x, z] of OIL.pumpjacks) expect(OIL_PIPES.some((p) => p.path.some((q) => Math.hypot(q[0] - x - 0.95, q[2] - z) < 0.05))).toBe(true);
   });
 });

@@ -87,7 +87,51 @@ export const OIL = {
   ],
   /** Where the gusher bursts out (a wellhead beside the rig). */
   wellhead: [1.7, 4.0],
+  /** Pumpjacks in build order: the first is there from the start, then slots 0, 1 and 3. Each stands over its well, 0.95 along x. */
+  pumpjacks: [
+    [3.4, 5.0],
+    [7.0, 5.0],
+    [4.6, 9.2],
+    [5.0, 12.8],
+  ],
+  tankR: 0.9,
+  tanks: [
+    [9.7, 3.6],
+    [7.0, 8.4],
+    [9.4, 8.4],
+    [7.2, 12.4],
+    [9.6, 12.4],
+  ],
+  separator: { at: [1.2, 7.6], len: 2.2, r: 0.55, y: 0.95 },
+  /** The processing unit's front column, where gas comes in. */
+  column: { at: [1.8, 11.0], r: 0.42 },
+  /** The pipe that feeds the loading arms runs along the bays at this x. */
+  headerX: 11.55,
 } as const;
+
+/** A pipe on an oil site, from where it starts to where it ends. It is there from `tier` on, and once `slot` is built if it has one. */
+export interface OilPipe {
+  name: string;
+  tier: number;
+  slot?: number;
+  path: [x: number, y: number, z: number][];
+}
+
+/** Every pipe: wells to tanks, tanks to the loading arms, gas to the flare and the processing unit. Each end meets something; a test checks it. */
+export const OIL_PIPES: OilPipe[] = [
+  { name: 'first well to the first tank', tier: 1, path: [[4.35, 0.3, 5.0], [4.35, 0.3, 4.2], [9.05, 0.3, 4.2]] },
+  { name: 'second well to that pipe', tier: 1, slot: 0, path: [[7.95, 0.3, 5.0], [7.95, 0.3, 4.2]] },
+  { name: 'gas from the first tank to the flare', tier: 1, path: [[9.7, 0.12, 2.72], [9.7, 0.12, 1.0], [8.75, 0.12, 1.0]] },
+  { name: 'first tank to the loading arms', tier: 1, path: [[10.58, 0.12, 3.6], [11.55, 0.12, 3.6]] },
+  { name: 'separator to the first tank', tier: 2, path: [[1.2, 0.9, 6.52], [1.2, 0.9, 6.3], [9.7, 0.9, 6.3], [9.7, 0.9, 4.48]] },
+  { name: 'third well up to the rack', tier: 2, slot: 1, path: [[5.55, 0.12, 9.2], [5.55, 0.12, 6.3], [5.55, 0.9, 6.3]] },
+  { name: 'rack to the second tank', tier: 2, slot: 2, path: [[7.0, 0.9, 6.3], [7.0, 0.9, 7.52]] },
+  { name: 'second tank to the third', tier: 2, slot: 2, path: [[7.88, 0.3, 8.4], [8.52, 0.3, 8.4]] },
+  { name: 'fourth well to the third', tier: 3, slot: 3, path: [[5.95, 0.12, 12.8], [5.95, 0.12, 9.2], [5.55, 0.12, 9.2]] },
+  { name: 'gas from the separator to the processing unit', tier: 3, slot: 4, path: [[1.2, 0.95, 8.68], [1.2, 0.95, 11.0], [1.4, 0.95, 11.0]] },
+  { name: 'second tank to the fourth', tier: 3, slot: 5, path: [[7.1, 0.12, 9.28], [7.1, 0.12, 11.52]] },
+  { name: 'fourth tank to the fifth', tier: 3, slot: 5, path: [[8.08, 0.3, 12.4], [8.72, 0.3, 12.4]] },
+];
 
 export function oilFootprints(): Rect[] {
   return [

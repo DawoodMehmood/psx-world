@@ -89,9 +89,12 @@ export const STOCKPILES = [
 /** Taller companies get taller silos; the first upgrade only adds a little, because silos hide what is behind them. */
 export const siloHeight = (scale: number, upgraded: boolean) => 2.8 + scale * 1.6 + (upgraded ? 0.4 : 0);
 export const preheaterHeight = (scale: number, upgraded: boolean) => 3.6 + scale * 2.2 + (upgraded ? 0.9 : 0);
-/** Bands round a silo or preheater: more of them for a bigger company, so size reads at a glance. */
+/** Bands round a silo: more of them for a bigger company, so size reads at a glance. */
 export const siloBands = (scale: number) => 1 + Math.round(scale * 5);
-export const preheaterBands = (scale: number) => 2 + Math.round(scale * 5);
+/** Open floors of a preheater, each with a cyclone on it: one more for a big company, and one more after the level-6 upgrade. */
+export const preheaterFloors = (scale: number, upgraded: boolean) => 2 + Math.round(scale) + (upgraded ? 1 : 0);
+/** The closed room at a preheater's foot, where the kiln drum starts. */
+export const PREHEATER_ROOM = 1.75;
 
 /** Everything low that has to stay in view on a cement site, at the sizes where the silos are tallest. */
 export function cementSpots(): Spot[] {
@@ -164,8 +167,10 @@ export const techTowerHeight = (floors: number) => 0.4 + floors * STOREY;
 
 /** The drilling rig's derrick: taller for a bigger company, and a good deal taller after the level-3 upgrade. */
 export const derrickHeight = (scale: number, upgraded: boolean) => 3.8 + scale * 1.7 + (upgraded ? 1.1 : 0);
-/** White bands up the derrick: one more for each step of company size. */
-export const derrickBands = (scale: number) => 1 + Math.round(scale * 6);
+/** The derrick's sections, red and white in turn: more of them for a bigger company. */
+export const derrickBands = (scale: number) => 3 + Math.round(scale * 5);
+/** The rig's working floor, up on legs, with the wellhead under it. */
+export const RIG_FLOOR = 0.86;
 /** The flare stack's height; the level-6 upgrade lifts it and gives it a bigger burner. */
 export const flareHeight = (upgraded: boolean) => (upgraded ? 6.2 : 4.4);
 

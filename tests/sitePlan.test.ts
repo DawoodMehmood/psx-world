@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LOT_SIZE } from '../src/config/layout';
 import { cornerOffset, cornerPost, eventPosts, POST_BASE_R, spotIsFree } from '../src/world/effects/posts';
-import { bankFloors, bankTop, cityHeight, stackHeight, techFloors, techTowerHeight, towerHeight, capsuleHeight, fuelTankHeight, furnaceHeight, labFloors, dryingTowerHeight, millFloors, towerFloors, derrickBands, derrickHeight, flareHeight, FEED_BELT, HOPPER, HOPPER_OPENING, KILN_CX, KILN_LEN, KILN_START, PREHEATER_X, STOCKPILES, BURNER_X, cementFootprints, cementSilos, cementSpots, hides, KILN_Z, prillTowerBands, prillTowerHeight, siloBands, siloHeight, preheaterBands, preheaterHeight, kitchenFloors, siloTall, spiralHeight, spiralTurns } from '../src/world/buildings/sitePlan';
+import { bankFloors, bankTop, cityHeight, stackHeight, techFloors, techTowerHeight, towerHeight, capsuleHeight, fuelTankHeight, furnaceHeight, labFloors, dryingTowerHeight, millFloors, towerFloors, derrickBands, derrickHeight, flareHeight, FEED_BELT, HOPPER, HOPPER_OPENING, KILN_CX, KILN_LEN, KILN_START, PREHEATER_X, STOCKPILES, BURNER_X, cementFootprints, cementSilos, cementSpots, hides, KILN_Z, prillTowerBands, prillTowerHeight, siloBands, siloHeight, preheaterFloors, preheaterHeight, kitchenFloors, siloTall, spiralHeight, spiralTurns } from '../src/world/buildings/sitePlan';
 
 describe('cement layout: nothing low hides behind a silo', () => {
   const spots = cementSpots();
@@ -30,13 +30,13 @@ describe('cement layout: nothing low hides behind a silo', () => {
 });
 
 describe('size shows in the number of bands', () => {
-  it('a bigger company has more bands on its silos and preheaters, and taller ones', () => {
+  it('a bigger company has more bands on its silos, a floor more in its preheaters, and taller ones', () => {
     const scales = [0.2, 0.45, 0.7, 0.97];
     const silo = scales.map(siloBands);
-    const tower = scales.map(preheaterBands);
+    const tower = scales.map((v) => preheaterFloors(v, false));
     expect(silo).toEqual([...silo].sort((a, b) => a - b));
     expect(new Set(silo).size).toBe(silo.length);
-    expect(new Set(tower).size).toBe(tower.length);
+    expect(tower[3]).toBeGreaterThan(tower[0]);
     expect(siloHeight(0.97, false)).toBeGreaterThan(siloHeight(0.2, false));
     expect(preheaterHeight(0.97, false)).toBeGreaterThan(preheaterHeight(0.2, false));
   });
@@ -149,7 +149,7 @@ describe('details the cement site gets right', () => {
 });
 
 describe('oil sizes and upgrades', () => {
-  it('a bigger company has a taller derrick with more bands, and the upgrades add height', () => {
+  it('a bigger company has a taller derrick with more sections, and the upgrades add height', () => {
     expect(derrickHeight(0.97, false)).toBeGreaterThan(derrickHeight(0.76, false));
     expect(derrickBands(0.97)).toBeGreaterThan(derrickBands(0.4));
     expect(derrickHeight(0.8, true)).toBeGreaterThan(derrickHeight(0.8, false));

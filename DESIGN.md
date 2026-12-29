@@ -538,7 +538,7 @@ Each step ends with tests and a build.
 
 - **Conveyor:** the quarry belt ran backwards and uphill and came out upside down (rocks riding underneath). `world/belt.ts` now builds its orientation with the top kept up, with a test.
 - **Silos must not hide the kilns.** `world/buildings/sitePlan.ts` holds the site geometry as plain numbers plus the height rule (`hides`), and `tests/sitePlan.test.ts` checks that no kiln drum, burner hood, hall end, dome, quarry or excavator sits in a silo's line of sight, for the tallest and the smallest company. The test first reproduced the problem (burners hidden behind the silo bays). Fix: kilns are shorter (3.0 instead of 4.6), the hall sits further left, the quarry widens toward the camera instead of toward the silos, and the first upgrade lifts silos by only 0.4. The same check should be written for each sector before its art is added.
-- **Size shows in bands.** Silos and preheaters carry one more band for each step of company size (`siloBands`, `preheaterBands`), and their heights follow `scale` more strongly.
+- **Size shows in bands.** Silos carry one more band for each step of company size (`siloBands`), a big company's preheaters one more floor (`preheaterFloors`), and their heights follow `scale` more strongly.
 - **`scale` now comes from market cap** (its place in the sector's cap range, log scale) instead of a typed placeholder, so UBL reads bigger than MEBL and TRG far smaller. `marketCap` (Rs billions, 30 Oct 2026) is in `companies.ts`.
 - **Event poles** (the two searchlights and the crash siren) stand just outside the site pad at its corners (`world/effects/posts.ts`), so nothing on any site can be in their way; before, they were placed from the effect's own size, which for a shallow site landed in the middle of the plot.
 - **Last upgrade:** the hall gains a second storey instead of a longer wing (it stays out of the silos' line of sight).
@@ -698,6 +698,12 @@ The first campus was black sheds with blinking cubes, offices that looked like f
 - **Hard moves:** the drone show stays. Down, error windows pop open over the campus instead of the rain cloud, which other sectors had too.
 - **Sound:** two people typing, one near and one further off, over quiet fans and hum. Each key is a dry click, a low thock and a lighter click back up, in words of uneven length with pauses, so it has no beat (tested). Asked for by the user.
 - Dropped: the network line, the lab dome, the crown on the roof and the everyday drones.
+
+### Oil and cement, touched up (29 December 2026)
+
+- **The rig is an open derrick** (`DrillingRig` in `OilField.tsx`), where it was a solid striped pyramid. A block on cables pushes the turning drill pipe down, then goes back up for the next length. The derrick is turned 45° so the camera looks in through one side; square to the lot, a leg stood right in front of the pipe. It stops when the company is struggling. Size shows as more red and white sections.
+- **Every pipe goes somewhere** (`OIL_PIPES` in `siteFootprints.ts`): each well to a tank, the tanks to the loading arms, gas to the flare and the processing unit. The old main pipe stopped short of the tank and no pump was joined to anything. A test checks that both ends of each pipe meet something that is already built. Pumpjacks have a rod that goes down into the well.
+- **Preheaters are open frames** with a cyclone on each floor, in the company's color, and gas pipes between them. The middle floors are only beams: with full floors the funnels were hidden. The level-6 upgrade adds a floor instead of a second cyclone at the back. A mothballed line's cyclones are grey.
 
 ## 12. Items to tune by eye, and open questions
 

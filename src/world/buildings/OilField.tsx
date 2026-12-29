@@ -1,16 +1,16 @@
-import { useMemo, useRef } from 'react';
+import { Fragment, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { MeshStandardMaterial, type Group, type Mesh } from 'three';
 import { SITE_TIERS } from '../../config/companies';
 import { HEALTH, type SlotState } from '../../engine/types';
 import { Tanker, Workers, type Lane } from '../agents';
-import { Box, Cone, Cyl, Roof, type Vec3 } from '../kit';
+import { Ball, Box, Cone, Cyl, GEO, mat, Roof, Rope, type Vec3 } from '../kit';
 import { Static } from '../Static';
 import { useMotion } from '../motion';
 import { BAY_Z, BayLines, BayVehicles, BUILD_W, ClosedBay, DOCK_X, isBuilt, openBays, runningCount, Slots, TIER_BAYS, upgradeDone, Weeds, type SlotDesign } from './shared';
 import { UpgradeSite } from '../construction/UpgradeSite';
-import { OIL } from './siteFootprints';
-import { derrickBands, derrickHeight, flareHeight } from './sitePlan';
+import { OIL, OIL_PIPES } from './siteFootprints';
+import { derrickBands, derrickHeight, flareHeight, RIG_FLOOR } from './sitePlan';
 import { crewMax } from '../../engine/visual';
 import { wobble } from '../calm';
 import type { ArchetypeProps } from './types';
@@ -26,7 +26,10 @@ import type { ArchetypeProps } from './types';
  *   back-left edge  a separator (tier 2) and the gas processing unit (tier 3, tall)
  *   toward the front tank pairs (tiers 2 and 3)
  *
- * Activity sets the pumpjacks' pace, the flare's size and the tanker traffic.
+ * Pipes (OIL_PIPES in siteFootprints.ts) join every well to a tank, and the
+ * tanks to the loading arms.
+ *
+ * Activity sets the pumpjacks' pace, how fast the rig drills, the flare's size and the tanker traffic.
  * Decline shuts in the newest pumpjacks first; struggling puts the flare out,
  * rusts the tanks and lets dry scrub into the yard.
  */
@@ -37,15 +40,9 @@ const BIG_FLARE = 1;
 const CONTROL_CENTRE = 2;
 
 /** Pumpjacks in build order: the first is there from the start, then slots 0, 1 and 3. */
-const PUMPJACKS: [number, number][] = [
-  [3.4, 5.0],
-  [7.0, 5.0],
-  [4.6, 9.2],
-  [5.0, 12.8],
-];
+const PUMPJACKS = OIL.pumpjacks.map(([x, z]): [number, number] => [x, z]);
 const PUMPJACK_SLOT = [-1, 0, 1, 3];
 const DRY_SCRUB = ['#b8a55a', '#a39248', '#c7b46a'];
-const DERRICK: [number, number] = [2.2, 2.2];
 const PROCESSING: [number, number] = [2.2, 11.4];
 
 const LANES: Lane[][] = [
@@ -135,30 +132,12 @@ export function OilField(props: ArchetypeProps) {
   const { scale, accent, seed, health, tier } = props;
   const h = HEALTH.indexOf(health);
   const derrickH = derrickHeight(scale, upgradeDone(props, TALL_DERRICK));
-  const bandCount = derrickBands(scale);
   const centre = upgradeDone(props, CONTROL_CENTRE);
   const bays = BAY_Z.slice(0, TIER_BAYS[tier - 1]);
   const open = openBays(h, bays);
-  const [dx, dz] = DERRICK;
   return (
     <group>
-      {/* drilling rig at the back corner */}
-      <Box size={[2.8, 0.5, 2.8]} at={[dx, 0, dz]} color="#8d8478" rounded={0.08} />
-      <mesh position={[dx, 0.5 + derrickH / 2, dz]} rotation={[0, Math.PI / 4, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[0.35, 1.4, derrickH, 4, 1]} />
-        <meshStandardMaterial color="#d8463b" roughness={0.85} flatShading />
-      </mesh>
-      {/* one white band for each step of company size, so a big company's rig reads as bigger */}
-      {Array.from({ length: bandCount }, (_, i) => (i + 1) / (bandCount + 1)).map((f) => {
-        const r = 1.4 - (1.4 - 0.35) * f + 0.05;
-        return (
-          <mesh key={f} position={[dx, 0.5 + derrickH * f, dz]} rotation={[0, Math.PI / 4, 0]} castShadow>
-            <cylinderGeometry args={[r - 0.03, r, 0.22, 4, 1]} />
-            <meshStandardMaterial color="#f4f1ea" roughness={0.85} flatShading />
-          </mesh>
-        );
-      })}
-      <Box size={[0.9, 0.5, 0.9]} at={[dx, 0.5 + derrickH, dz]} color={accent} rounded={0.06} />
+      <DrillingRig h={derrickH} sections={derrickBands(scale)} accent={accent} drilling={h >= 1} />
 
       {/* control hut and flare stack along the back edge */}
       <Static>
@@ -185,12 +164,17 @@ export function OilField(props: ArchetypeProps) {
       {/* the first tank, beside the tanker bays */}
       <Tank at={[9.7, 3.6]} accent={accent} rusty={h <= 0} />
 
-      {/* pipeline from the pumpjacks to the tank */}
       <Static>
-        <Cyl r={0.1} h={6.4} at={[5.6, 0.3, 4.2]} rot={[0, 0, Math.PI / 2]} color="#c9a347" low center />
-        {[2.6, 8.6].map((x) => (
-          <Box key={x} size={[0.18, 0.25, 0.25]} at={[x, 0, 4.2]} color="#7b7368" />
+        {OIL_PIPES.filter((p) => p.tier <= tier && (p.slot === undefined || isBuilt(props.slots, p.slot))).map((p) => (
+          <Pipe key={p.name} path={p.path} />
         ))}
+        {/* the header the loading arms draw from */}
+        <Pipe
+          path={[
+            [OIL.headerX, 0.12, bays[0] - 0.5],
+            [OIL.headerX, 0.12, bays[bays.length - 1] - 0.5],
+          ]}
+        />
       </Static>
 
       <PumpjackUnit index={0} {...props} />
@@ -209,10 +193,9 @@ export function OilField(props: ArchetypeProps) {
 
       {tier >= 2 && (
         <Static>
-          {/* pipe rack across the yard and a separator vessel on the back-left edge */}
-          <Cyl r={0.09} h={9.8} at={[5.7, 0.9, 6.3]} rot={[0, 0, Math.PI / 2]} color="#c9a347" low center />
-          {[1.6, 5.7, 9.8].map((x) => (
-            <Box key={x} size={[0.12, 0.9, 0.5]} at={[x, 0, 6.3]} color="#7b7368" />
+          {/* the rack that carries the pipe across the yard, and the separator on the back-left edge */}
+          {[2.4, 4.6, 8.4].map((x) => (
+            <Box key={x} size={[0.12, 0.84, 0.5]} at={[x, 0, 6.3]} color="#7b7368" />
           ))}
           <group position={[1.2, 0, 7.6]}>
             <Box size={[1.4, 0.6, 0.3]} at={[0, 0, -0.7]} color="#7b7368" />
@@ -227,6 +210,144 @@ export function OilField(props: ArchetypeProps) {
 
       <Workers lanes={LANES.slice(0, tier).flat()} max={crewMax(4 + tier * 3, h)} />
       {h <= 0 && <Weeds depth={SITE_TIERS.oil[tier - 1].depth} seed={seed} colors={DRY_SCRUB} />}
+    </group>
+  );
+}
+
+/** A pipe through each point of `path`, with a collar wherever it turns. */
+function Pipe({ path }: { path: readonly Vec3[] }) {
+  return (
+    <>
+      {path.slice(1).map((to, i) => (
+        <Fragment key={i}>
+          <Rope from={path[i]} to={to} r={0.08} color="#c9a347" shadow />
+          {i > 0 && <Ball r={0.12} at={path[i]} color="#b08d35" shadow={false} />}
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
+/** Half the derrick's width at its foot and at its top. */
+const FOOT = 0.77;
+const TOP = 0.24;
+const CORNERS = [
+  [-1, -1],
+  [1, -1],
+  [1, 1],
+  [-1, 1],
+] as const;
+
+/**
+ * The drilling rig: an open derrick on a working floor. Inside it a block runs
+ * down on its cables, turning the drill pipe into the ground, then goes back up
+ * for the next length of pipe. `h` is the derrick's height above 0.5.
+ */
+function DrillingRig({ h, sections, accent, drilling }: { h: number; sections: number; accent: string; drilling: boolean }) {
+  const motion = useMotion();
+  const block = useRef<Group>(null);
+  const pipe = useRef<Mesh>(null);
+  const cables = useRef<Group>(null);
+  const table = useRef<Group>(null);
+  const top = 0.5 + h;
+  const tall = top - RIG_FLOOR;
+  const half = (f: number) => FOOT + (TOP - FOOT) * f;
+  useFrame(() => {
+    const p = drilling ? (motion.t * 0.09) % 1 : 0.6;
+    // slowly down as the hole gets deeper, quickly up again
+    const down = p < 0.85 ? p / 0.85 : 1 - ((p - 0.85) / 0.15) ** 2 * (3 - (2 * (p - 0.85)) / 0.15);
+    const y = RIG_FLOOR + tall * 0.7 - down * (tall * 0.7 - 0.7);
+    if (block.current) block.current.position.y = y;
+    if (pipe.current) {
+      pipe.current.position.y = (y + 0.2) / 2;
+      pipe.current.scale.y = y - 0.2;
+      if (drilling && p < 0.85) pipe.current.rotation.y = motion.t * 3;
+      if (table.current) table.current.rotation.y = pipe.current.rotation.y;
+    }
+    if (cables.current) {
+      cables.current.position.y = (top + y + 0.4) / 2;
+      cables.current.scale.y = top - y - 0.4;
+    }
+  });
+  return (
+    <group position={[OIL.derrick.at[0], 0, OIL.derrick.at[1]]}>
+      <Static>
+        <Box size={[2.9, 0.12, 2.9]} color="#a1978a" />
+        {/* the working floor on its legs, and the valves on the well below it */}
+        {CORNERS.map(([sx, sz]) => (
+          <Box key={`${sx}${sz}`} size={[0.2, RIG_FLOOR - 0.2, 0.2]} at={[sx * 1.02, 0.12, sz * 1.02]} color="#5f584f" />
+        ))}
+        <Rope from={[-1.02, 0.14, 1.04]} to={[0, RIG_FLOOR - 0.1, 1.04]} r={0.04} color="#5f584f" />
+        <Rope from={[1.02, 0.14, 1.04]} to={[0, RIG_FLOOR - 0.1, 1.04]} r={0.04} color="#5f584f" />
+        <Rope from={[1.04, 0.14, -1.02]} to={[1.04, RIG_FLOOR - 0.1, 0]} r={0.04} color="#5f584f" />
+        <Rope from={[1.04, 0.14, 1.02]} to={[1.04, RIG_FLOOR - 0.1, 0]} r={0.04} color="#5f584f" />
+        <Cyl r={0.24} h={0.55} at={[0, 0.12, 0]} color="#d8463b" low />
+        <Box size={[0.75, 0.16, 0.16]} at={[0, 0.3, 0]} color="#e8e2d4" shadow={false} />
+        <Box size={[2.3, 0.1, 2.3]} at={[0, RIG_FLOOR - 0.1, 0]} color="#8d8478" />
+        {/* a rail round it, and stairs up the side */}
+        {[-1.1, -0.37, 0.37, 1.1].map((o) => (
+          <Box key={o} size={[0.05, 0.36, 0.05]} at={[o, RIG_FLOOR, 1.12]} color="#e8c547" shadow={false} />
+        ))}
+        <Box size={[2.25, 0.05, 0.05]} at={[0, RIG_FLOOR + 0.34, 1.12]} color="#e8c547" shadow={false} />
+        {[-1.1, -0.37, 0.37].map((o) => (
+          <Box key={o} size={[0.05, 0.36, 0.05]} at={[1.12, RIG_FLOOR, o]} color="#e8c547" shadow={false} />
+        ))}
+        <Box size={[0.05, 0.05, 1.5]} at={[1.12, RIG_FLOOR + 0.34, -0.36]} color="#e8c547" shadow={false} />
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <Box key={i} size={[0.28, 0.06, 0.2]} at={[1.3, 0.16 + i * 0.12, -0.35 + i * 0.2]} color="#c3bbad" />
+        ))}
+      </Static>
+      {/* everything on the floor is turned to face the camera, so the pipe is seen through one side and not behind a leg */}
+      <group rotation={[0, Math.PI / 4, 0]}>
+      <Static>
+        {/* the derrick: four legs and crossed braces, a section at a time. The side to the camera has single braces, and none at the bottom, where the pipe comes in. */}
+        {Array.from({ length: sections }, (_, s) => {
+          const [y0, y1] = [RIG_FLOOR + (tall * s) / sections, RIG_FLOOR + (tall * (s + 1)) / sections];
+          const [r0, r1] = [half(s / sections), half((s + 1) / sections)];
+          const color = s % 2 ? '#f4f1ea' : '#d8463b';
+          return CORNERS.map(([ax, az], c) => {
+            const [bx, bz] = CORNERS[(c + 1) % 4];
+            const front = c === 2;
+            return (
+              <Fragment key={`${s}${c}`}>
+                <Rope from={[ax * r0, y0, az * r0]} to={[ax * r1, y1, az * r1]} r={0.075} color={color} shadow />
+                <Rope from={[ax * r1, y1, az * r1]} to={[bx * r1, y1, bz * r1]} r={0.045} color={color} />
+                {(!front || (s > 0 && s % 2 === 1)) && <Rope from={[ax * r0, y0, az * r0]} to={[bx * r1, y1, bz * r1]} r={0.032} color={color} />}
+                {(!front || (s > 0 && s % 2 === 0)) && <Rope from={[bx * r0, y0, bz * r0]} to={[ax * r1, y1, az * r1]} r={0.032} color={color} />}
+              </Fragment>
+            );
+          });
+        })}
+        {/* lengths of pipe standing ready in the back corner */}
+        {[0, 1, 2, 3].map((i) => (
+          <Rope key={i} from={[-0.55 + i * 0.1, RIG_FLOOR, -0.55]} to={[-0.42 + i * 0.07, RIG_FLOOR + tall * 0.42, -0.42]} r={0.04} color="#9aa3a8" />
+        ))}
+        <Box size={[0.86, 0.1, 0.86]} at={[0, top, 0]} color="#5f584f" />
+        <Box size={[0.62, 0.4, 0.62]} at={[0, top + 0.1, 0]} color={accent} rounded={0.05} />
+      </Static>
+      <group ref={cables}>
+        <Static moving single>
+          {[-0.1, 0.1].map((x) => (
+            <Box key={x} size={[0.025, 1, 0.025]} at={[x, -0.5, 0]} color="#3f3a35" shadow={false} />
+          ))}
+        </Static>
+      </group>
+      <group ref={block}>
+        <Static moving single>
+          <Box size={[0.36, 0.4, 0.3]} color="#f2b632" />
+          <Box size={[0.38, 0.09, 0.32]} at={[0, 0.16, 0]} color="#3f3a35" />
+        </Static>
+      </group>
+      {/* square, so you can see it turn */}
+      <mesh ref={pipe} geometry={GEO.box} material={mat('#dfe4e6')} scale={[0.11, 1, 0.11]} castShadow />
+      <group ref={table} position={[0, RIG_FLOOR, 0]}>
+        <Static moving single>
+          <Cyl r={0.34} h={0.06} color="#3f3a35" low />
+          <Box size={[0.6, 0.03, 0.1]} at={[0, 0.06, 0]} color="#f2b632" />
+          <Box size={[0.1, 0.03, 0.6]} at={[0, 0.06, 0]} color="#f2b632" />
+        </Static>
+      </group>
+      </group>
     </group>
   );
 }
@@ -255,8 +376,16 @@ function PumpjackBase({ at }: { at: [number, number] }) {
 function Pumpjack({ at, accent, phase, shutIn }: { at: Vec3; accent: string; phase: number; shutIn: boolean }) {
   const motion = useMotion();
   const beam = useRef<Group>(null);
+  const rod = useRef<Mesh>(null);
   useFrame(() => {
-    if (beam.current) beam.current.rotation.z = shutIn ? -0.22 : Math.sin(motion.t * 1.6 + phase) * 0.28;
+    const a = shutIn ? -0.22 : Math.sin(motion.t * 1.6 + phase) * 0.28;
+    if (beam.current) beam.current.rotation.z = a;
+    // the rod hangs from the head straight down into the well
+    const head = 1.35 + Math.sin(a) * 0.95 - 0.25;
+    if (rod.current) {
+      rod.current.position.y = (head + 0.75) / 2;
+      rod.current.scale.y = Math.max(0.01, head - 0.75);
+    }
   });
   return (
     <group position={at}>
@@ -264,7 +393,9 @@ function Pumpjack({ at, accent, phase, shutIn }: { at: Vec3; accent: string; pha
         <Box size={[2, 0.2, 0.7]} color="#6e675e" />
         <Box size={[0.18, 1.2, 0.18]} at={[0, 0.2, -0.22]} rot={[0.18, 0, 0]} color="#5b554d" />
         <Box size={[0.18, 1.2, 0.18]} at={[0, 0.2, 0.22]} rot={[-0.18, 0, 0]} color="#5b554d" />
-        <Cyl r={0.08} h={0.6} at={[0.95, 0.2, 0]} color="#3f3a35" low />
+        {/* the wellhead, with its red valve */}
+        <Cyl r={0.09} h={0.55} at={[0.95, 0.2, 0]} color="#3f3a35" low />
+        <Box size={[0.3, 0.14, 0.14]} at={[0.95, 0.42, 0]} color="#d8463b" shadow={false} />
         {shutIn && (
           <group position={[-0.6, 0, 0.36]}>
             <Box size={[0.06, 0.7, 0.06]} color="#5b554d" shadow={false} />
@@ -273,6 +404,7 @@ function Pumpjack({ at, accent, phase, shutIn }: { at: Vec3; accent: string; pha
           </group>
         )}
       </Static>
+      <mesh ref={rod} geometry={GEO.cylLow} material={mat('#cfd4d6')} position={[0.95, 0.9, 0]} scale={[0.03, 0.3, 0.03]} />
       <group ref={beam} position={[0, 1.35, 0]}>
         <Box size={[1.9, 0.18, 0.2]} at={[0, -0.09, 0]} color={shutIn ? '#9a948a' : accent} />
         <Box size={[0.25, 0.55, 0.26]} at={[0.95, -0.35, 0]} color="#3f3a35" rounded={0.05} />
