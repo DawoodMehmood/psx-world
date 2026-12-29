@@ -523,11 +523,16 @@ function MortarPestle({ color }: { color: string }) {
           </group>
         ))}
         {[
-          [1.42, 1.88, 0.14, '#f7d04a'],
-          [1.66, 1.45, 0.28, '#9adbe4'],
-          [0.12, 1.88, 0.14, '#ffffff'],
-        ].map(([a, r, y, c]) => (
-          <Cyl key={a as number} r={0.2} h={0.1} at={[Math.cos(a as number) * (r as number), y as number, Math.sin(a as number) * (r as number)]} color={c as string} />
+          [1.42, 1.88, 0.14, 0.5, '#f7d04a', '#b08a1c'],
+          [1.66, 1.45, 0.28, 1.5, '#9adbe4', '#5a9fab'],
+          [0.12, 1.88, 0.14, 0.1, '#ffffff', '#a3aaa9'],
+        ].map(([a, r, y, turn, c, line], i) => (
+          <group key={a as number} position={[Math.cos(a as number) * (r as number), y as number, Math.sin(a as number) * (r as number)]} rotation={[0, turn as number, 0]}>
+            <Cyl r={0.2} h={0.1} color={c as string} />
+            {/* the line it is snapped in half along; the first has a cross, for quarters */}
+            <Box size={[0.385, 0.012, 0.032]} at={[0, 0.094, 0]} color={line as string} shadow={false} />
+            {i === 0 && <Box size={[0.032, 0.012, 0.385]} at={[0, 0.0935, 0]} color={line as string} shadow={false} />}
+          </group>
         ))}
       </Static>
       <group ref={pestle} position={[0, 2.35, 0]}>
