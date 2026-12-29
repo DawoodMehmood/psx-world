@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { AdditiveBlending, BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, CylinderGeometry, MeshBasicMaterial, MeshStandardMaterial, Object3D, RingGeometry, TorusGeometry, TubeGeometry, Vector3, type Group, type InstancedMesh, type Material, type Mesh } from 'three';
-import type { Archetype, Makes } from '../../config/companies';
+import { mergeBufferGeometries } from 'three-stdlib';
+import type { Archetype, Makes, Packs } from '../../config/companies';
 import { createRng } from '../../engine/rng';
 import type { EventType, MarketEvent } from '../../engine/types';
 import { LOT_SIZE } from '../../config/layout';
@@ -10,12 +11,13 @@ import { useMotion } from '../motion';
 import { blink, effectTime, isCalm, particles, useCalm, wobble } from '../calm';
 import { Fleet, paints, type ProductKind } from '../buildings/products';
 import { cloths, RIBBON } from '../buildings/TextileMill';
-import { BANK, FERT, OIL, POWER, TECH, TEX, yardSpots } from '../buildings/siteFootprints';
+import { COOKING, PACK_PAINT } from '../buildings/packs';
+import { BANK, FERT, FOOD, OIL, POWER, TECH, TEX, yardSpots } from '../buildings/siteFootprints';
 import { PYLON_H } from '../buildings/sitePlan';
 import { eventPosts, postOffset, POST_BASE_R } from './posts';
 
 /** Effects are placed in coordinates centered on the site; `size` is the site's side. */
-type EffectProps = { magnitude: number; top: number; accent: string; seed: number; size: number; depth: number; archetype: Archetype; makes?: Makes };
+type EffectProps = { magnitude: number; top: number; accent: string; seed: number; size: number; depth: number; archetype: Archetype; makes?: Makes; packs?: Packs };
 
 const EFFECTS: Partial<Record<EventType, (p: EffectProps) => React.JSX.Element>> = {
   BIG_UP: Fireworks,
@@ -39,6 +41,7 @@ const SECTOR_EFFECTS: Partial<Record<Archetype, Partial<Record<EventType, (p: Ef
   fertilizer: { BIG_UP: Beanstalk, BIG_DOWN: GasLeak },
   auto: { BIG_UP: SkyLoop, BIG_DOWN: Breakdown },
   textile: { BIG_UP: FlyingCarpets, BIG_DOWN: TornCloth },
+  food: { BIG_UP: Popcorn, BIG_DOWN: BoilOver },
 };
 
 /**
@@ -46,13 +49,13 @@ const SECTOR_EFFECTS: Partial<Record<Archetype, Partial<Record<EventType, (p: Ef
  * mounted while its event is active and sized by the event's magnitude.
  * HALT has no entry here: the plot draws barrier tape and freezes instead.
  */
-export function EventEffects({ events, top, accent, depth, archetype, makes }: { events: MarketEvent[]; top: number; accent: string; depth: number; archetype?: Archetype; makes?: Makes }) {
+export function EventEffects({ events, top, accent, depth, archetype, makes, packs }: { events: MarketEvent[]; top: number; accent: string; depth: number; archetype?: Archetype; makes?: Makes; packs?: Packs }) {
   const size = Math.min(depth, LOT_SIZE);
   return (
     <>
       {events.map((e) => {
         const Effect = (archetype && SECTOR_EFFECTS[archetype]?.[e.type]) || EFFECTS[e.type];
-        return Effect ? <Effect key={e.id} magnitude={e.magnitude} top={top} accent={accent} seed={e.startIndex} size={size} depth={depth} archetype={archetype ?? 'cement'} makes={makes} /> : null;
+        return Effect ? <Effect key={e.id} magnitude={e.magnitude} top={top} accent={accent} seed={e.startIndex} size={size} depth={depth} archetype={archetype ?? 'cement'} makes={makes} packs={packs} /> : null;
       })}
     </>
   );
@@ -979,6 +982,144 @@ function TornCloth(p: EffectProps) {
         {threads.map((g, i) => (
           <mesh key={i} geometry={g} material={mat(colors[[0, 2, 5][i]])} />
         ))}
+      </group>
+    </>
+  );
+}
+
+/** One piece of popcorn: a few white puffs round a yellow heart. */
+function kernel(): BufferGeometry {
+  const c = new Color();
+  const parts = (
+    [
+      [0, 0.02, 0, 0.62, '#fffaf0'],
+      [0.5, 0.25, 0.1, 0.5, '#fff3d4'],
+      [-0.42, 0.3, 0.25, 0.52, '#ffffff'],
+      [0.05, 0.35, -0.48, 0.5, '#fff6e2'],
+      [0.05, -0.45, 0.1, 0.4, '#f0b93a'],
+    ] as const
+  ).map(([x, y, z, r, color]) => {
+    const g = GEO.blob.clone();
+    for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal') g.deleteAttribute(name);
+    g.scale(r, r, r).translate(x, y, z);
+    c.set(color);
+    g.setAttribute('color', new BufferAttribute(new Float32Array(Array.from({ length: g.attributes.position.count }, () => [c.r, c.g, c.b]).flat()), 3));
+    return g;
+  });
+  const g = mergeBufferGeometries(parts)!;
+  parts.forEach((p) => p.dispose());
+  return g;
+}
+
+/** Food, big move up: popcorn bursts out of the pots, bounces round the yard and lies there a moment before it goes. */
+function Popcorn(p: EffectProps) {
+  const { magnitude, seed, depth, top } = p;
+  const n = particles(Math.round(60 + magnitude * 70), useCalm());
+  const mesh = useRef<InstancedMesh>(null);
+  const shape = useMemo(kernel, []);
+  useEffect(() => () => shape.dispose(), [shape]);
+  const pops = useMemo(() => {
+    const rng = createRng(seed + 57);
+    return Array.from({ length: n }, (_, i) => ({ pot: i % 3, start: (i + rng() * 0.8) / n, a: rng() * Math.PI * 2, far: 0.6 + rng() * 3.6, high: 2.4 + rng() * (2 + magnitude * 2.2), size: 0.13 + rng() * 0.09, spin: 2 + rng() * 6 }));
+  }, [n, seed, magnitude]);
+  const age = useAge();
+  useFrame(({ clock }) => {
+    const m = mesh.current;
+    if (!m) return;
+    const t = effectTime(age(clock.elapsedTime));
+    pops.forEach(({ pot, start, a, far, high, size, spin }, i) => {
+      const life = t / 3.4 - start;
+      const q = isCalm() ? (t / 3.4 + start) % 1 : life < 0 ? 0 : life % 1;
+      const [px, pz] = postOffset([FOOD.pots.x[pot], FOOD.pots.z], depth);
+      // up and over in the first part, one small bounce, then still
+      const f = Math.min(1, q / 0.5);
+      const hop = Math.max(0, Math.min(1, (q - 0.5) / 0.16));
+      const y = q < 0.5 ? 0.8 + 4 * high * f * (1 - f) - 0.68 * f * f : 0.12 + 4 * 0.35 * hop * (1 - hop);
+      // never past the edge of the site
+      const x = Math.max(-LOT_SIZE / 2 + 0.2, px + Math.cos(a) * far * (f + hop * 0.12));
+      const z = Math.max(-depth / 2 + 0.2, Math.min(depth / 2 - 0.2, pz + Math.sin(a) * far * 0.7 * (f + hop * 0.12)));
+      const grow = Math.min(1, q * 14) * Math.min(1, (1 - q) * 7);
+      dummy.position.set(x, y, z);
+      dummy.rotation.set(spin * f + i, spin * f * 0.7, i);
+      dummy.scale.setScalar(Math.max(0.0001, size * grow));
+      dummy.updateMatrix();
+      m.setMatrixAt(i, dummy.matrix);
+    });
+    dummy.rotation.set(0, 0, 0);
+    m.instanceMatrix.needsUpdate = true;
+  });
+  return (
+    <>
+      <instancedMesh key={n} ref={mesh} args={[shape, PACK_PAINT, n]} frustumCulled={false} castShadow />
+      <Fireworks {...p} top={top + 0.4} palette={POPCORN_COLORS} />
+    </>
+  );
+}
+const POPCORN_COLORS = ['#fffaf0', '#ffd23f', '#ffe9a8', '#e8463a'];
+
+const FROTH = 27;
+/** The spill, as rounds that run into each other: [x, z, radius, when it starts]. */
+const SPILL: [number, number, number, number][] = [
+  [1.0, 3.9, 0.85, 0],
+  [2.05, 3.95, 0.95, 0.1],
+  [3.1, 3.9, 0.9, 0.05],
+  [1.5, 4.35, 0.75, 0.35],
+  [2.75, 4.4, 0.8, 0.4],
+  [4.1, 4.15, 0.75, 0.45],
+  [5.0, 4.3, 0.6, 0.65],
+  [0.75, 4.55, 0.5, 0.6],
+];
+
+/** Food, big move down: the sirens, and the pots boil over. Froth climbs out of them and runs across the yard. */
+function BoilOver(p: EffectProps) {
+  const { depth, magnitude, seed, packs = 'milk' } = p;
+  const froth = useRef<InstancedMesh>(null);
+  const spill = useRef<InstancedMesh>(null);
+  const [ox, oz] = postOffset([0, 0], depth);
+  const color = COOKING[packs];
+  const blobs = useMemo(() => {
+    const rng = createRng(seed + 31);
+    return Array.from({ length: FROTH }, (_, i) => ({ pot: i % 3, a: rng() * Math.PI * 2, r: 0.1 + rng() * 0.34, size: 0.13 + rng() * 0.12, k: rng() * 10, down: i % 9 > 4 }));
+  }, [seed]);
+  const age = useAge();
+  useFrame(({ clock }) => {
+    const since = age(clock.elapsedTime);
+    const t = effectTime(since);
+    const over = isCalm() ? 1 : Math.min(1, since / 2.5);
+    blobs.forEach(({ pot, a, r, size, k, down }, i) => {
+      const { x, z, r: rim } = FOOD.pots;
+      const run = (t * 0.45 + k) % 1;
+      if (down) {
+        // down the side, toward the camera
+        const side = 0.1 + (a / (Math.PI * 2)) * 1.4;
+        dummy.position.set(x[pot] + Math.cos(side) * (rim + 0.02), 0.74 - run * 0.68, z + Math.sin(side) * (rim + 0.02));
+        dummy.scale.setScalar(over * size * 0.8);
+      } else {
+        const swell = 1 + wobble(Math.sin(t * 5 + k)) * 0.25;
+        dummy.position.set(x[pot] + Math.cos(a) * r, 0.78 + over * (0.44 - r) * 0.5, z + Math.sin(a) * r);
+        dummy.scale.setScalar(Math.max(0.0001, over * size * 1.35 * swell));
+      }
+      dummy.rotation.set(0, k, 0);
+      dummy.updateMatrix();
+      froth.current?.setMatrixAt(i, dummy.matrix);
+    });
+    dummy.rotation.set(0, 0, 0);
+    const reach = isCalm() ? 1 : Math.min(1, since / 6);
+    SPILL.forEach(([x, z, r, start], i) => {
+      const grown = Math.max(0, Math.min(1, (reach - start) / 0.4));
+      dummy.position.set(x, 0.05 + i * 0.002, z);
+      dummy.scale.set(Math.max(0.0001, r * (0.8 + magnitude * 0.3) * grown), 0.03, Math.max(0.0001, r * 0.85 * grown));
+      dummy.updateMatrix();
+      spill.current?.setMatrixAt(i, dummy.matrix);
+    });
+    for (const m of [froth.current, spill.current]) if (m) m.instanceMatrix.needsUpdate = true;
+  });
+  return (
+    <>
+      <Alarm {...p} smoke={false} />
+      <group position={[ox, 0, oz]}>
+        <instancedMesh ref={froth} args={[GEO.ball, mat(color), FROTH]} frustumCulled={false} castShadow />
+        <instancedMesh ref={spill} args={[GEO.cyl, mat(color), SPILL.length]} frustumCulled={false} receiveShadow />
       </group>
     </>
   );

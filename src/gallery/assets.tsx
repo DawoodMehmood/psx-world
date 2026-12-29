@@ -76,6 +76,7 @@ const SITE_NAMES: Record<Archetype, { name: string; file: string; symbol: string
   fertilizer: { name: 'Fertilizer plant', file: '/src/world/buildings/FertilizerPlant.tsx', symbol: 'FertilizerPlant' },
   auto: { name: 'Automobile plant', file: '/src/world/buildings/AutoPlant.tsx', symbol: 'AutoPlant' },
   textile: { name: 'Textile mill', file: '/src/world/buildings/TextileMill.tsx', symbol: 'TextileMill' },
+  food: { name: 'Food plant', file: '/src/world/buildings/FoodPlant.tsx', symbol: 'FoodPlant' },
 };
 
 /** A company's site on its pad, as CompanyPlot draws it, centered on the origin. */
@@ -86,7 +87,7 @@ function SitePreview({ archetype, ctx }: { archetype: Archetype; ctx: StateCtx }
   const slots = useMemo<SlotState[]>(() => Array.from({ length: 6 }, () => ({ stage: ctx.slotStage, paused: ctx.paused })), [ctx.slotStage, ctx.paused]);
   const upgrades = useMemo<SlotState[]>(() => Array.from({ length: 3 }, () => ({ stage: ctx.upgradeStage, paused: ctx.paused })), [ctx.upgradeStage, ctx.paused]);
   const buildings = useMemo(
-    () => <Buildings scale={ctx.scale} accent={ctx.accent} seed={3} health={ctx.health} tier={ctx.tier} slots={slots} upgrades={upgrades} makes={COMPANY_BY_TICKER[ctx.company]?.makes} />,
+    () => <Buildings scale={ctx.scale} accent={ctx.accent} seed={3} health={ctx.health} tier={ctx.tier} slots={slots} upgrades={upgrades} makes={COMPANY_BY_TICKER[ctx.company]?.makes} packs={COMPANY_BY_TICKER[ctx.company]?.packs} />,
     [Buildings, ctx.scale, ctx.accent, ctx.health, ctx.tier, ctx.company, slots, upgrades],
   );
   return (
@@ -127,6 +128,7 @@ export const ASSETS: AssetDef[] = [
   siteAsset('fertilizer'),
   siteAsset('auto'),
   siteAsset('textile'),
+  siteAsset('food'),
   {
     id: 'exchange',
     name: 'PSX Exchange',

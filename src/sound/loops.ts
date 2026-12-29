@@ -10,7 +10,7 @@ import type { SectorId } from '../config/sectors';
  */
 
 /** Long enough that the uneven details don't become a pattern of their own. */
-const LOOP_SECONDS: Record<SectorId, number> = { banks: 14, oil: 2 * 6.36, cement: 12, tech: 4, power: 13, fertilizer: 15, autos: 22, textiles: 19 };
+const LOOP_SECONDS: Record<SectorId, number> = { banks: 14, oil: 2 * 6.36, cement: 12, tech: 4, power: 13, fertilizer: 15, autos: 22, textiles: 19, food: 17 };
 const TAU = Math.PI * 2;
 
 /** Low-passed noise that joins up with its own start, about 0.3 rms whatever the cutoff. */
@@ -395,10 +395,64 @@ function weaving(out: Float32Array, rate: number, seconds: number, random: Rando
   }
 }
 
-/** Evens the sites out: the hall is mostly quiet, the factory never is. */
-const LEVEL: Record<SectorId, number> = { banks: 1.6, oil: 1.1, cement: 1, tech: 1, power: 1.1, fertilizer: 1.2, autos: 1.2, textiles: 1.2 };
+/**
+ * A food plant: a kitchen floor with two soft machines turning over, someone
+ * chopping on a wooden board in short uneven runs, a pot that gives a few slow
+ * deep bubbles, and now and then a lid set down.
+ */
+function kitchen(out: Float32Array, rate: number, seconds: number, random: Random) {
+  const floor = noise(out.length, rate, 190, random);
+  const MOTORS = [[1003, 0.022], [1523, 0.022]].map(([turns, level]) => [turns / seconds, level]);
+  for (let i = 0; i < out.length; i++) {
+    const t = i / rate;
+    let v = floor[i] * 0.32;
+    MOTORS.forEach(([hz, level], m) => (v += level * (1 + 0.3 * Math.sin((TAU * (m + 2) * t) / seconds + m * 2.1)) * Math.sin(TAU * hz * t + m)));
+    out[i] = v;
+  }
+  // the filler and the packer, soft and out of step with each other: [share of the turn, pitch, width, loudness, how fast it dies]
+  const MACHINES: { turns: number; parts: [number, number, number, number, number][] }[] = [
+    { turns: 23, parts: [[0, 120, 110, 0.5, 18], [0.44, 185, 150, 0.28, 26]] },
+    { turns: 41, parts: [[0, 310, 220, 0.2, 38], [0.6, 240, 190, 0.17, 32]] },
+  ];
+  for (const { turns, parts } of MACHINES) {
+    const turn = seconds / turns;
+    for (let k = 0; k < turns; k++)
+      for (const [share, hz, width, level, fade] of parts) {
+        const size = level * (0.65 + random() * 0.6);
+        burst(out, rate, (k + share + random() * 0.2) * turn, 0.24, hz * (0.95 + random() * 0.1), ringing(width, rate), random, (s) => size * Math.min(1, s * 220) * Math.exp(-s * fade));
+      }
+  }
+  // the knife: a woody knock with a little edge on it. The cook speeds up, slows down and stops to push things aside
+  for (const at of scattered(4, seconds, random)) {
+    const cuts = 5 + Math.floor(random() * 5);
+    for (let k = 0, t = at; k < cuts; k++) {
+      const size = 0.7 + random() * 0.45;
+      burst(out, rate, t, 0.1, 330 + random() * 60, ringing(170, rate), random, (s) => 0.95 * size * Math.min(1, s * 700) * Math.exp(-s * 48));
+      burst(out, rate, t, 0.03, 1350 + random() * 250, ringing(800, rate), random, (s) => 0.26 * size * Math.min(1, s * 1200) * Math.exp(-s * 130));
+      t += (0.17 + random() * 0.11) * (random() < 0.18 ? 2.2 : 1);
+    }
+  }
+  // the pot: thick, slow bubbles, each a low note that slides up a little as it breaks. Far apart, or they croak like a frog
+  for (const at of scattered(5, seconds, random)) {
+    const from = 88 + random() * 30;
+    const size = 0.2 + random() * 0.08;
+    let turn = 0;
+    strike(out, rate, at, 0.26, (s) => {
+      turn += (from * (1 + s * 2.4)) / rate;
+      return size * Math.sin(Math.PI * Math.min(1, s / 0.26)) ** 2 * Math.sin(TAU * turn);
+    });
+  }
+  // a pan lid set down: dull metal, gone at once
+  for (const at of scattered(2, seconds, random)) {
+    for (const [late, level] of [[0, 0.11], [0.13, 0.05]])
+      strike(out, rate, at + late, 0.2, (s) => level * Math.min(1, s * 900) * [[430, 1, 26], [715, 0.8, 32], [1190, 0.5, 44], [1870, 0.25, 60]].reduce((v, [hz, l, fade], k) => v + l * Math.exp(-s * fade) * Math.sin(TAU * hz * s + k * 1.3), 0));
+  }
+}
 
-const SITES: Record<SectorId, typeof bank> = { banks: bank, oil: pumpjack, cement: factory, tech: servers, power: station, fertilizer: bagging, autos: assembly, textiles: weaving };
+/** Evens the sites out: the hall is mostly quiet, the factory never is. */
+const LEVEL: Record<SectorId, number> = { banks: 1.6, oil: 1.1, cement: 1, tech: 1, power: 1.1, fertilizer: 1.2, autos: 1.2, textiles: 1.2, food: 1.2 };
+
+const SITES: Record<SectorId, typeof bank> = { banks: bank, oil: pumpjack, cement: factory, tech: servers, power: station, fertilizer: bagging, autos: assembly, textiles: weaving, food: kitchen };
 
 export function sectorLoop(id: SectorId, rate: number, random: Random = Math.random): Float32Array {
   const out = new Float32Array(Math.round(rate * LOOP_SECONDS[id]));

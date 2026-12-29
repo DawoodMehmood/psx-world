@@ -279,6 +279,21 @@ Level 1 is the core site and always exists. **Footprint** (rows of the 14×14 lo
 | 9 | B | second rack of rolls |
 | 10 | U | design studio under a striped awning on the tower |
 
+### Food (food plant)
+
+| Lvl | Type | Adds |
+|---|---|---|
+| 1 | core | silos, three pots, kitchen, lift, cooling spiral, packer, cartons |
+| 2 | B | packing hall |
+| 3 | U | cooling spiral gains 2 turns |
+| 4 | B + site | second packing hall |
+| 5 | B | the company's own field or herd |
+| 6 | U | cold store with roof fans |
+| 7 | B + site | third packing hall |
+| 8 | B | food terrace with stalls |
+| 9 | B | second row of cartons |
+| 10 | U | greenhouse on the kitchen roof |
+
 ### Adding another sector
 
 A sector is complete when it defines: **the 10-level ladder, its closure order (§6), its activity actors, its hard-up effect, its hard-down effect, and its district landmark.** Everything else is shared. The files to touch are listed in README, *Add a sector*.
@@ -333,6 +348,7 @@ Closure applies to the newest ⌈⅓⌉ (WEAK) of built **buildings**; upgrades 
 | **Fertilizer** | newest bagging hall shut down: grey, dark, red tag; newest ammonia sphere rusting | only the first hall runs; spheres rusted, crop withered, weeds |
 | **Automobiles** | newest hall shut down: grey, dark, red tag; fewer vehicles on the line | only the first hall runs; unsold vehicles under dust sheets, showroom dark, track empty, weeds |
 | **Textiles** | newest hall shut down: grey, dark, red tag | only the brick mill runs; a few faded lengths of cloth on the tower, dye vats dry, rolls under a sheet, catwalk empty, weeds |
+| **Food** | newest hall shut down: grey, dark, red tag | one pot of three still cooks; unsold cartons under sheets, field bare, terrace closed, weeds |
 
 All archetypes also cone off bays and reduce the crew in proportion.
 
@@ -348,6 +364,7 @@ All archetypes also cone off bays and reduce the crew in proportion.
 | **Fertilizer** | a trickle of pellets, few sacks on the belts | pellets streaming, full belts, sack trucks in every bay |
 | **Automobiles** | a couple of vehicles on a slow line | a full line, fast robots and lift, test drivers out, transporters in every bay |
 | **Textiles** | the loom barely moving | cones spinning, cloth streaming through the printer, models on the catwalk, trucks in every bay |
+| **Food** | the pots barely stirred | pots steaming, packs racing down the spiral, a full terrace, trucks in every bay |
 
 ### Hard-move effects, per sector
 
@@ -361,6 +378,7 @@ All archetypes also cone off bays and reduce the crew in proportion.
 | **Fertilizer** | a beanstalk up the prilling tower, green and gold confetti | a cloud of yellow-green gas over the yard |
 | **Automobiles** | the new vehicles race round a loop of road in the sky, chequered-flag confetti | the vehicles in the yard break down: steam, hazard lights |
 | **Textiles** | patterned carpets fly round over the mill, rippling, each with a rider; confetti | the cloth on the drying tower rips: some lengths stream by a corner, others blow away over the yard, and loose thread tangles below |
+| **Food** | popcorn bursts out of the pots, bounces round the yard and lies there a moment; confetti | the pots boil over: froth climbs out and what was cooking runs across the yard |
 
 ## 7. Timescales and late joiners
 
@@ -505,12 +523,12 @@ Open the **Lab tab of the bottom dock** (next to Player; or press **B**, or "Ope
 
 ### More companies per sector: lots and rosters (built)
 
-- **Lots are separate from companies.** A district is a 3×3 grid of cells (eight lots plus the park in the far corner); the middle nine blocks are 180 wide. `config/roster.ts` says who stands where: up to six per district by default (hand-picked for variety of size, not top-N by cap), chosen from a pool of 66 real companies (10 banks, 4 oil and gas exploration, 9 cement, 8 tech, 10 power, 5 fertilizer, 10 automobiles, 10 textiles).
+- **Lots are separate from companies.** A district is a 3×3 grid of cells (eight lots plus the park in the far corner); the middle nine blocks are 180 wide and the whole city, five blocks each way, 290. `config/roster.ts` says who stands where: up to six per district by default (hand-picked for variety of size, not top-N by cap), chosen from a pool of 76 real companies (10 banks, 4 oil and gas exploration, 9 cement, 8 tech, 10 power, 5 fertilizer, 10 automobiles, 10 textiles, 10 food).
 - **One district is one PSX sector** (29 December 2026, the user's rule). Six is a maximum, not a minimum: oil has the four listed exploration companies and fertilizer its five, and the empty lots are open ground. Fuel marketing (PSO, SNGP, APL, SSGC), refining (ATRL) and chemicals (LCI, LOTCHEM, EPCL, GCIL, SITC) are separate PSX sectors that could get blocks of their own; their entries are in git before that date.
 - **Bigger companies stand further back** (28 December 2026), so tall buildings don't hide small ones. The default roster sorts each district's companies by market cap onto its lots, back to front, whichever block the district is in; a test checks it. It uses the starting market cap, so companies keep their lots as they grow or shrink, and a viewer's own swaps stay where they put them.
 - **Swaps are personal.** The company card has "Company on this lot": pick any company of that sector; choosing one already on another lot trades places. Saved in this browser only (`psx-world-roster`); "Back to the default city" clears it. Pure logic and tests in `config/roster.ts`. A swap changes the lot instantly: the site snaps to the new company's level, with no wind-down and rebuild yet.
 - **Streets inside a sector are 2.4 tiles wide** (were 1.6; 29 December 2026, the user's request). Lots stay 14 × 14 and the green strips keep their width: the city grows instead.
-- **The map editor** (`ui/MapEditor.tsx`, 29 December 2026, the user's request) edits a draft and saves blocks and lots together (`psx-world-blocks`, `psx-world-roster`), because a roster only fits the blocks it was made for. A roster can have gaps (`null`). Each sector's park can stand on any lot (`Parks`, saved as `psx-world-parks`): it is a lot number, and that lot gets the park's usual corner, so there are always eight lots and none is under a park. When a sector moves, `layoutAfterMove` keeps its companies and park where they stood as seen from above. A sector can fill all eight lots (it was six until the user asked, 29 December 2026); the default city still uses six. `setLayout` in `layout.ts` holds the current blocks and parks, and the ground, plots, scenery and labels are drawn again (`useCityKey`). Only the middle nine blocks can be used from the editor. To make an arrangement the default for everyone, change `cell` in `sectors.ts` and the lots in `roster.ts`.
+- **The map editor** (`ui/MapEditor.tsx`, 29 December 2026, the user's request) edits a draft and saves blocks and lots together (`psx-world-blocks`, `psx-world-roster`), because a roster only fits the blocks it was made for. A roster can have gaps (`null`). Each sector's park can stand on any lot (`Parks`, saved as `psx-world-parks`): it is a lot number, and that lot gets the park's usual corner, so there are always eight lots and none is under a park. When a sector moves, `layoutAfterMove` keeps its companies and park where they stood as seen from above. A sector can fill all eight lots (it was six until the user asked, 29 December 2026); the default city still uses six. `setLayout` in `layout.ts` holds the current blocks and parks, and the ground, plots, scenery and labels are drawn again (`useCityKey`). Every block but the Exchange's can be used; a row or column with no sector in it is drawn narrower, so the names have room. To make an arrangement the default for everyone, change `cell` in `sectors.ts` and the lots in `roster.ts`.
 - **Sectors read all their companies.** Sector breadth and mood use the whole pool, shown or not, so the district's mood does not change when you swap. The demo scenario has every pool company follow a leader in its sector.
 - **Per-company random streams** in the generator, so adding a company never changes anyone else's numbers.
 - **Opening view** is centred on the Exchange and shows its square and the near side of the districts; the whole city is one zoom-out away.
@@ -555,6 +573,17 @@ Open the **Lab tab of the bottom dock** (next to Player; or press **B**, or "Ope
 - **The drying tower** is the sector's signature: lengths of cloth in the company's color and six others, stirring in the wind. Its height, and the mill's floors, show size.
 - **Block:** `[-1, -1]`, the back corner. With it the eight blocks round the Exchange are full; the next sector needs a block further out.
 - **Sound:** three machines working across the hall, a sewing machine running in bursts, and cloth flapping. The background is a heavy thud, a clack and a light patter at speeds that share no beat, over a low rumble; steady notes alone were heard as a hum. The sewing machine speeds up, runs for a second or two and slows down, with pauses between. Each stitch is a dull thunk and a lighter tick with a short clank of loose metal, at most about nine stitches a second; a low note fluttering at the stitches' speed was heard as a person blowing "brrr". A loom's wooden knocks were tried first: in an even beat they are a train, and uneven they meant nothing. The motor notes under it are not whole hertz, or they line up once a second as a faint beat.
+
+### An outer ring, and a ninth sector: food (built)
+
+- **A full ring, not one block sticking out.** The eight blocks round the Exchange were taken, and a ninth sector on its own would have left the city lopsided. At the user's suggestion there are now sixteen more blocks all round (`RING = 2` in `layout.ts`), so the city stays a square. Food fills one; the others are open ground, with more trees than a district and a pond on six of them. A pond goes when a sector takes its block.
+- **Block:** `[2, 0]`, past cement. Any other would do: the map editor can move it.
+- **Companies:** ten of the largest food makers under PSX's *Food & Personal Care Products*, prices and share counts from dps.psx.com.pk on 29 December 2026. Left out: Colgate-Palmolive and others that make soap rather than food, and companies being delisted.
+- **What each one packs** (`packs`: milk, snacks, jars, drinks or oil) decides what is in its pots, on its belts, in the open crates, on the truck's roof, in the larder and in its field. The packs are generic; no real brands.
+- **The site follows the work from left to right:** silos, pots, the kitchen that fills the packs, a glass lift, the cooling spiral, the packer, cartons on pallets beside the trucks. A test walks a pack along the whole path to check that it never jumps.
+- **The cooling spiral** is the sector's signature: packs wind down an open tower. It has more turns for a bigger company. Its belt is grey: in the company's color the packs didn't stand out from it.
+- **The drop in the demo is FCEPL's,** not a small company's: a move's size counts the company's size, and Unity Foods is too small for a big effect.
+- **Sound:** two soft machines, uneven chopping on a wooden board, a few slow deep bubbles and a pan lid. Bubbles close together would croak like a frog, and evenly spaced chops would sound like a train.
 
 ## 12. Items to tune by eye, and open questions
 

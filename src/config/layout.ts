@@ -5,10 +5,11 @@ import { SECTORS, type SectorId } from './sectors';
  * x grows to the screen's lower-right, z to the screen's lower-left.
  *
  * The city is a grid of blocks with an avenue between neighbours. The Exchange
- * has the middle one, [0, 0]; districts take the eight around it, and any
- * left over are open ground. The avenues are the streets round a block, with only a narrow
- * green strip between them and its lots. None is free now. A block further out (a 2 or -2 in its `cell`, in sectors.ts) adds its own land and
- * avenues when it is used.
+ * has the middle one, [0, 0]; districts take the blocks around it, five by
+ * five in all (`RING` blocks out from the Exchange each way), and the ones left
+ * over are open ground. The avenues are the streets round a block, with only a
+ * narrow green strip between them and its lots. To make room for more than 24
+ * sectors, raise `RING`: land, avenues and the map editor follow.
  *
  * Inside a district we use (u, v) = distance along x and z from the crossing at
  * its corner nearest the Exchange, so one layout works for every block.
@@ -55,13 +56,15 @@ const STREET_LINES = [1, 2].map((i) => FIRST_LOT + CELL * i - STREET_HALF - KERB
 
 /** From the Exchange to the avenues on each side of its block. */
 const FIRST_AVENUE = BLOCK_PITCH / 2;
-/** From the Exchange to the avenue round the outside of the middle nine blocks. */
-const OUTER_AVENUE = FIRST_AVENUE + BLOCK_PITCH;
+/** How many blocks there are each way from the Exchange's. */
+export const RING = 2;
+/** From the Exchange to the avenue round the outside of the city. */
+const OUTER_AVENUE = FIRST_AVENUE + BLOCK_PITCH * RING;
 /** The Exchange's square, out to the edge of the avenues. */
 export const SQUARE_HALF = FIRST_AVENUE - AVENUE_HALF;
 /** Grass past the avenue at the edge of the city. */
 const VERGE = 2.5;
-/** Half-width of the nine middle blocks and the grass at their edge. */
+/** Half-width of the city: all its blocks and the grass at their edge. */
 export const CITY_HALF = OUTER_AVENUE + AVENUE_HALF + VERGE;
 
 /** Which block each sector has. */
@@ -98,9 +101,6 @@ export function outward(sectorId: SectorId): [number, number] {
   const { x, z } = frame(sectorId);
   return [x.s, z.s];
 }
-
-/** Blocks outside the middle nine. */
-const OUTER = SECTORS.filter((s) => s.cell.some((c) => Math.abs(c) > 1));
 
 /**
  * Lot origins in (u, v), nearest the Exchange first. A district is a 3 × 3
@@ -197,36 +197,19 @@ export function districtStreets(sectorId: SectorId): Rect[] {
   ]);
 }
 
-/** How far a block's land reaches past the middle of the avenues round it. */
-const EDGE = AVENUE_HALF + VERGE;
+/** The city's land. */
+export const LAND: Rect = { minX: -CITY_HALF, maxX: CITY_HALF, minZ: -CITY_HALF, maxZ: CITY_HALF };
 
-/** All the land there is: the middle nine blocks, then a piece for each outer block, starting where the land before it ends. */
-export const LAND: Rect[] = [
-  { minX: -CITY_HALF, maxX: CITY_HALF, minZ: -CITY_HALF, maxZ: CITY_HALF },
-  ...OUTER.map((s) => {
-    const [u, v] = s.cell.map((c) => [Math.abs(c) > 1 ? EDGE : -EDGE, BLOCK_PITCH + EDGE]);
-    return uvRect(s.id, u[0], v[0], u[1], v[1]);
-  }),
-];
-
-const within = (a: Rect, b: Rect) => a.minX >= b.minX && a.maxX <= b.maxX && a.minZ >= b.minZ && a.maxZ <= b.maxZ;
-
-/** The avenues: four each way round the middle nine blocks, then those along the sides of each outer block (one that two blocks share is listed once). */
+/** The avenues: one along every side of every block, each running right across the city. */
 export function avenues(): Rect[] {
   const a = AVENUE_HALF;
   const w = OUTER_AVENUE + a;
-  const all: Rect[] = [
-    ...[-OUTER_AVENUE, -FIRST_AVENUE, FIRST_AVENUE, OUTER_AVENUE].flatMap((at) => [
-      { minX: at - a, maxX: at + a, minZ: -w, maxZ: w },
-      { minX: -w, maxX: w, minZ: at - a, maxZ: at + a },
-    ]),
-    ...OUTER.flatMap((s) => {
-      // past the middle an avenue carries on from where the last one stopped
-      const [u, v] = s.cell.map((c) => [Math.abs(c) > 1 ? a : -a, BLOCK_PITCH + a]);
-      return [0, BLOCK_PITCH].flatMap((at) => [uvRect(s.id, at - a, v[0], at + a, v[1]), uvRect(s.id, u[0], at - a, u[1], at + a)]);
-    }),
-  ];
-  return all.filter((x, i) => !all.some((y, j) => j < i && within(x, y)));
+  // measured out from the middle both ways, so the two sides match to the last digit
+  const lines = Array.from({ length: RING + 1 }, (_, i) => FIRST_AVENUE + i * BLOCK_PITCH);
+  return [...lines.map((at) => -at), ...lines].flatMap((at) => [
+    { minX: at - a, maxX: at + a, minZ: -w, maxZ: w },
+    { minX: -w, maxX: w, minZ: at - a, maxZ: at + a },
+  ]);
 }
 
 export const alongX = (r: Rect) => r.maxX - r.minX > r.maxZ - r.minZ;
@@ -256,8 +239,20 @@ export function centerLines(): Rect[] {
   });
 }
 
-/** The blocks a sector can stand on in the map editor: the middle nine without the Exchange's. */
-export const BLOCKS: [number, number][] = [-1, 0, 1].flatMap((row) => [-1, 0, 1].filter((col) => col !== 0 || row !== 0).map((col): [number, number] => [col, row]));
+/** Columns and rows of blocks, back to front. */
+export const STEPS = Array.from({ length: RING * 2 + 1 }, (_, i) => i - RING);
+/** How far out from the Exchange a block is. */
+const ringOf = ([col, row]: readonly [number, number]) => Math.max(Math.abs(col), Math.abs(row));
+/** The blocks a sector can stand on: all but the Exchange's, nearest first. */
+export const BLOCKS: [number, number][] = STEPS.flatMap((row) => STEPS.filter((col) => col !== 0 || row !== 0).map((col): [number, number] => [col, row])).sort((a, b) => ringOf(a) - ringOf(b));
+
+/** The ground of any block, from the edge of one avenue to the edge of the next. */
+export function blockRect([col, row]: readonly [number, number]): Rect {
+  return inflate({ minX: col * BLOCK_PITCH, maxX: col * BLOCK_PITCH, minZ: row * BLOCK_PITCH, maxZ: row * BLOCK_PITCH }, SQUARE_HALF);
+}
+
+/** The blocks no sector stands on now. */
+export const openBlocks = () => BLOCKS.filter((b) => !SECTORS.some((s) => cells[s.id].join() === b.join()));
 
 /** Where something in a district's own grid stands on the map, [column, row] from the block's back corner. A block left of or behind the Exchange is mirrored. */
 const flip = ([col, row]: readonly [number, number], [c, r]: readonly [number, number]): [number, number] => [c < 0 ? 2 - col : col, r < 0 ? 2 - row : row];

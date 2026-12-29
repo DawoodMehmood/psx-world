@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { COMPANY_BY_TICKER } from '../config/companies';
-import { lotOnMap, parkOnMap } from '../config/layout';
+import { lotOnMap, parkOnMap, STEPS } from '../config/layout';
 import { candidatesOf, countIn, DEFAULT_CITY, isDefaultCity, LOTS_PER_DISTRICT, movePark, moveSector, moveTo, takeOff, type City } from '../config/roster';
 import { SECTOR_BY_ID, SECTORS, type SectorDefinition, type SectorId } from '../config/sectors';
 import { useRosterStore } from '../store/useRosterStore';
@@ -164,6 +164,9 @@ function Editor() {
     return () => before?.focus();
   }, []);
 
+  const cellsNow = SECTORS.map((s) => city.cells[s.id]);
+  const columns = share(cellsNow, 0);
+  const rows = share(cellsNow, 1);
   const changed = JSON.stringify(city) !== JSON.stringify(saved);
   const isDefault = isDefaultCity(city);
   const heldSector = held?.kind === 'company' ? COMPANY_BY_TICKER[held.ticker].sectorId : held?.kind === 'park' ? held.id : null;
@@ -207,9 +210,9 @@ function Editor() {
       </header>
       <div className="mapper-body">
         <div className="mapper-map">
-          <div className="mapper-grid">
-            {[-1, 0, 1].flatMap((row) =>
-              [-1, 0, 1].map((col) => {
+          <div className="mapper-grid" style={{ gridTemplateColumns: tracks(columns), gridTemplateRows: tracks(rows), aspectRatio: total(columns) / total(rows), '--ratio': total(columns) / total(rows) } as CSSProperties}>
+            {STEPS.flatMap((row) =>
+              STEPS.map((col) => {
                 const cell: [number, number] = [col, row];
                 const sector = SECTORS.find((s) => city.cells[s.id].join() === cell.join());
                 const target: Target = { kind: 'block', cell };
@@ -221,8 +224,8 @@ function Editor() {
                   );
                 if (!sector)
                   return (
-                    <button key={cell.join()} className="mapper-block free" data-block={cell.join()} onClick={() => click(null, target)}>
-                      Free block
+                    <button key={cell.join()} className="mapper-block free" data-block={cell.join()} aria-label="Free block" onClick={() => click(null, target)}>
+                      Free
                     </button>
                   );
                 const item: Held = { kind: 'sector', id: sector.id };
@@ -258,6 +261,11 @@ function Editor() {
     </div>
   );
 }
+
+/** How wide a column (or how high a row) of blocks is drawn: narrow when it holds no sector, to leave the others room for their names. */
+const share = (cells: [number, number][], axis: 0 | 1) => STEPS.map((step) => (step === 0 || cells.some((c) => c[axis] === step) ? 1 : 0.42));
+const tracks = (shares: number[]) => shares.map((n) => `minmax(0, ${n}fr)`).join(' ');
+const total = (shares: number[]) => shares.reduce((a, b) => a + b, 0);
 
 const accentOf = (ticker: string) => ({ '--accent': COMPANY_BY_TICKER[ticker].accent }) as CSSProperties;
 const isHeld = (held: Held | null, ticker: string) => held?.kind === 'company' && held.ticker === ticker;

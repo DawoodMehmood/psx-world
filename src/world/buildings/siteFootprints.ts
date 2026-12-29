@@ -1,7 +1,7 @@
 import { BAY_Z, PYLON_BASE } from './sitePlan';
 
 /*
- * Ground footprints of everything that can stand on a bank, oil, tech, power, fertilizer, automobile or textile site
+ * Ground footprints of everything that can stand on a bank, oil, tech, power, fertilizer, automobile, textile or food site
  * (every tier, every upgrade), as plain rectangles in site coordinates, so
  * tests can check that nothing overlaps, nothing crowds the pad's edge and the
  * corners stay free for the event poles. Keep them in step with the site code:
@@ -326,6 +326,63 @@ export function textileFootprints(): Rect[] {
     ...racks.map((p, i) => of(`rack ${i}`, p)),
     of('dye vats', vats),
     of('catwalk', catwalk),
+    ...bays(),
+  ];
+}
+
+// ── food ─────────────────────────────────────────────────────────────────────
+
+export const FOOD = {
+  /*
+   * From left to right: silos of what comes in, the pots it is cooked in, the
+   * kitchen that fills the packs, a lift up to the cooling spiral, and at its
+   * foot a belt through the packer, so cartons end up beside the trucks. Only
+   * low things stand in front of the pots and the belt.
+   */
+  silos: { x: [0.88, 1.86], z: 1.35, r: 0.45 },
+  /** The kitchen, on more floors for a bigger company. */
+  kitchen: { at: [3.38, 1.4], w: 1.84, d: 2.1 },
+  lift: { at: [4.62, 1.5], w: 0.6 },
+  /** The cooling spiral: the packs wind down it. `belt` is the radius of the middle of the belt. */
+  spiral: { at: [6.05, 1.5], r: 1.0, belt: 0.72 },
+  cold: { at: [8.05, 1.4], w: 1.4, d: 2.1 },
+  /** Halls in build order after the kitchen: slots 0, 1 and 3. */
+  halls: [
+    { at: [9.92, 1.4], w: 1.95, d: 2.1, h: 1.1, vaults: 2 },
+    { at: [7.9, 8.3], w: 5.0, d: 1.9, h: 0.9, vaults: 4 },
+    { at: [8.4, 11.2], w: 4.6, d: 1.5, h: 0.85, vaults: 4 },
+  ],
+  pots: { x: [1.0, 2.05, 3.1], z: 3.72, r: 0.44 },
+  /** The belt along the front, from the spiral's foot to the machine that stacks the cartons. */
+  belt: { z: 3.76, packer: 8.35, end: 10.35, w: 0.36 },
+  /** What the plant cooks with. */
+  larder: { at: [3.1, 5.15], w: 4.2, d: 1.2 },
+  /** Pallets of cartons: the first from the start, then slot 5. */
+  pallets: [
+    { at: [8.3, 5.15], w: 4.8, d: 1.3 },
+    { at: [8.4, 13.05], w: 4.6, d: 1.3 },
+  ],
+  field: { at: [2.7, 8.0], w: 3.3, d: 3.1 },
+  terrace: { at: [3.3, 12.1], w: 4.8, d: 3.2 },
+} as const;
+
+export function foodFootprints(): Rect[] {
+  const { silos, kitchen, lift, spiral, cold, halls, pots, belt, larder, pallets, field, terrace } = FOOD;
+  const of = (name: string, p: { at: readonly [number, number]; w: number; d: number }) => rect(name, p.at[0], p.at[1], p.w, p.d);
+  const foot = spiral.at[0] + spiral.belt;
+  return [
+    ...silos.x.map((x, i) => rect(`silo ${i}`, x, silos.z, silos.r * 2, silos.r * 2)),
+    of('kitchen', kitchen),
+    rect('lift', lift.at[0], lift.at[1], lift.w, lift.w),
+    rect('cooling spiral', spiral.at[0], spiral.at[1], spiral.r * 2, spiral.r * 2),
+    of('cold store', cold),
+    ...halls.map((p, i) => of(`hall ${i}`, p)),
+    ...pots.x.map((x, i) => rect(`pot ${i}`, x, pots.z, pots.r * 2, pots.r * 2)),
+    { name: 'belt', minX: foot - belt.w / 2, maxX: belt.end + 0.35, minZ: spiral.at[1] + spiral.r, maxZ: belt.z + 0.36 },
+    of('larder', larder),
+    ...pallets.map((p, i) => of(`pallets ${i}`, p)),
+    of('field', field),
+    of('terrace', terrace),
     ...bays(),
   ];
 }

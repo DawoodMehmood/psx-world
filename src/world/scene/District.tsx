@@ -1,6 +1,6 @@
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { CatmullRomCurve3, MeshStandardMaterial, Vector3, type Group } from 'three';
+import { CatmullRomCurve3, MeshStandardMaterial, Object3D, Vector3, type Group, type InstancedMesh } from 'three';
 import { center, districtRect, inflate, LANES_IN, LOT_SIZE, parkRect } from '../../config/layout';
 import type { SectorDefinition, SectorId } from '../../config/sectors';
 import type { SectorMood } from '../../engine/types';
@@ -8,7 +8,7 @@ import { useSectorVisual } from '../../store/useSimStore';
 import { useWorldStore } from '../../store/useWorldStore';
 import { WindTurbine } from '../buildings/PowerPlant';
 import { Antenna } from '../buildings/TechCampus';
-import { Blob, Box, Car, Cone, Cyl, GEO, Rope, type Vec3 } from '../kit';
+import { Ball, Blob, Box, Car, Cone, Cyl, GEO, mat, Rope, type Vec3 } from '../kit';
 import { FountainWater } from '../FountainWater';
 import { Static, StaticScope } from '../Static';
 import { glowFor } from '../../engine/visual';
@@ -125,6 +125,8 @@ function Landmark({ id, color }: { id: SectorId; color: string }) {
       return <BigWheel color={color} />;
     case 'textiles':
       return <ThreadSpool color={color} />;
+    case 'food':
+      return <CookingPot color={color} />;
   }
 }
 
@@ -367,6 +369,81 @@ function ThreadSpool({ color }: { color: string }) {
           {[THREAD, LOOSE_END].flatMap((points, k) => points.slice(1).map((p, i) => <Rope key={`${k}${i}`} from={points[i].toArray()} to={p.toArray()} color={color} r={0.055} />))}
         </Static>
       </group>
+    </group>
+  );
+}
+
+const POT_PUFFS = 7;
+const dummy = new Object3D();
+
+/** Food: a giant degh of rice over a wood fire, the pot every big Pakistani meal is cooked in. The ladle goes round, and more steam rises, when the district is busy. */
+function CookingPot({ color }: { color: string }) {
+  const motion = useMotion();
+  const ladle = useRef<Group>(null);
+  const steam = useRef<InstancedMesh>(null);
+  useFrame(() => {
+    if (ladle.current) ladle.current.rotation.y = motion.t * 0.7;
+    const m = steam.current;
+    if (!m) return;
+    const amount = 0.5 + motion.intensity * 0.7;
+    for (let i = 0; i < POT_PUFFS; i++) {
+      const p = (motion.t * 0.13 + i / POT_PUFFS) % 1;
+      dummy.position.set(Math.sin(i * 2.4) * 0.7 + p * 0.6, 3.0 + p * 2.6 * amount, Math.cos(i * 2.4) * 0.7 - p * 0.3);
+      dummy.scale.setScalar(Math.max(0.001, (0.22 + p * 0.4) * amount * Math.sin(Math.PI * Math.min(1, 0.12 + p * 0.88))));
+      dummy.updateMatrix();
+      m.setMatrixAt(i, dummy.matrix);
+    }
+    m.instanceMatrix.needsUpdate = true;
+  });
+  return (
+    <group>
+      <Static>
+        <Cyl r={2.05} h={0.14} color="#a59a8b" />
+        {/* the fire: a ring of stones, logs and flames */}
+        {Array.from({ length: 12 }, (_, i) => {
+          const a = (i / 12) * Math.PI * 2;
+          return <Blob key={i} size={[0.3, 0.24, 0.26]} at={[Math.cos(a) * 1.55, 0.26, Math.sin(a) * 1.55]} color={i % 2 ? '#8f887e' : '#7b756d'} />;
+        })}
+        {[0, 1, 2, 3, 4].map((i) => (
+          <Cyl key={i} r={0.13} h={2.5} at={[0, 0.3 + (i % 2) * 0.1, 0]} rot={[0, (i / 5) * Math.PI, Math.PI / 2]} color={i % 2 ? '#8a5a34' : '#744a2a'} low center />
+        ))}
+        {Array.from({ length: 9 }, (_, i) => {
+          const a = (i / 9) * Math.PI * 2 + 0.2;
+          return (
+            <group key={i} position={[Math.cos(a) * 1.05, 0.3, Math.sin(a) * 1.05]}>
+              <Cone r={0.2} h={0.62} color="#ff8a24" />
+              <Cone r={0.11} h={0.4} at={[Math.cos(a) * 0.08, 0, Math.sin(a) * 0.08]} color="#ffd54a" />
+            </group>
+          );
+        })}
+        {/* the pot: round below, drawn in at the neck, with a wide rim */}
+        <group position={[0, 1.42, 0]} scale={[1, 0.62, 1]}>
+          <Ball r={1.62} color="#c9793a" />
+        </group>
+        <Cyl r={1.6} h={0.16} at={[0, 1.4, 0]} color={color} />
+        <Cyl r={1.24} h={0.4} at={[0, 2.12, 0]} color="#c9793a" />
+        <Cyl r={1.5} h={0.12} at={[0, 2.5, 0]} color="#dd9250" />
+        {[0, 1].map((i) => (
+          <Box key={i} size={[0.16, 0.34, 0.6]} at={[i ? 1.6 : -1.6, 1.72, 0]} color="#8f5122" />
+        ))}
+        {/* rice heaped up in it, white, saffron and orange, with peas and carrots */}
+        <Cyl r={1.32} h={0.05} at={[0, 2.6, 0]} color="#fff4d6" />
+        <group position={[0, 2.58, 0]} scale={[1, 0.3, 1]}>
+          <Ball r={1.22} color="#fbe6a4" />
+        </group>
+        {Array.from({ length: 26 }, (_, i) => {
+          const a = i * 2.4;
+          const r = 0.22 + Math.sqrt(i / 26) * 0.92;
+          return <Blob key={i} size={[0.13, 0.08, 0.1]} at={[Math.cos(a) * r, 2.6 + 0.36 * Math.sqrt(Math.max(0, 1 - (r / 1.22) ** 2)), Math.sin(a) * r]} rot={[0, a, 0]} color={['#f0a02c', '#ffffff', '#5aa545', '#f6c93a', '#e0662c'][i % 5]} shadow={false} />;
+        })}
+      </Static>
+      <group ref={ladle} position={[0, 2.7, 0]}>
+        <Static moving>
+          <Cyl r={0.07} h={2.1} at={[0.95, 0.75, 0]} rot={[0, 0, -0.5]} color="#9a6b40" low center />
+          <Box size={[0.42, 0.12, 0.34]} at={[0.42, -0.14, 0]} rot={[0, 0, -0.5]} color="#9a6b40" />
+        </Static>
+      </group>
+      <instancedMesh ref={steam} args={[GEO.blob, mat('#fbfbf8', 0.12), POT_PUFFS]} frustumCulled={false} />
     </group>
   );
 }

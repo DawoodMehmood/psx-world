@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { SITE_TIERS } from '../src/config/companies';
 import { LOT_SIZE } from '../src/config/layout';
-import { AUTO, autoFootprints, bankFootprints, FERT, fertilizerFootprints, oilFootprints, powerFootprints, techFootprints, TEX, textileFootprints, type Rect } from '../src/world/buildings/siteFootprints';
+import { packPath } from '../src/world/buildings/FoodPlant';
+import { AUTO, autoFootprints, bankFootprints, FERT, fertilizerFootprints, FOOD, foodFootprints, oilFootprints, powerFootprints, techFootprints, TEX, textileFootprints, type Rect } from '../src/world/buildings/siteFootprints';
 
 const sites: [string, () => Rect[]][] = [
   ['banks', bankFootprints],
@@ -11,6 +12,7 @@ const sites: [string, () => Rect[]][] = [
   ['fertilizer', fertilizerFootprints],
   ['autos', autoFootprints],
   ['textiles', textileFootprints],
+  ['food', foodFootprints],
 ];
 
 describe.each(sites)('%s site footprints', (_, footprints) => {
@@ -110,5 +112,33 @@ describe('textile site', () => {
     expect(Math.abs(line.end - tower.at[0])).toBeLessThan(tower.w / 2);
     const tops = [...halls.slice(1).map((p) => ({ ...p, top: p.h + 0.5 })), ...[bales, racks[0], vats].map((p) => ({ ...p, top: 0.65 }))];
     for (const p of tops) expect(0.42 + (p.at[1] - p.d / 2 - line.z)).toBeGreaterThan(p.top);
+  });
+});
+
+describe('food site', () => {
+  it('builds each slot on the land its level opens', () => {
+    const end = (p: { at: readonly [number, number]; d: number }) => p.at[1] + p.d / 2;
+    const [small, middle, whole] = SITE_TIERS.food.map((t) => t.depth);
+    for (const p of [FOOD.kitchen, FOOD.cold, FOOD.halls[0], FOOD.larder, FOOD.pallets[0]]) expect(end(p)).toBeLessThan(small);
+    for (const p of [FOOD.halls[1], FOOD.field]) expect(end(p)).toBeLessThan(middle);
+    for (const p of [FOOD.halls[2], FOOD.terrace, FOOD.pallets[1]]) expect(end(p)).toBeLessThan(whole);
+  });
+
+  it('runs the work from the silos to the cartons, left to right', () => {
+    const { silos, kitchen, lift, spiral, belt } = FOOD;
+    const order = [...silos.x, kitchen.at[0], lift.at[0], spiral.at[0], belt.packer, belt.end];
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    // the lift stands against the kitchen
+    expect(lift.at[0] - lift.w / 2 - (kitchen.at[0] + kitchen.w / 2)).toBeLessThan(0.05);
+  });
+
+  it('carries every pack without a jump, on the belt all the way down', () => {
+    for (const turns of [3, 5, 8]) {
+      const { total, spot } = packPath(turns);
+      for (let along = 0; along < total - 0.05; along += 0.05) {
+        const [a, b] = [spot(along), spot(along + 0.05)];
+        expect(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), `${turns} turns, ${along}`).toBeLessThan(0.075);
+      }
+    }
   });
 });

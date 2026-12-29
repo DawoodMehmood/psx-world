@@ -978,12 +978,10 @@ body {
 
 /* the gaps are the avenues */
 .mapper-grid {
-  width: min(100cqw, calc(100cqh - 60px));
-  aspect-ratio: 1;
+  width: min(100cqw, calc((100cqh - 60px) * var(--ratio, 1)));
   display: grid;
-  grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  padding: 10px;
+  gap: 7px;
+  padding: 7px;
   background: #8e8b88;
   border-radius: 12px;
 }
@@ -1001,8 +999,8 @@ body {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  padding: 6px;
+  gap: 4px;
+  padding: 4px;
   border: none;
   border-radius: 6px;
 }
@@ -1054,11 +1052,15 @@ body {
   gap: 4px;
 }
 
+.mapper-block .mapper-lot {
+  font-size: clamp(9px, 1.35cqw, 13px);
+}
+
 .mapper-lot {
   min-width: 0;
   padding: 2px;
   border: 2px solid var(--edge);
-  border-bottom: 6px solid var(--accent, var(--edge));
+  border-bottom: 5px solid var(--accent, var(--edge));
   border-radius: 6px;
   background: var(--card);
   font-size: 13px;
@@ -1188,10 +1190,13 @@ body {
   .mapper-map {
     padding: 10px;
     container-type: inline-size;
+    /* five columns don't fit: slide the city sideways */
+    align-items: flex-start;
+    overflow-x: auto;
   }
   .mapper-grid {
-    width: 100%;
-    max-width: 640px;
+    width: max(100%, 580px);
+    flex-shrink: 0;
     gap: 6px;
     padding: 6px;
   }
@@ -1236,7 +1241,7 @@ body {
     font-size: 11px;
   }
   .mapper-block .mapper-lot {
-    font-size: min(9px, 2.05vw);
+    font-size: 9px;
     padding: 0;
     border-width: 1px 1px 3px;
     border-radius: 4px;

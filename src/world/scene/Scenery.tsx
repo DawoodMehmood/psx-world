@@ -3,10 +3,10 @@ import { useFrame } from '@react-three/fiber';
 import type { Group } from 'three';
 import { createRng } from '../../engine/rng';
 import { useRosterStore } from '../../store/useRosterStore';
-import { avenues, inflate, overlaps, parkRect, lotRect, districtStreets, center, outward, signSpot, LAND, LANES_IN, LOT_SIZE, SQUARE_HALF, type Rect } from '../../config/layout';
+import { avenues, inflate, overlaps, parkRect, lotRect, districtStreets, center, blockRect, BLOCKS, openBlocks, outward, signSpot, LANES_IN, LOT_SIZE, SQUARE_HALF, type Rect } from '../../config/layout';
 import { PAVED } from '../buildings/Exchange';
 import { SECTORS, type SectorId } from '../../config/sectors';
-import { Box, Car, Cyl, Trees, Ball, type Vec3 } from '../kit';
+import { Blob, Box, Car, Cone, Cyl, Trees, Ball, type Vec3 } from '../kit';
 import { Static } from '../Static';
 import { District } from './District';
 import { SectorSign } from './SectorSign';
@@ -33,13 +33,52 @@ function blockedRects(taken: string[]): Rect[] {
     const [x, z] = center(parkRect(s.id));
     return { minX: x - 3.8, maxX: x + 3.8, minZ: z - 3.8, maxZ: z + 3.8 };
   });
-  return [...plots, plaza, ...roads, ...signs, ...landmarks].map((r) => inflate(r, 0.7));
+  const water = ponds().flatMap(({ x, z, size }) => POND.map(([px, pz, r]) => inflate({ minX: x + px * size, maxX: x + px * size, minZ: z + pz * size, maxZ: z + pz * size }, r * size)));
+  return [...plots, plaza, ...roads, ...signs, ...landmarks, ...water].map((r) => inflate(r, 0.7));
 }
 
-/** Trees on the middle nine blocks, and on each outer one. */
-const FOREST = { middle: 430, block: 40 };
+/** Trees on each block, before the roads and sites take their share: more where nothing stands. */
+const FOREST = { district: 40, open: 58 };
+/** Open blocks with a pond on them, picked so that no two are side by side, and where in the block it is: [x, z, size]. */
+const PONDS: Record<string, [number, number, number]> = { '-2,-1': [7, -6, 1.1], '0,-2': [-8, 5, 1], '2,-2': [4, 6, 1.15], '-2,1': [-4, 8, 1], '-1,2': [8, -5, 1.1], '1,2': [-7, -4, 1] };
+/** Two rounds that overlap, so the shore isn't a circle: [x, z, radius]. */
+const POND: [number, number, number][] = [
+  [0, 0, 5.2],
+  [4.6, 2.4, 3.7],
+  [-3.4, 3.2, 3.2],
+];
 
-/** Seeded trees on the free grass of one piece of land. */
+/** The ponds on blocks that are open now. */
+function ponds() {
+  return openBlocks().flatMap((b) => {
+    const pond = PONDS[b.join()];
+    if (!pond) return [];
+    const [x, z] = center(blockRect(b));
+    return [{ key: b.join(), x: x + pond[0], z: z + pond[1], size: pond[2] }];
+  });
+}
+
+/** A pond with a sandy shore, reeds and stones. */
+function Pond({ x, z, size }: { x: number; z: number; size: number }) {
+  return (
+    <group position={[x, 0, z]} scale={[size, 1, size]}>
+      {POND.map(([px, pz, r], i) => (
+        <group key={i} position={[px, 0, pz]}>
+          <Cyl r={r + 0.5} h={0.03} at={[0, -0.005 + i * 0.004, 0]} color="#dccb98" shadow={false} />
+          <Cyl r={r} h={0.03} at={[0, 0.02 + i * 0.004, 0]} color="#6fc0de" shadow={false} />
+          <Cyl r={r * 0.62} h={0.03} at={[0, 0.034 + i * 0.004, 0]} color="#8fd3ea" shadow={false} />
+        </group>
+      ))}
+      {[[-5.2, -1.6], [-4.8, -2.3], [8.1, 1.2], [7.7, 0.4], [1.2, -5.3], [-6.4, 4.6]].map(([rx, rz], i) => (
+        <group key={i} position={[rx, 0, rz]}>
+          {i % 2 ? <Blob size={[0.5, 0.32, 0.42]} at={[0, 0.16, 0]} color="#b9b3a6" /> : [-0.18, 0, 0.16].map((dx, k) => <Cone key={k} r={0.1} h={0.9 - k * 0.15} at={[dx, 0, k * 0.12]} color="#4f9a45" />)}
+        </group>
+      ))}
+    </group>
+  );
+}
+
+/** Seeded trees on the free grass of one block and half of the avenues round it. */
 function scatter(land: Rect, count: number, seed: number, blocked: Rect[]) {
   const rng = createRng(seed);
   const [cx, cz] = center(land);
@@ -61,7 +100,8 @@ export function Scenery() {
   const taken = useRosterStore((s) => SECTORS.flatMap(({ id }) => s.roster[id].flatMap((t, plot) => (t ? [`${id} ${plot}`] : []))).join('|'));
   const trees = useMemo(() => {
     const blocked = blockedRects(taken.split('|'));
-    return LAND.flatMap((land, i) => scatter(land, i === 0 ? FOREST.middle : FOREST.block, 42 + i, blocked));
+    const open = new Set(openBlocks().map((b) => b.join()));
+    return [[0, 0] as [number, number], ...BLOCKS].flatMap((b, i) => scatter(blockRect(b), open.has(b.join()) ? FOREST.open : FOREST.district, 42 + i, blocked));
   }, [taken]);
 
   return (
@@ -74,6 +114,11 @@ export function Scenery() {
         </group>
       ))}
       <Trees trees={trees} />
+      <Static>
+        {ponds().map(({ key, ...pond }) => (
+          <Pond key={key} {...pond} />
+        ))}
+      </Static>
       <RingTraffic />
     </group>
   );

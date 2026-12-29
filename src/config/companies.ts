@@ -1,10 +1,13 @@
 import { logPosition } from '../engine/size';
 import { SECTOR_BY_ID, type SectorId } from './sectors';
 
-export type Archetype = 'bank' | 'oil' | 'cement' | 'tech' | 'power' | 'fertilizer' | 'auto' | 'textile';
+export type Archetype = 'bank' | 'oil' | 'cement' | 'tech' | 'power' | 'fertilizer' | 'auto' | 'textile' | 'food';
 
 /** What an automobile plant builds: it shows on its line, in its yard and on its transporters. */
 export type Makes = 'cars' | 'bikes' | 'tractors' | 'trucks';
+
+/** What a food plant fills: it shows in its pots, on its belts, on its pallets and in its field. */
+export type Packs = 'milk' | 'snacks' | 'jars' | 'drinks' | 'oil';
 
 export interface CompanyDefinition {
   ticker: string;
@@ -20,6 +23,8 @@ export interface CompanyDefinition {
   sharesOutstanding: number;
   /** Automobile companies only: what comes off the line. */
   makes?: Makes;
+  /** Food companies only: what it packs. */
+  packs?: Packs;
 }
 
 type RawCompany = Omit<CompanyDefinition, 'scale' | 'accent' | 'archetype'> & { accent?: string };
@@ -32,7 +37,7 @@ export function accentFor(ticker: string): string {
   return `hsl(${hue} 62% 46%)`;
 }
 
-const ARCHETYPE_OF: Record<SectorId, Archetype> = { banks: 'bank', oil: 'oil', cement: 'cement', tech: 'tech', power: 'power', fertilizer: 'fertilizer', autos: 'auto', textiles: 'textile' };
+const ARCHETYPE_OF: Record<SectorId, Archetype> = { banks: 'bank', oil: 'oil', cement: 'cement', tech: 'tech', power: 'power', fertilizer: 'fertilizer', autos: 'auto', textiles: 'textile', food: 'food' };
 
 /**
  * Every company the city can show: the candidates for each district's lots.
@@ -121,6 +126,18 @@ const RAW_COMPANIES: RawCompany[] = [
   { ticker: 'ZAHID', name: 'Zahidjee Textile Mills', sectorId: 'textiles', marketCap: 11.7, accent: '#b98a1f', sharesOutstanding: 191421102 },
   { ticker: 'NCL', name: 'Nishat Chunian', sectorId: 'textiles', marketCap: 10.6, accent: '#e0982a', sharesOutstanding: 240119029 },
   { ticker: 'SURC', name: 'Suraj Cotton Mills', sectorId: 'textiles', marketCap: 6.3, accent: '#5f9a3a', sharesOutstanding: 48809516 },
+
+  // food and personal care: ten of its food companies (price × shares, dps.psx.com.pk, 29 Dec 2026)
+  { ticker: 'NESTLE', name: 'Nestlé Pakistan', sectorId: 'food', marketCap: 324.5, accent: '#3b74c9', sharesOutstanding: 45349584, packs: 'milk' },
+  { ticker: 'UPFL', name: 'Unilever Pakistan Foods', sectorId: 'food', marketCap: 166.2, accent: '#2f8f7a', sharesOutstanding: 6369932, packs: 'jars' },
+  { ticker: 'ISIL', name: 'Ismail Industries', sectorId: 'food', marketCap: 114.7, accent: '#8a4bb5', sharesOutstanding: 66356940, packs: 'snacks' },
+  { ticker: 'FCEPL', name: 'FrieslandCampina Engro Pakistan', sectorId: 'food', marketCap: 108.9, accent: '#2f9a5a', sharesOutstanding: 766596075, packs: 'milk' },
+  { ticker: 'NATF', name: 'National Foods', sectorId: 'food', marketCap: 78.2, accent: '#d63a2c', sharesOutstanding: 1165576250, packs: 'jars' },
+  { ticker: 'RMPL', name: 'Rafhan Maize Products', sectorId: 'food', marketCap: 77.5, accent: '#6f9a2a', sharesOutstanding: 9236400, packs: 'oil' },
+  { ticker: 'FFL', name: 'Fauji Foods', sectorId: 'food', marketCap: 34.6, accent: '#2aa0b8', sharesOutstanding: 2519963139, packs: 'milk' },
+  { ticker: 'MUREB', name: 'Murree Brewery', sectorId: 'food', marketCap: 24.9, accent: '#a8642a', sharesOutstanding: 27663631, packs: 'drinks' },
+  { ticker: 'UNITY', name: 'Unity Foods', sectorId: 'food', marketCap: 10, accent: '#e58a1f', sharesOutstanding: 1194050000, packs: 'oil' },
+  { ticker: 'SHEZ', name: 'Shezan International', sectorId: 'food', marketCap: 2.8, accent: '#e0584a', sharesOutstanding: 9663060, packs: 'drinks' },
 ];
 
 /** Scale is each company's place in its sector's cap range, so UBL (Rs 1,026B) reads bigger than MEBL (Rs 955B), and TRG far smaller than a placeholder would have said. */
@@ -163,6 +180,7 @@ export const SITE_TIERS: Record<Archetype, SiteTier[]> = {
   fertilizer: [{ depth: 7, slots: 1 }, ...STANDARD_TIERS.slice(1)],
   auto: STANDARD_TIERS,
   textile: STANDARD_TIERS,
+  food: STANDARD_TIERS,
 };
 
 export const siteTier = (c: CompanyDefinition, tier: number) => SITE_TIERS[c.archetype][Math.min(tier, SITE_TIERS[c.archetype].length) - 1];

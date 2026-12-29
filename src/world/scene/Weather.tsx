@@ -30,11 +30,9 @@ const LOOKS: Record<MarketMood | 'STORMY', Look> = {
 };
 
 /** Where the sun stands relative to the point the camera looks at: far enough off that the whole city is in front of it. */
-const SUN_OFFSET: [number, number, number] = [72, 120, 44];
+const SUN_OFFSET: [number, number, number] = [115, 192, 70];
 /** The shadow box never needs to reach further than from the middle of the city to its corner. */
-const SHADOW_MAX = Math.ceil(
-  Math.hypot(Math.max(...LAND.map((r) => r.maxX)) - Math.min(...LAND.map((r) => r.minX)), Math.max(...LAND.map((r) => r.maxZ)) - Math.min(...LAND.map((r) => r.minZ))) / 2,
-);
+const SHADOW_MAX = Math.ceil(Math.hypot(LAND.maxX - LAND.minX, LAND.maxZ - LAND.minZ) / 2);
 const SHADOW_EVERY = 2;
 
 export function Weather() {
@@ -108,7 +106,7 @@ export function Weather() {
         shadow-camera-top={SHADOW_MAX}
         shadow-camera-bottom={-SHADOW_MAX}
         shadow-camera-near={1}
-        shadow-camera-far={400}
+        shadow-camera-far={640}
         shadow-bias={-0.0004}
         shadow-normalBias={0.03}
       />
@@ -117,15 +115,8 @@ export function Weather() {
   );
 }
 
-/** Raindrops over the middle nine blocks, and over each outer one. */
-const DROPS = { middle: 1500, block: 200 };
-/** The land each drop falls on, mixed evenly so a light shower (only the first drops are drawn) still covers every block. */
-const DROP_LAND = LAND.flatMap((land, i) => {
-  const count = i === 0 ? DROPS.middle : DROPS.block;
-  return Array.from({ length: count }, (_, k) => ({ land, order: (k + 0.5) / count }));
-})
-  .sort((a, b) => a.order - b.order)
-  .map((d) => d.land);
+/** Raindrops over the whole city. */
+const DROPS = 2600;
 const RAIN_TOP = 30;
 
 /** A point a share of the way across a piece of land. */
@@ -136,8 +127,8 @@ function Rain({ on }: { on: boolean }) {
   const mesh = useRef<InstancedMesh>(null);
   const drops = useMemo(
     () =>
-      DROP_LAND.map((land, i) => ({
-        ...over(land, fract(Math.sin(i * 12.9898) * 43758.5453), fract(Math.sin(i * 78.233) * 43758.5453)),
+      Array.from({ length: DROPS }, (_, i) => ({
+        ...over(LAND, fract(Math.sin(i * 12.9898) * 43758.5453), fract(Math.sin(i * 78.233) * 43758.5453)),
         y: fract(Math.sin(i * 39.425) * 43758.5453) * RAIN_TOP,
         speed: 26 + fract(Math.sin(i * 7.31) * 43758.5453) * 10,
       })),
@@ -151,7 +142,7 @@ function Rain({ on }: { on: boolean }) {
     if (!m) return;
     const dt = Math.min(frameDt, 0.1);
     amount.current += ((on ? 1 : 0) - amount.current) * (1 - Math.exp(-dt * 1.5));
-    const visible = Math.round(amount.current * particles(DROP_LAND.length, calm));
+    const visible = Math.round(amount.current * particles(DROPS, calm));
     m.visible = visible > 0;
     m.count = visible;
     for (let i = 0; i < visible; i++) {
@@ -165,7 +156,7 @@ function Rain({ on }: { on: boolean }) {
     m.instanceMatrix.needsUpdate = true;
   });
   return (
-    <instancedMesh ref={mesh} args={[undefined, undefined, DROP_LAND.length]} frustumCulled={false}>
+    <instancedMesh ref={mesh} args={[undefined, undefined, DROPS]} frustumCulled={false}>
       <boxGeometry args={[0.04, 0.9, 0.04]} />
       <meshBasicMaterial color="#dbe8f4" transparent opacity={0.6} />
     </instancedMesh>

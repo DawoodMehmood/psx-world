@@ -15,21 +15,14 @@ function Slab({ rect, y, h, color }: { rect: Rect; y: number; h: number; color: 
 /** Floating island base, district ground and roads with lane dashes. */
 export function Ground() {
   const roads = [...avenues(), ...SECTORS.flatMap((s) => districtStreets(s.id))];
+  const [w, d] = size(LAND);
   return (
     <StaticScope>
     <Static>
       {/* island: grass top over a chunky dirt block */}
-      {LAND.map((r, i) => {
-        const [w, d] = size(r);
-        const [x, z] = center(r);
-        return (
-          <group key={i} position={[x, 0, z]}>
-            <Box size={[w + 1, 3, d + 1]} at={[0, -3.2, 0]} color="#a0703f" shadow={false} />
-            <Box size={[w + 1.3, 0.5, d + 1.3]} at={[0, -0.95, 0]} color="#7a5230" shadow={false} />
-            <Box size={[w + 1, 0.4, d + 1]} at={[0, -0.4, 0]} color="#86c556" shadow={false} />
-          </group>
-        );
-      })}
+      <Box size={[w + 1, 3, d + 1]} at={[0, -3.2, 0]} color="#a0703f" shadow={false} />
+      <Box size={[w + 1.3, 0.5, d + 1.3]} at={[0, -0.95, 0]} color="#7a5230" shadow={false} />
+      <Box size={[w + 1, 0.4, d + 1]} at={[0, -0.4, 0]} color="#86c556" shadow={false} />
 
       {SECTORS.map((s) => (
         <Slab key={s.id} rect={districtRect(s.id)} y={0} h={0.02} color={s.ground} />

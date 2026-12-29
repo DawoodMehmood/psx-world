@@ -16,7 +16,7 @@ const without = (xs: string[], drop: string[]) => xs.filter((t) => !drop.include
 /**
  * Every company the city can show has a part in the story. The three the story
  * is about keep their own beats; the rest of their sector follows a quieter
- * leader (UBL, PPL, DGKC and TRG; the power, fertilizer, automobile and textile followers share one each), so district moods read with a full roster.
+ * leader (UBL, PPL, DGKC and TRG; the power, fertilizer, automobile, textile and food followers share one each), so district moods read with a full roster.
  */
 const OIL = inSector('oil');
 const CEMENT = inSector('cement');
@@ -31,6 +31,8 @@ const AUTOS = inSector('autos');
 const AUTO_FOLLOWERS = without(AUTOS, ['SAZEW', 'INDU', 'HCAR']);
 const TEXTILES = inSector('textiles');
 const TEXTILE_FOLLOWERS = without(TEXTILES, ['ILP', 'NML', 'SAPT']);
+const FOOD = inSector('food');
+const FOOD_FOLLOWERS = without(FOOD, ['NATF', 'FCEPL']);
 const TECH_FOLLOWERS = without(inSector('tech'), ['SYS', 'TRG', 'AVN']);
 
 const SEGMENTS: Segment[] = [
@@ -84,6 +86,10 @@ const SEGMENTS: Segment[] = [
   // Interloop jumps on heavy trading
   [TEXTILES, 16, 25, { drift: 0.4, volume: 1.1 }],
   [['ILP'], 21, 21, { drift: 4.5, volume: 4.5 }],
+  // National Foods jumps on heavy trading; FrieslandCampina Engro drops the day after
+  [FOOD, 16, 25, { drift: 0.4, volume: 1.1 }],
+  [['NATF'], 23, 23, { drift: 4.5, volume: 4.5 }],
+  [['FCEPL'], 24, 24, { drift: -5.5, volume: 4.5 }],
   // a relief rally: nearly everything jumps for a day
   ['*', 17, 17, { gap: 1.2, drift: 0.6, volume: 1.6 }],
   [['MARI'], 16, 40, { drift: 1.1, volume: 1.3 }],
@@ -126,6 +132,12 @@ const SEGMENTS: Segment[] = [
   [['NML'], 28, 28, { drift: 0.4, volume: 1.4, dividendTick: 3 }],
   [['SAPT'], 32, 32, { drift: -5.5, volume: 4.5 }],
   [TEXTILES, 35, 37, { gap: 1, drift: 0.5, volume: 1.7 }],
+  // food has its three days in the middle; FrieslandCampina Engro keeps sliding after them
+  [FOOD_FOLLOWERS, 26, 40, { drift: 0.2 }],
+  [['NATF'], 26, 40, { drift: 0.5, volume: 1.2 }],
+  [['FCEPL'], 25, 40, { drift: -0.9, volume: 0.8 }],
+  [['NESTLE'], 26, 26, { drift: 0.4, volume: 1.4, dividendTick: 3 }],
+  [FOOD, 29, 31, { gap: 1, drift: 0.5, volume: 1.7 }],
 ];
 
 function plan(ticker: string, day: number): DayPlan | undefined {
@@ -167,15 +179,15 @@ export const twoMonths: Scenario = {
     20: 'Power: every company opens higher together, and the district rallies.',
     21: 'Textiles: ILP jumps on heavy trading, and carpets fly over its mill.',
     22: 'Power rallies for a third day, and HUBC announces a dividend.',
-    23: 'Oil: MARI has climbed steadily since the selloff.',
-    24: 'HBL has started to slide.',
+    23: 'Food: NATF jumps on heavy trading, and popcorn bursts out of its pots. MARI has climbed steadily since the selloff.',
+    24: 'Food: FCEPL drops hard on heavy selling, and its milk boils over. HBL has started to slide.',
     25: 'Fertilizer: every company has opened higher for three days, and the district rallies.',
-    26: 'Oil: OGDC begins a long slide.',
+    26: 'Food: NESTLE announces a dividend. In oil, OGDC begins a long slide.',
     27: "HBL and OGDC turn weak: HBL's office wing is TO LET, OGDC shuts in a pumpjack.",
     28: 'Textiles: NML announces a dividend. MARI is thriving after weeks of steady gains.',
     29: "HBL and OGDC are struggling: only HBL's HQ stays open, and OGDC's flare is out.",
     30: 'Autos: every company has opened higher for three days, and the district rallies.',
-    31: "Cement: FCCL's health is back to steady.",
+    31: "Food: every company has opened higher for three days, and the district rallies. FCCL's health is back to steady.",
     32: 'Textiles: SAPT drops hard on heavy selling, and the cloth on its tower rips. HBL and OGDC sink to new lows.',
     33: 'Fertilizer: FATIMA drops hard on heavy selling, and gas leaks across its yard.',
     34: 'Autos: INDU announces a dividend. In tech, SYS keeps growing.',

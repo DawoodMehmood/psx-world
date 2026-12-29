@@ -176,3 +176,16 @@ export const dryingTowerHeight = (scale: number, upgraded: boolean) => 3.4 + sca
 /** Floors of the brick mill. */
 export const millFloors = (scale: number) => 1 + Math.round(scale * 3);
 export const MILL_FLOOR_H = 0.8;
+
+// ── food ─────────────────────────────────────────────────────────────────────
+
+/** Turns of the cooling spiral: more for a bigger company; the level-3 upgrade adds two. */
+export const spiralTurns = (scale: number, upgraded: boolean) => 3 + Math.round(scale * 3) + (upgraded ? 2 : 0);
+/** How far the belt drops in one turn, and where it leaves at the bottom. */
+export const SPIRAL_DROP = 0.68;
+export const BELT_Y = 0.42;
+/** Where the packs enter it: they come in on one side and leave on the other, so half a turn is missing. */
+export const spiralHeight = (scale: number, upgraded: boolean) => BELT_Y + (spiralTurns(scale, upgraded) - 0.5) * SPIRAL_DROP;
+/** Floors of the kitchen. */
+export const kitchenFloors = (scale: number) => 1 + Math.round(scale * 2);
+export const siloTall = (scale: number) => 1.6 + scale * 1.3;

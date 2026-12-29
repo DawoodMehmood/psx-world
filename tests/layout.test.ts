@@ -9,8 +9,8 @@ import { shadowRadius } from '../src/world/scene/shadowFit';
 /** Leaves room for rounding: positions are sums of tenths. */
 const EPS = 1e-9;
 const inside = (r: Rect, outer: Rect) => r.minX >= outer.minX - EPS && r.maxX <= outer.maxX + EPS && r.minZ >= outer.minZ - EPS && r.maxZ <= outer.maxZ + EPS;
-/** Whether a rectangle lies on land, on one piece or across the join of two. */
-const onLand = (r: Rect) => [r.minX, r.maxX, (r.minX + r.maxX) / 2].every((x) => [r.minZ, r.maxZ, (r.minZ + r.maxZ) / 2].every((z) => LAND.some((land) => inside({ minX: x, maxX: x, minZ: z, maxZ: z }, land))));
+/** Whether a rectangle lies on land. */
+const onLand = (r: Rect) => [r.minX, r.maxX, (r.minX + r.maxX) / 2].every((x) => [r.minZ, r.maxZ, (r.minZ + r.maxZ) / 2].every((z) => inside({ minX: x, maxX: x, minZ: z, maxZ: z }, LAND)));
 const roads = () => [...avenues(), ...SECTORS.flatMap((s) => districtStreets(s.id))];
 
 describe('city layout', () => {
@@ -49,13 +49,13 @@ describe('city layout', () => {
         const [dx, dz] = [Math.max(b.rect.minX, o.rect.minX) - Math.min(b.rect.maxX, o.rect.maxX), Math.max(b.rect.minZ, o.rect.minZ) - Math.min(b.rect.maxZ, o.rect.maxZ)];
         expect(Math.max(dx, dz), `${b.id} to ${o.id}`).toBeCloseTo(AVENUE_HALF * 2, 9);
       }
-      // an avenue runs along all four sides (past the middle nine it can be in two pieces)
-      expect(avenues().filter((r) => overlaps(r, inflate(b.rect, 0.1)) && !overlaps(r, b.rect)).length, b.id).toBeGreaterThanOrEqual(4);
+      // an avenue runs along all four sides
+      expect(avenues().filter((r) => overlaps(r, inflate(b.rect, 0.1)) && !overlaps(r, b.rect)).length, b.id).toBe(4);
     }
   });
 
   it('keeps the Exchange in the exact middle of the city', () => {
-    expect([LAND[0].minX + LAND[0].maxX, LAND[0].minZ + LAND[0].maxZ]).toEqual([0, 0]);
+    expect([LAND.minX + LAND.maxX, LAND.minZ + LAND.maxZ]).toEqual([0, 0]);
   });
 
   it('paints lines on the avenues, but never across a street or another avenue', () => {
@@ -74,7 +74,7 @@ describe('city layout', () => {
   it('keeps every road on land', () => {
     for (const r of roads()) {
       const corners = [[r.minX, r.minZ], [r.minX, r.maxZ], [r.maxX, r.minZ], [r.maxX, r.maxZ]];
-      for (const [x, z] of corners) expect(LAND.some((land) => inside({ minX: x, maxX: x, minZ: z, maxZ: z }, land)), JSON.stringify(r)).toBe(true);
+      for (const [x, z] of corners) expect(inside({ minX: x, maxX: x, minZ: z, maxZ: z }, LAND), JSON.stringify(r)).toBe(true);
     }
   });
 

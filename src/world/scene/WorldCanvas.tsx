@@ -20,19 +20,19 @@ import { PERF } from '../../perf/flag';
 import { LabelProjector } from '../labels';
 
 /** Camera sits on the (1, 1, 1) diagonal: a true isometric view. */
-const CAM_DIST = 100;
+const CAM_DIST = 150;
 /** The middle of the city's land, and how far from it the view can go: a little inside the outer edges. */
 const span = (values: number[]) => ({ mid: (Math.min(...values) + Math.max(...values)) / 2, half: (Math.max(...values) - Math.min(...values)) / 2 });
-const PAN_X = span(LAND.flatMap((r) => [r.minX, r.maxX]));
-const PAN_Z = span(LAND.flatMap((r) => [r.minZ, r.maxZ]));
+const PAN_X = span([LAND.minX, LAND.maxX]);
+const PAN_Z = span([LAND.minZ, LAND.maxZ]);
 const PAN_INSET = 6;
 
 /** Zoom 1: the measure for every other zoom, so new blocks don't change them. At this angle a square's screen footprint is about 2.9 × 1.85 half-widths. */
 export const fitZoom = (width: number, height: number) => Math.min(width / (VIEW_HALF * 2.9), height / (VIEW_HALF * 1.85));
 
 /** All the land on screen, in world units: x runs to the lower right and z to the lower left. The height has room for the tallest buildings. */
-const CITY_WIDTH = (span(LAND.flatMap((r) => [r.maxX - r.minZ, r.minX - r.maxZ])).half * 2) / Math.SQRT2;
-const CITY_HEIGHT = (span(LAND.flatMap((r) => [r.maxX + r.maxZ, r.minX + r.minZ])).half * 2) / Math.sqrt(6) + 13;
+const CITY_WIDTH = (LAND.maxX - LAND.minZ - (LAND.minX - LAND.maxZ)) / Math.SQRT2;
+const CITY_HEIGHT = (LAND.maxX + LAND.maxZ - (LAND.minX + LAND.minZ)) / Math.sqrt(6) + 13;
 /** The closest zoom, as a multiple of fitZoom: a worker is about an eighth of the screen high. */
 const CLOSEST_ZOOM = 16;
 
@@ -48,7 +48,7 @@ export function WorldCanvas() {
         select(null);
         selectSector(null);
       }}>
-      <OrthographicCamera makeDefault position={[CAM_DIST, CAM_DIST, CAM_DIST]} near={1} far={500} />
+      <OrthographicCamera makeDefault position={[CAM_DIST, CAM_DIST, CAM_DIST]} near={1} far={760} />
       <FitOnResize />
       {(import.meta.env.DEV || PERF) && <DebugHandle />}
       <IsoControls />

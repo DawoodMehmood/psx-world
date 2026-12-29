@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LOT_SIZE } from '../src/config/layout';
 import { cornerOffset, cornerPost, eventPosts, POST_BASE_R, spotIsFree } from '../src/world/effects/posts';
-import { dryingTowerHeight, millFloors, towerFloors, derrickBands, derrickHeight, flareHeight, FEED_BELT, HOPPER, HOPPER_OPENING, KILN_CX, KILN_LEN, KILN_START, PREHEATER_X, STOCKPILES, BURNER_X, cementFootprints, cementSilos, cementSpots, hides, KILN_Z, prillTowerBands, prillTowerHeight, siloBands, siloHeight, preheaterBands, preheaterHeight } from '../src/world/buildings/sitePlan';
+import { dryingTowerHeight, millFloors, towerFloors, derrickBands, derrickHeight, flareHeight, FEED_BELT, HOPPER, HOPPER_OPENING, KILN_CX, KILN_LEN, KILN_START, PREHEATER_X, STOCKPILES, BURNER_X, cementFootprints, cementSilos, cementSpots, hides, KILN_Z, prillTowerBands, prillTowerHeight, siloBands, siloHeight, preheaterBands, preheaterHeight, kitchenFloors, siloTall, spiralHeight, spiralTurns } from '../src/world/buildings/sitePlan';
 
 describe('cement layout: nothing low hides behind a silo', () => {
   const spots = cementSpots();
@@ -48,7 +48,7 @@ describe('size shows in the number of bands', () => {
 });
 
 describe('event poles', () => {
-  const archetypes = ['cement', 'bank', 'oil', 'tech', 'power', 'fertilizer', 'auto', 'textile'] as const;
+  const archetypes = ['cement', 'bank', 'oil', 'tech', 'power', 'fertilizer', 'auto', 'textile', 'food'] as const;
 
   it.each(archetypes.flatMap((a) => [6, 10, 14].map((d) => [a, d] as const)))('%s at depth %d: three distinct poles, each inside the pad and clear of every part', (archetype, depth) => {
     const { lightA, lightB, siren } = eventPosts(archetype, depth);
@@ -178,5 +178,14 @@ describe('textile sizes and upgrades', () => {
     expect(millFloors(0.99)).toBeGreaterThan(millFloors(0.39));
     expect(dryingTowerHeight(0.99, false)).toBeGreaterThan(dryingTowerHeight(0.39, false));
     expect(dryingTowerHeight(0.5, true)).toBeGreaterThan(dryingTowerHeight(0.5, false));
+  });
+});
+
+describe('food sizes and upgrades', () => {
+  it('a bigger company has a taller kitchen, silos and spiral, and the upgrade adds turns', () => {
+    expect(kitchenFloors(0.99)).toBeGreaterThan(kitchenFloors(0.3));
+    expect(siloTall(0.99)).toBeGreaterThan(siloTall(0.3));
+    expect(spiralHeight(0.99, false)).toBeGreaterThan(spiralHeight(0.3, false));
+    expect(spiralTurns(0.5, true)).toBeGreaterThan(spiralTurns(0.5, false));
   });
 });

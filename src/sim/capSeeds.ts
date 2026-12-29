@@ -19,6 +19,7 @@ const CYCLES: Record<string, number> = { MEBL: 0.85, HBL: 0.55, UBL: 0.9, OGDC: 
   FFC: 0.75, FATIMA: 0.85, EFERT: 0.55, AHCL: 0.35, AGL: 0.6,
   ATLH: 0.8, INDU: 0.65, MTL: 0.4, SAZEW: 0.7, GHNI: 0.9, GAL: 0.75, HCAR: 0.45, AGTL: 0.3, HINO: 0.5, DFML: 0.2,
   ILP: 0.85, KTML: 0.7, NML: 0.5, SAPT: 0.6, SFL: 0.45, GATM: 0.4, FML: 0.3, ZAHID: 0.75, NCL: 0.35, SURC: 0.55,
+  NESTLE: 0.6, UPFL: 0.4, ISIL: 0.8, FCEPL: 0.7, NATF: 0.45, RMPL: 0.5, FFL: 0.3, MUREB: 0.65, UNITY: 0.35, SHEZ: 0.25,
 };
 
 /**
@@ -35,6 +36,7 @@ const DRAWS: Record<string, number> = {
   FFC: 46, FATIMA: 47, EFERT: 48, AHCL: 49, AGL: 50,
   ATLH: 51, INDU: 52, MTL: 53, SAZEW: 54, GHNI: 55, GAL: 56, HCAR: 57, AGTL: 58, HINO: 59, DFML: 60,
   ILP: 61, KTML: 62, NML: 63, SAPT: 64, SFL: 65, GATM: 66, FML: 67, ZAHID: 68, NCL: 69, SURC: 70,
+  NESTLE: 71, UPFL: 72, ISIL: 73, FCEPL: 74, NATF: 75, RMPL: 76, FFL: 77, MUREB: 78, UNITY: 79, SHEZ: 80,
 };
 
 /** The seed for a company's cap history. */
