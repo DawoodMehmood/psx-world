@@ -361,7 +361,7 @@ function CastingBay({ accent, working, cabin }: { accent: string; working: boole
     }
     m.instanceMatrix.needsUpdate = true;
   });
-  const rails = [at[1] - 0.6, at[1] + 0.6];
+  const rails = [at[1] - d / 2 + 0.12, at[1] + d / 2 - 0.12];
   const posts = [at[0] - w / 2 + 0.12, at[0] + w / 2 - 0.12].flatMap((x) => rails.map((pz): [number, number] => [x, pz]));
   return (
     <>

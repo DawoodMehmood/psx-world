@@ -448,7 +448,7 @@ export const STEEL = {
    */
   furnace: { at: [1.65, 1.55], r: 1.15 },
   /** The casting bay under its gantry. The caster, which the ladle pours into, stands in the middle; wide and shallow, so no post stands in front of it from the camera. */
-  bay: { at: [4.5, 1.55], w: 3.1, d: 1.7, h: 3.2 },
+  bay: { at: [4.5, 1.55], w: 3.1, d: 1.44, h: 3.2 },
   /** The hoist's track, seen from above. */
   hoist: { at: [1.65, 3.45], w: 0.8, d: 1.45 },
   /** Ingots cooling in a row. */
