@@ -9,7 +9,7 @@ export interface SectorDefinition {
    * [-1, -1] is at the back. Free blocks and what follows from this: layout.ts.
    */
   cell: [number, number];
-  /** Ground tint for the district. */
+  /** The district's ground: `GRASS`, unless another color means something. */
   ground: string;
   /** Plot pad color. */
   pad: string;
@@ -28,19 +28,22 @@ export interface CapRange {
   high: number;
 }
 
+/** The city's grass, which every district stands on unless its ground says something about the sector: sand for oil fields, quarry stone for cement. */
+export const GRASS = '#86c556';
+
 export const SECTORS: SectorDefinition[] = [
-  { id: 'banks', name: 'Commercial Banks', cell: [-1, 0], ground: '#9fd16a', pad: '#e9e2d0', color: '#3b82c4', capRange: { low: 20, high: 1200 } },
-  { id: 'tech', name: 'Tech & Communication', cell: [0, -1], ground: '#8fcf86', pad: '#dfe7e4', color: '#7c5cd6', capRange: { low: 5, high: 250 } },
+  { id: 'banks', name: 'Commercial Banks', cell: [-1, 0], ground: GRASS, pad: '#e9e2d0', color: '#3b82c4', capRange: { low: 20, high: 1200 } },
+  { id: 'tech', name: 'Tech & Communication', cell: [0, -1], ground: GRASS, pad: '#dfe7e4', color: '#7c5cd6', capRange: { low: 5, high: 250 } },
   { id: 'oil', name: 'Oil & Gas Exploration', cell: [0, 1], ground: '#d8bf86', pad: '#cfae74', color: '#d9822b', capRange: { low: 30, high: 1500 } },
   { id: 'cement', name: 'Cement', cell: [1, 0], ground: '#cdc3ad', pad: '#bdb39f', color: '#7d7468', capRange: { low: 15, high: 650 } },
-  { id: 'power', name: 'Power', cell: [1, -1], ground: '#b3cb8d', pad: '#aeb6b5', color: '#1f8f9c', capRange: { low: 1, high: 300 } },
-  { id: 'fertilizer', name: 'Fertilizer', cell: [-1, 1], ground: '#a5cf6d', pad: '#cdc9b2', color: '#5b962c', capRange: { low: 5, high: 950 } },
-  { id: 'autos', name: 'Automobiles', cell: [1, 1], ground: '#a9cf7c', pad: '#c3c7cb', color: '#cf4436', capRange: { low: 4, high: 220 } },
-  { id: 'textiles', name: 'Textiles', cell: [-1, -1], ground: '#b4cf80', pad: '#d6ccbc', color: '#b04a8c', capRange: { low: 2, high: 140 } },
-  { id: 'food', name: 'Food', cell: [2, 0], ground: '#cfd283', pad: '#ddd5c3', color: '#b07c10', capRange: { low: 2, high: 330 } },
-  { id: 'pharma', name: 'Pharmaceuticals', cell: [0, 2], ground: '#a6d6a8', pad: '#dde6e4', color: '#12a07a', capRange: { low: 2, high: 110 } },
-  { id: 'steel', name: 'Steel & Engineering', cell: [0, -2], ground: '#b3c39b', pad: '#b7babf', color: '#52667f', capRange: { low: 0.5, high: 36 } },
-  { id: 'fuel', name: 'Oil & Gas Marketing', cell: [-2, 0], ground: '#bcc490', pad: '#bdbbb4', color: '#8f5a34', capRange: { low: 0.5, high: 161 } },
+  { id: 'power', name: 'Power', cell: [1, -1], ground: GRASS, pad: '#aeb6b5', color: '#1f8f9c', capRange: { low: 1, high: 300 } },
+  { id: 'fertilizer', name: 'Fertilizer', cell: [-1, 1], ground: GRASS, pad: '#cdc9b2', color: '#5b962c', capRange: { low: 5, high: 950 } },
+  { id: 'autos', name: 'Automobiles', cell: [1, 1], ground: GRASS, pad: '#c3c7cb', color: '#cf4436', capRange: { low: 4, high: 220 } },
+  { id: 'textiles', name: 'Textiles', cell: [-1, -1], ground: GRASS, pad: '#d6ccbc', color: '#b04a8c', capRange: { low: 2, high: 140 } },
+  { id: 'food', name: 'Food', cell: [2, 0], ground: GRASS, pad: '#ddd5c3', color: '#b07c10', capRange: { low: 2, high: 330 } },
+  { id: 'pharma', name: 'Pharmaceuticals', cell: [0, 2], ground: GRASS, pad: '#dde6e4', color: '#12a07a', capRange: { low: 2, high: 110 } },
+  { id: 'steel', name: 'Steel & Engineering', cell: [0, -2], ground: GRASS, pad: '#b7babf', color: '#52667f', capRange: { low: 0.5, high: 36 } },
+  { id: 'fuel', name: 'Oil & Gas Marketing', cell: [-2, 0], ground: GRASS, pad: '#bdbbb4', color: '#8f5a34', capRange: { low: 0.5, high: 161 } },
 ];
 
 export const SECTOR_BY_ID = Object.fromEntries(SECTORS.map((s) => [s.id, s])) as Record<SectorId, SectorDefinition>;

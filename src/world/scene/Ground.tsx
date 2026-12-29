@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { alongX, avenues, CARRIAGEWAY_AT, centerLines, districtRect, districtStreets, center, LAND, overlaps, type Rect } from '../../config/layout';
-import { SECTORS } from '../../config/sectors';
+import { GRASS, SECTORS } from '../../config/sectors';
 import { Box } from '../kit';
 import { Static, StaticScope } from '../Static';
 
@@ -22,7 +22,7 @@ export function Ground() {
       {/* island: grass top over a chunky dirt block */}
       <Box size={[w + 1, 3, d + 1]} at={[0, -3.2, 0]} color="#a0703f" shadow={false} />
       <Box size={[w + 1.3, 0.5, d + 1.3]} at={[0, -0.95, 0]} color="#7a5230" shadow={false} />
-      <Box size={[w + 1, 0.4, d + 1]} at={[0, -0.4, 0]} color="#86c556" shadow={false} />
+      <Box size={[w + 1, 0.4, d + 1]} at={[0, -0.4, 0]} color={GRASS} shadow={false} />
 
       {SECTORS.map((s) => (
         <Slab key={s.id} rect={districtRect(s.id)} y={0} h={0.02} color={s.ground} />

@@ -724,6 +724,10 @@ The user compared several of each in the running city. The rule they follow: one
 
 Steel's anvil and pharma's mortar follow the rule less closely, being the tool and not the product. The user is fine with them as they are.
 
+### One green, unless the ground means something (30 December 2026)
+
+Every district had its own ground colour, mostly slightly different greens, which only looked inconsistent. At the user's request they share one (`GRASS` in `config/sectors.ts`), the same as the open land round the city. A sector keeps another ground only if its work calls for it: sand for oil and gas exploration, pale quarry stone for cement. The others were checked and none needs its own.
+
 In the parks nothing round or tall stands right behind a lamp post: the globe in front of a bush looked like a mistake (`scene/parkPlan.ts`).
 
 ## 12. Items to tune by eye, and open questions
