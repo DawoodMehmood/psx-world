@@ -496,49 +496,69 @@ function dispensary(out: Float32Array, rate: number, seconds: number, random: Ra
 }
 
 /**
- * A steel mill: the deep, uneven breath of a furnace under everything, bars
- * trundling over rollers in the distance, now and then a bundle of steel set
- * down with a dull clank, and a pour that swells and sinks. The clanks die
- * within a quarter of a second and their pitches don't agree, or they are
- * bells; nothing comes at even moments, or it is a train.
+ * A steel mill, the noisiest place in the city: a furnace roaring under
+ * everything, a smith hammering on an anvil, heavy steel dropped with a boom,
+ * bars rattling over rollers, and a pour that swells and sinks.
+ *
+ * Every blow on the anvil has the same few pitches, which don't agree with each
+ * other, so it is a hammer and not a tune or a bell; the smith lands a heavy
+ * blow, a light tap, and pauses to turn the work, or it is a train.
  */
 function steelworks(out: Float32Array, rate: number, seconds: number, random: Random) {
-  const deep = noise(out.length, rate, 130, random);
-  const fire = noise(out.length, rate, 260, random);
+  const deep = noise(out.length, rate, 120, random);
+  // high enough for a laptop's speakers, which can't play the deep part
+  const fire = noise(out.length, rate, 190, random);
   for (let i = 0; i < out.length; i++) {
     const t = i / rate;
-    const breath = 1 + 0.22 * Math.sin((TAU * 3 * t) / seconds) + 0.14 * Math.sin((TAU * 7 * t) / seconds + 2);
-    out[i] = 0.42 * breath * deep[i] + 0.12 * (2 - breath) * fire[i] + 0.018 * Math.sin((TAU * 1583 * t) / seconds);
+    const breath = 1 + 0.2 * Math.sin((TAU * 3 * t) / seconds) + 0.13 * Math.sin((TAU * 7 * t) / seconds + 2);
+    out[i] = 0.42 * breath * deep[i] + 0.48 * (1.6 - 0.6 * breath) * fire[i];
   }
-  // steel knocked against steel: a thud with a short, sour clank on top
+  // steel on steel. The anvil: a hard crack, then a ring that is gone in a third of a second
+  const ANVIL = [[1130, 0.7, 13], [1187, 0.45, 15], [1840, 1, 15], [1912, 0.5, 17], [2710, 0.8, 20], [3590, 0.5, 26], [4480, 0.3, 34]];
+  const blow = (at: number, size: number) => {
+    const bite = 0.92 + random() * 0.16;
+    burst(out, rate, at, 0.09, 420, ringing(380, rate), random, (s) => 1.5 * size * Math.min(1, s * 900) * Math.exp(-s * 55));
+    strike(out, rate, at, 0.4, (s) => 0.2 * size * Math.min(1, s * 1500) * Math.min(1, (0.4 - s) * 40) * ANVIL.reduce((v, [hz, level, fade], p) => v + level * Math.exp(-s * fade * bite) * Math.sin(TAU * hz * s + p * 1.7), 0));
+  };
+  for (const at of scattered(5, seconds, random)) {
+    const blows = 3 + Math.floor(random() * 4);
+    for (let k = 0, t = at; k < blows; k++) {
+      blow(t, 0.75 + random() * 0.35);
+      // the hammer bounces: a light tap beside the work before the next swing
+      if (random() < 0.45) blow(t + 0.17 + random() * 0.1, 0.2 + random() * 0.12);
+      t += 0.42 + random() * 0.38;
+    }
+  }
   const clank = (at: number, size: number) => {
     const loose = 0.96 + random() * 0.08;
-    burst(out, rate, at, 0.2, 170, ringing(150, rate), random, (s) => 0.85 * size * Math.min(1, s * 300) * Math.exp(-s * 24));
+    burst(out, rate, at, 0.2, 240, ringing(200, rate), random, (s) => size * Math.min(1, s * 300) * Math.exp(-s * 24));
     strike(out, rate, at, 0.26, (s) =>
-      0.17 * size * Math.min(1, s * 900) * [[331, 1, 20], [547, 0.8, 24], [883, 0.6, 30], [1390, 0.4, 42], [2130, 0.25, 60]].reduce((v, [hz, level, fade], p) => v + level * Math.exp(-s * fade) * Math.sin(TAU * hz * loose * s + p * 1.3), 0),
+      0.26 * size * Math.min(1, s * 900) * [[331, 1, 20], [547, 0.9, 24], [883, 0.8, 30], [1390, 0.6, 42], [2130, 0.4, 60]].reduce((v, [hz, level, fade], p) => v + level * Math.exp(-s * fade) * Math.sin(TAU * hz * loose * s + p * 1.3), 0),
     );
   };
-  // a bundle lands, and settles with one to three smaller knocks
-  for (const at of scattered(7, seconds, random)) {
-    const size = 0.65 + random() * 0.4;
+  // a load of steel dropped: a boom that rolls away through the hall, and the pieces settling
+  for (const at of scattered(5, seconds, random)) {
+    const size = 0.75 + random() * 0.35;
+    burst(out, rate, at, 1.2, 210, ringing(220, rate), random, (s) => 1.1 * size * Math.min(1, s * 250) * (0.7 * Math.exp(-s * 13) + 0.3 * Math.exp(-s * 3.6)));
     clank(at, size);
-    for (let k = 0, t = at; k < 1 + Math.floor(random() * 3); k++) {
-      t += 0.09 + random() * 0.2;
-      clank(t, size * (0.5 - k * 0.12));
+    for (let k = 0, t = at; k < 2 + Math.floor(random() * 3); k++) {
+      t += 0.08 + random() * 0.2;
+      clank(t, size * (0.6 - k * 0.12));
     }
   }
-  // a bar trundling over the rollers: soft low knocks, closer together and further apart again
-  for (const at of scattered(4, seconds, random)) {
-    const length = 1.5 + random() * 1.2;
-    for (let t = 0; t < length; t += 0.07 + random() * 0.13) {
+  // bars rattling over the rollers: knocks closer together and further apart again, each with a little steel in it
+  for (const at of scattered(5, seconds, random)) {
+    const length = 1.6 + random() * 1.4;
+    for (let t = 0; t < length; t += 0.06 + random() * 0.14) {
       const size = Math.sin((Math.PI * t) / length) * (0.5 + random() * 0.5);
-      burst(out, rate, at + t, 0.09, 230 + random() * 60, ringing(210, rate), random, (s) => 0.42 * size * Math.min(1, s * 500) * Math.exp(-s * 48));
+      burst(out, rate, at + t, 0.09, 380 + random() * 120, ringing(260, rate), random, (s) => 0.7 * size * Math.min(1, s * 500) * Math.exp(-s * 46));
+      if (random() < 0.4) clank(at + t, 0.22 * size);
     }
   }
-  // the pour: a soft rush that swells and sinks, low enough not to hiss
+  // the pour: a rush that swells and sinks, low enough not to hiss
   for (const at of scattered(3, seconds, random)) {
-    const length = 2.4 + random();
-    burst(out, rate, at, length, 420, ringing(420, rate), random, (s) => 0.26 * Math.sin(Math.PI * Math.min(1, s / length)) ** 2);
+    const length = 2.6 + random();
+    burst(out, rate, at, length, 480, ringing(480, rate), random, (s) => 0.5 * Math.sin(Math.PI * Math.min(1, s / length)) ** 2);
   }
 }
 
@@ -604,7 +624,7 @@ function smooth(v: number): number {
 }
 
 /** Evens the sites out: the hall is mostly quiet, the factory never is. */
-const LEVEL: Record<SectorId, number> = { banks: 1.6, oil: 1.1, cement: 1, tech: 1, power: 1.1, fertilizer: 1.2, autos: 1.2, textiles: 1.2, food: 1, pharma: 1.1, steel: 1.1 };
+const LEVEL: Record<SectorId, number> = { banks: 1.6, oil: 1.1, cement: 1, tech: 1, power: 1.1, fertilizer: 1.2, autos: 1.2, textiles: 1.2, food: 1, pharma: 1.1, steel: 1 };
 
 const SITES: Record<SectorId, typeof bank> = { banks: bank, oil: pumpjack, cement: factory, tech: servers, power: station, fertilizer: bagging, autos: assembly, textiles: weaving, food: kitchen, pharma: dispensary, steel: steelworks };
 

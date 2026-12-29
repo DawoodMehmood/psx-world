@@ -230,9 +230,28 @@ describe('proximity', () => {
     for (let from = 0; from < 20; from += 1) expect(loudest(from), `${from} s`).toBeLessThan(0.03);
   });
 
-  it('has no whine at the steel mill', () => {
+  it('rings only as the hammer lands at the steel mill: the ring stays short of a bell, and no whine is held between blows', () => {
     const loudest = loudestIn('steel');
-    for (let from = 0; from < 21; from += 1) expect(loudest(from), `${from} s`).toBeLessThan(0.03);
+    const heard = Array.from({ length: 21 }, (_, from) => loudest(from));
+    expect(Math.max(...heard)).toBeLessThan(0.06);
+    expect(heard.sort((a, b) => a - b)[5]).toBeLessThan(0.02);
+  });
+
+  it('makes the steel mill the loudest site, on speakers that play nothing deep', () => {
+    // what is left above about 250 Hz
+    const loud = (id: (typeof SECTORS)[number]['id']) => {
+      let seed = 1;
+      let x: Float32Array = sectorLoop(id, 8000, () => (seed = (seed * 16807) % 2147483647) / 2147483647);
+      const k = Math.exp((-2 * Math.PI * 250) / 8000);
+      for (let pass = 0; pass < 2; pass++) {
+        const y = new Float32Array(x.length);
+        for (let i = 1; i < x.length; i++) y[i] = k * (y[i - 1] + x[i] - x[i - 1]);
+        x = y;
+      }
+      return Math.sqrt(x.reduce((s, v) => s + v * v, 0) / x.length);
+    };
+    const steel = loud('steel');
+    for (const { id } of SECTORS) if (id !== 'steel') expect(loud(id), id).toBeLessThan(steel);
   });
 
   it.each(['autos', 'textiles', 'food', 'pharma', 'steel'] as const)('keeps a soft background going at %s, made of low notes and not of static', (id) => {

@@ -639,7 +639,7 @@ Open the **Lab tab of the bottom dock** (next to Player; or press **B**, or "Ope
 - **The furnace** is the sector's signature, in the company's color, taller for a bigger company.
 - **Rust instead of dust sheets** for a struggling mill: steel left outside rusts.
 - **Block:** `[0, -2]`, past tech, in the outer ring.
-- **Sound:** the low uneven breath of a furnace, bars trundling over rollers, bundles set down with a dull clank, a pour that swells and sinks. The clanks' pitches don't agree and die at once, or they would be bells. Tested for whine, steady beats and hiss.
+- **Sound:** the loudest site in the city, and a test keeps it so: a roaring furnace, a smith hammering on an anvil in uneven runs, loads of steel dropped with a boom, bars rattling over rollers, a pour that swells and sinks. The first version was mostly too deep for a laptop's speakers, and the user heard little and asked for hammering. Every blow has the same pitches, which don't agree with each other, and rings for a third of a second, or it would be a tune or a bell. Tested for held whines, steady beats and hiss.
 
 ## 12. Items to tune by eye, and open questions
 
