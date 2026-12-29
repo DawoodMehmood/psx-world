@@ -500,26 +500,22 @@ function MortarPestle({ color }: { color: string }) {
         {HERB_MIX.map(([a, r, y, size, c], i) => (
           <Blob key={i} size={[size, size * 0.55, size * 0.7]} at={[Math.cos(a) * r, y, Math.sin(a) * r]} rot={[i, a, 0.3]} color={c} shadow={false} />
         ))}
-        {/* the green cross on the two sides that face the camera */}
-        {[0, Math.PI / 2].map((turn) => (
-          <group key={turn} rotation={[0, turn, 0]}>
-            <Box size={[0.9, 0.3, 0.12]} at={[0, 1.55, 1.47]} color="#22a35c" shadow={false} />
-            <Box size={[0.3, 0.9, 0.13]} at={[0, 1.25, 1.47]} color="#22a35c" shadow={false} />
-          </group>
-        ))}
-        {/* two capsules and a few tablets lying at its foot */}
+        {/* a stripe round the bowl, like the lip and the band on the pestle */}
+        <Cyl r={1.525} h={0.13} at={[0, 1.9, 0]} color={color} shadow={false} />
+        {/* two capsules lying at its foot, side on to the camera, and a few tablets; clear of the lamp post in front */}
         {[
-          [0.75, 1.72, 0.5, color],
-          [1.35, 1.6, 2.2, '#f0629a'],
+          [0.36, 1.62, 1.05, color],
+          [1.24, 1.62, 0.5, '#f0629a'],
         ].map(([a, r, turn, c]) => (
-          <group key={a as number} position={[Math.cos(a as number) * (r as number), 0.44, Math.sin(a as number) * (r as number)]} rotation={[0, turn as number, 0]}>
-            <Cyl r={0.17} h={0.3} at={[-0.14, 0, 0]} rot={[0, 0, Math.PI / 2]} color={c as string} center />
-            <Ball r={0.17} at={[-0.29, 0, 0]} color={c as string} />
-            <Cyl r={0.17} h={0.3} at={[0.14, 0, 0]} rot={[0, 0, Math.PI / 2]} color="#ffffff" center />
-            <Ball r={0.17} at={[0.29, 0, 0]} color="#ffffff" />
+          <group key={a as number} position={[Math.cos(a as number) * (r as number), 0.47, Math.sin(a as number) * (r as number)]} rotation={[0, turn as number, 0]}>
+            <Cyl r={0.17} h={0.26} at={[0.13, 0, 0]} rot={[0, 0, Math.PI / 2]} color="#ffffff" center />
+            <Ball r={0.17} at={[0.26, 0, 0]} color="#ffffff" />
+            {/* the cap is a little wider and slides over the other half */}
+            <Cyl r={0.19} h={0.3} at={[-0.09, 0, 0]} rot={[0, 0, Math.PI / 2]} color={c as string} center />
+            <Ball r={0.19} at={[-0.24, 0, 0]} color={c as string} />
           </group>
         ))}
-        {[0.2, 1.05, 1.75].map((a, i) => (
+        {[0.02, 0.98, 1.6].map((a, i) => (
           <Cyl key={a} r={0.2} h={0.1} at={[Math.cos(a) * 1.88, 0.14, Math.sin(a) * 1.88]} color={['#ffffff', '#f7d04a', '#9adbe4'][i]} />
         ))}
       </Static>

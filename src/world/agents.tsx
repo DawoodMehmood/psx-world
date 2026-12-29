@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { BufferGeometry, Float32BufferAttribute, LatheGeometry, Matrix4, Vector2, type Group, type InstancedMesh } from 'three';
-import type { Doses, Makes, Packs } from '../config/companies';
+import type { Makes, Packs } from '../config/companies';
 import { Product } from './buildings/products';
 import { Ball, Blob, Box, Cyl, Dome, GEO, mat } from './kit';
 import { Static } from './Static';
@@ -417,9 +417,9 @@ export function FoodTruck(props: { cab: string; accent: string; packs: Packs; __
   );
 }
 
-/** Delivery van of a pharmaceutical plant, nose along +x: a clean white box with a green cross on its sides and a big model of the medicine on its roof. */
-export function PharmaVan(props: { cab: string; accent: string; doses: Doses; __src?: string }) {
-  const { cab, accent, doses, __src } = useDraft(props);
+/** Delivery van of a pharmaceutical plant, nose along +x: a clean white box with a stripe in the company's color and a green cross on its sides. */
+export function PharmaVan(props: { cab: string; accent: string; __src?: string }) {
+  const { cab, accent, __src } = useDraft(props);
   return (
     <group userData={__src ? { src: __src } : undefined}>
       <Static moving single>
@@ -432,7 +432,6 @@ export function PharmaVan(props: { cab: string; accent: string; doses: Doses; __
         <Box size={[0.14, 0.42, 0.9]} at={[-0.3, 0.74, 0]} color={CROSS_GREEN} shadow={false} />
         {/* it is kept cold */}
         <Box size={[0.2, 0.26, 0.56]} at={[0.56, 1.06, 0]} color="#c3ccd1" />
-        <Pack kind={doses} accent={accent} at={[-0.42, 1.3, 0]} size={1.8} rotY={0.3} />
         {[-0.7, 0.85].map((x) => (
           <Cyl key={x} r={0.2} h={0.9} at={[x, 0.2, 0]} rot={[Math.PI / 2, 0, 0]} color="#2c2c34" low center shadow={false} />
         ))}

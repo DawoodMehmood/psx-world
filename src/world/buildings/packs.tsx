@@ -11,7 +11,7 @@ import { GEO, mat, type Vec3 } from '../kit';
 
 /** One shape of a pack: `at` is the middle of its base. */
 export type PackKind = Packs | Doses | 'carton' | 'medicines' | 'loose';
-type Part = [shape: 'box' | 'cylLow' | 'prism' | 'blob', size: Vec3, at: Vec3, color: string];
+type Part = [shape: 'box' | 'cylLow' | 'prism' | 'capsuleLeft' | 'capsuleRight', size: Vec3, at: Vec3, color: string];
 
 const CREAM = '#fff6df';
 export const KRAFT = '#d6aa70';
@@ -87,8 +87,9 @@ const PARTS: Record<PackKind, (accent: string) => Part[]> = {
   ],
   // one capsule, not packed yet
   loose: (a) => [
-    ['blob', [0.075, 0.055, 0.055], [-0.045, 0, 0], a],
-    ['blob', [0.075, 0.055, 0.055], [0.045, 0, 0], '#ffffff'],
+    ['capsuleRight', [0.055, 0.055, 0.055], [0, 0, 0], '#ffffff'],
+    // the cap is a little wider and slides over the other half, which leaves a step where they meet
+    ['capsuleLeft', [0.06, 0.06, 0.06], [0.02, 0, 0], a],
   ],
 };
 
@@ -96,8 +97,8 @@ const PARTS: Record<PackKind, (accent: string) => Part[]> = {
 function placed([shape, [w, h, d], [x, y, z]]: Part): { position: Vec3; scale: Vec3 } {
   // a roof's unit shape is a triangle round its middle (see Roof in kit.tsx)
   if (shape === 'prism') return { position: [x, y + h / 3, z], scale: [w / 1.732, h / 1.5, d] };
-  // a blob's sizes are radii
-  if (shape === 'blob') return { position: [x, y + h, z], scale: [w, h, d] };
+  // half a capsule's size is its radius
+  if (shape === 'capsuleLeft' || shape === 'capsuleRight') return { position: [x, y + h, z], scale: [w, h, d] };
   return { position: [x, y + h / 2, z], scale: [w, h, d] };
 }
 

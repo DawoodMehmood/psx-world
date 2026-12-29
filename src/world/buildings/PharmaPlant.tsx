@@ -172,7 +172,7 @@ export function PharmaPlant(props: ArchetypeProps) {
           {!open.includes(z) && <ClosedBay z={z} />}
         </Static>
       ))}
-      <BayVehicles bays={open} vehicle={(i) => <PharmaVan cab={i % 2 === 0 ? accent : '#fafcfc'} accent={accent} doses={doses} />} />
+      <BayVehicles bays={open} vehicle={(i) => <PharmaVan cab={i % 2 === 0 ? accent : '#fafcfc'} accent={accent} />} />
 
       <Slots designs={SLOTS} props={props} />
 
@@ -431,7 +431,7 @@ function Line({ accent }: { accent: string }) {
 
 const PACK_SPEED = 0.42;
 /** The three stretches of the belt: how far apart things ride on each. */
-const GAPS = { loose: 0.2, packed: 0.34, boxed: 0.46 };
+const GAPS = { loose: 0.27, packed: 0.34, boxed: 0.46 };
 
 /** Loose pills from the tower to the filler, packs from there to the boxer, and cartons to the end. */
 function Riders({ doses, accent }: { doses: Doses; accent: string }) {

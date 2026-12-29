@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeBufferGeometries } from 'three-stdlib';
 import { RoundedBox } from '@react-three/drei';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Static } from './Static';
@@ -35,7 +36,19 @@ export function mat(color: string, glow = 0): THREE.MeshStandardMaterial {
 /** Neutral base for instanced meshes that take their color per instance. */
 const WHITE = mat('#ffffff');
 
+/** Half a capsule lying along x: open end at the origin, a straight wall, then a round end; 1 in radius, 2.2 long. */
+function capsuleHalf(side: 1 | -1) {
+  const wall = new THREE.CylinderGeometry(1, 1, 1.2, 10, 1, true).translate(0, 0.6, 0);
+  const end = new THREE.SphereGeometry(1, 10, 3, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 1.2, 0);
+  const half = mergeBufferGeometries([wall, end])!.rotateZ((-side * Math.PI) / 2);
+  wall.dispose();
+  end.dispose();
+  return half;
+}
+
 export const GEO = {
+  capsuleRight: capsuleHalf(1),
+  capsuleLeft: capsuleHalf(-1),
   box: new THREE.BoxGeometry(1, 1, 1),
   cyl: new THREE.CylinderGeometry(1, 1, 1, 18),
   cylLow: new THREE.CylinderGeometry(1, 1, 1, 8),

@@ -9,7 +9,7 @@ export type Makes = 'cars' | 'bikes' | 'tractors' | 'trucks';
 /** What a food plant fills: it shows in its pots, on its belts, on its pallets and in its field. */
 export type Packs = 'milk' | 'snacks' | 'jars' | 'drinks' | 'oil';
 
-/** What a pharmaceutical plant makes: it shows on its belts, on its pallets and on its trucks. */
+/** What a pharmaceutical plant makes: it shows on its belts, on its pallets and in its pharmacy. */
 export type Doses = 'pills' | 'capsules' | 'syrup' | 'vials';
 
 export interface CompanyDefinition {
