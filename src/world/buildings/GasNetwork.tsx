@@ -8,6 +8,7 @@ import { agentCount, useMotion } from '../motion';
 import { Static } from '../Static';
 import { FUEL } from './siteFootprints';
 import type { ArchetypeProps } from './types';
+import { Many } from '../movers';
 
 /*
  * What a gas network has where the other fuel companies have a petrol station
@@ -121,9 +122,9 @@ export function GasHomes({ accent, working, solar }: { accent: string; working: 
           </group>
         ))}
       </Static>
-      <instancedMesh ref={lumps} args={[GEO.ball, mat(MAIN), LUMPS]} frustumCulled={false} />
-      <instancedMesh ref={flames} args={[GEO.cone, mat(FLAME, 0.6), HOMES.length * RINGS]} frustumCulled={false} />
-      <instancedMesh ref={steam} args={[GEO.blob, mat('#ffffff'), HOMES.length * STEAM]} frustumCulled={false} />
+      <Many ref={lumps} args={[GEO.ball, mat(MAIN), LUMPS]} frustumCulled={false} />
+      <Many ref={flames} args={[GEO.cone, mat(FLAME, 0.6), HOMES.length * RINGS]} frustumCulled={false} />
+      <Many ref={steam} args={[GEO.blob, mat('#ffffff'), HOMES.length * STEAM]} frustumCulled={false} />
     </>
   );
 }
@@ -304,8 +305,8 @@ export function Tandoor({ accent, health }: ArchetypeProps) {
           <OfficeWorker shirt={['#3f9a7a', '#d65a5a', '#4f7fd1'][i]} />
         </group>
       ))}
-      <instancedMesh ref={naans} args={[GEO.ball, mat('#ecba70'), NAAN]} frustumCulled={false} />
-      <instancedMesh ref={flames} args={[GEO.cone, mat(FLAME, 0.6), OVENS.length]} frustumCulled={false} />
+      <Many ref={naans} args={[GEO.ball, mat('#ecba70'), NAAN]} frustumCulled={false} />
+      <Many ref={flames} args={[GEO.cone, mat(FLAME, 0.6), OVENS.length]} frustumCulled={false} />
     </group>
   );
 }

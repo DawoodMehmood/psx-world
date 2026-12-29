@@ -13,6 +13,7 @@ import { ActivityWindows, BAY_Z, BayLines, BayVehicles, ClosedBay, isBuilt, open
 import { POWER } from './siteFootprints';
 import { coolingTowerBands, coolingTowerHeight, PYLON_BASE, PYLON_H, stackHeight } from './sitePlan';
 import type { ArchetypeProps } from './types';
+import { Many } from '../movers';
 
 /*
  * Power station on the shared plan (see shared.tsx): origin at the lot's back
@@ -224,7 +225,7 @@ function Steam({ y, r }: { y: number; r: number }) {
     }
     m.instanceMatrix.needsUpdate = true;
   });
-  return <instancedMesh ref={mesh} args={[GEO.blob, mat('#f7f8f8', 0.12), PUFFS]} frustumCulled={false} />;
+  return <Many ref={mesh} args={[GEO.blob, mat('#f7f8f8', 0.12), PUFFS]} frustumCulled={false} />;
 }
 
 // ── generator halls ──────────────────────────────────────────────────────────
@@ -476,7 +477,7 @@ function PowerLine({ across }: { across: boolean }) {
           <Rope key={i} {...w} color="#3d4449" r={0.022} />
         ))}
       </Static>
-      <instancedMesh ref={sparks} args={[GEO.blob, mat('#fff0a0', 1.6), SPARKS]} frustumCulled={false} />
+      <Many ref={sparks} args={[GEO.blob, mat('#fff0a0', 1.6), SPARKS]} frustumCulled={false} />
     </>
   );
 }
@@ -535,7 +536,7 @@ function CoalBelt({ accent }: { accent: string }) {
         {/* the opening in the boiler house wall */}
         <Box size={[w + 0.14, 0.5, 0.06]} at={[x, to[1] - 0.1, to[0]]} color="#3f4548" shadow={false} />
       </Static>
-      <instancedMesh ref={lumps} args={[GEO.blob, mat('#33302e'), LUMPS]} frustumCulled={false} />
+      <Many ref={lumps} args={[GEO.blob, mat('#33302e'), LUMPS]} frustumCulled={false} />
     </>
   );
 }

@@ -2,24 +2,8 @@ import { createContext, useContext, useLayoutEffect, useMemo, useRef, type React
 import * as THREE from 'three';
 import { mergeBufferGeometries as mergeGeometries } from 'three-stdlib';
 import { EditingContext } from './editing';
-
-/** Shared by every merged plain-color part: the part's color is baked into vertex colors. */
-const VERTEX_COLOR_MATERIAL = new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0, flatShading: true, vertexColors: true });
-
-/** A kit-style material whose only visual property is its color: safe to fold into vertex colors. */
-function isPlainColor(m: THREE.Material): m is THREE.MeshStandardMaterial {
-  const s = m as THREE.MeshStandardMaterial;
-  return (
-    s.isMeshStandardMaterial === true &&
-    !s.map &&
-    s.flatShading &&
-    s.emissive.getHex() === 0 &&
-    s.roughness === VERTEX_COLOR_MATERIAL.roughness &&
-    s.metalness === 0 &&
-    !s.transparent &&
-    s.side === THREE.FrontSide
-  );
-}
+import { MoversContext } from './movers';
+import { fillPaint, plainGlow, VERTEX_COLOR_MATERIAL } from './paint';
 
 interface Bucket {
   material: THREE.Material;
@@ -30,14 +14,14 @@ interface Bucket {
 
 /** Adds the meshes under `root` to the buckets as geometry in `toRoot`'s space, and hides the originals. */
 function collect(root: THREE.Object3D, toRoot: THREE.Matrix4, buckets: Map<string, Bucket>, single = false, cast = true) {
-  const color = new THREE.Color();
   root.traverse((o) => {
     const mesh = o as THREE.Mesh;
     if (!mesh.isMesh || (mesh as THREE.InstancedMesh).isInstancedMesh || o.userData.mergedByStatic) return;
     const source = mesh.material as THREE.MeshStandardMaterial;
     // Textured meshes need their UVs, which the merge drops: leave them as they are.
     if (source.map) return;
-    const plain = isPlainColor(source);
+    const glow = plainGlow(source);
+    const plain = glow !== null;
     const material = plain ? VERTEX_COLOR_MATERIAL : source;
     // `single` ignores shadow modes: one mesh per material, casting and receiving, for small things like people and cars
     const key = single ? `${material.uuid}` : `${material.uuid}|${mesh.castShadow}|${mesh.receiveShadow}`;
@@ -49,10 +33,9 @@ function collect(root: THREE.Object3D, toRoot: THREE.Matrix4, buckets: Map<strin
     geo.applyMatrix4(new THREE.Matrix4().multiplyMatrices(toRoot, mesh.matrixWorld));
     if (plain) {
       const n = geo.attributes.position.count;
-      const colors = new Float32Array(n * 3);
-      color.copy(source.color);
-      for (let i = 0; i < n; i++) color.toArray(colors, i * 3);
-      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      const colors = new Float32Array(n * 4);
+      fillPaint(colors, source.color, glow, 0, n);
+      geo.setAttribute('color', new THREE.BufferAttribute(colors, 4));
     }
     b.geos.push(geo);
     mesh.visible = false;
@@ -200,8 +183,8 @@ export function StaticScope({ children }: { children: ReactNode }) {
 
 /**
  * Draws its children as a few merged meshes instead of one mesh each: one per
- * shadow mode for plain-color parts (colors are baked into vertex colors), plus
- * one per glowing or otherwise special material. Use it only around parts that
+ * shadow mode for kit parts (color and glow are baked into vertex colors), plus
+ * one per special material, such as one whose glow changes. Use it only around parts that
  * never move on their own relative to the `<Static>`: no refs, no useFrame on
  * them. Everything inside still reacts to React prop changes, because the merge
  * is redone after every commit of the parent that owns the `<Static>`. Do not nest them.
@@ -223,6 +206,7 @@ export function Static({ children, moving = false, single = false, cast = true }
   const scope = useContext(ScopeContext);
   // the asset editor shows every part as its own mesh, so each can be picked
   const editing = useContext(EditingContext);
+  const movers = useContext(MoversContext);
   const shared = !!scope && !moving;
   useLayoutEffect(() => {
     const root = group.current;
@@ -242,7 +226,10 @@ export function Static({ children, moving = false, single = false, cast = true }
     const { merged, owned } = build(buckets);
     const thaw = freezeOriginals(root, true);
     root.add(merged);
+    // drawn together with everything else that moves; parts with a paint of their own stay as they are
+    const leave = movers ? (merged.children as THREE.Mesh[]).filter((m) => m.material === VERTEX_COLOR_MATERIAL).map((m) => movers.add(m)) : [];
     return () => {
+      leave.forEach((f) => f());
       thaw();
       root.remove(merged);
       owned.forEach((g) => g.dispose());

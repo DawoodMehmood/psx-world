@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { Object3D, type InstancedMesh } from 'three';
 import { GEO, mat } from './kit';
 import { useMotion } from './motion';
+import { Many } from './movers';
 
 interface Props {
   /** Height the water comes out at, and of the pool it falls into. */
@@ -48,5 +49,5 @@ export function FountainWater({ from, to, reach, streams, size, rise }: Props) {
     }
     m.instanceMatrix.needsUpdate = true;
   });
-  return <instancedMesh ref={drops} args={[GEO.blob, mat('#d6f1ff', 0.25), streams * DROPS]} frustumCulled={false} />;
+  return <Many ref={drops} args={[GEO.blob, mat('#d6f1ff', 0.25), streams * DROPS]} frustumCulled={false} />;
 }

@@ -15,6 +15,7 @@ import { STEEL } from './siteFootprints';
 import { BELT_Y, furnaceHeight } from './sitePlan';
 import { pieceShape, SteelPile } from './steel';
 import type { ArchetypeProps } from './types';
+import { Many } from '../movers';
 
 /*
  * Steel mill on the shared plan (see shared.tsx): origin at the lot's back
@@ -249,7 +250,7 @@ function Furnace({ top, accent, working }: { top: number; accent: string; workin
           <Box size={[0.76, 0.03, 0.2]} at={[0.01, 0.1, 0]} color={working ? MOLTEN : '#5a4038'} glow={working ? 0.9 : 0} shadow={false} />
         </Static>
       </group>
-      <instancedMesh ref={smoke} args={[GEO.blob, mat('#a7a5a3'), SMOKE]} frustumCulled={false} />
+      <Many ref={smoke} args={[GEO.blob, mat('#a7a5a3'), SMOKE]} frustumCulled={false} />
     </>
   );
 }
@@ -426,7 +427,7 @@ function CastingBay({ accent, working, cabin }: { accent: string; working: boole
           <Cyl r={0.07} h={0.68} at={[POUR_X + 0.47, 0.92, z]} color={MOLTEN} glow={0.9} low shadow={false} />
         </Static>
       </group>
-      <instancedMesh ref={sparks} args={[GEO.box, SPARK, SPARKS]} frustumCulled={false} />
+      <Many ref={sparks} args={[GEO.box, SPARK, SPARKS]} frustumCulled={false} />
     </>
   );
 }
@@ -588,9 +589,9 @@ function Riders({ steel, accent, few }: { steel: Steel; accent: string; few: boo
   });
   return (
     <>
-      <instancedMesh key={`h${few}`} ref={hot} args={[GEO.box, GLOWING, counts[0] + counts[1]]} frustumCulled={false} />
-      <instancedMesh key={`${steel}${accent}${few}`} ref={done} args={[shape, PACK_PAINT, counts[2]]} frustumCulled={false} castShadow />
-      <instancedMesh ref={steam} args={[GEO.blob, mat('#ffffff'), STEAM]} frustumCulled={false} />
+      <Many key={`h${few}`} ref={hot} args={[GEO.box, GLOWING, counts[0] + counts[1]]} frustumCulled={false} />
+      <Many key={`${steel}${accent}${few}`} ref={done} args={[shape, PACK_PAINT, counts[2]]} frustumCulled={false} castShadow />
+      <Many ref={steam} args={[GEO.blob, mat('#ffffff'), STEAM]} frustumCulled={false} />
     </>
   );
 }

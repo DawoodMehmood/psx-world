@@ -8,6 +8,7 @@ import { Box, Cyl, GEO, type Vec3 } from '../kit';
 import { agentCount, useMotion } from '../motion';
 import { Static } from '../Static';
 import { PACK_PAINT } from './packs';
+import { Many } from '../movers';
 
 /*
  * The see-through rooms of a tech site: a glass hall, and what stands in it.
@@ -165,7 +166,7 @@ export function CodingStudio({ at, accent, seed, dull = false }: { at: readonly 
         ))}
       </GlassHall>
       {CODERS.map((shape, k) => (
-        <instancedMesh
+        <Many
           key={k}
           ref={(el) => {
             people.current[k] = el;
@@ -174,7 +175,7 @@ export function CodingStudio({ at, accent, seed, dull = false }: { at: readonly 
           frustumCulled={false}
         />
       ))}
-      <instancedMesh ref={code} args={[GEO.box, CODE, desks.length * LINES]} frustumCulled={false} />
+      <Many ref={code} args={[GEO.box, CODE, desks.length * LINES]} frustumCulled={false} />
     </>
   );
 }
@@ -290,7 +291,7 @@ export function ServerRacks({ at, w, dark, seed }: { at: Vec3; w: number; dark: 
           </group>
         ))}
       </Static>
-      <instancedMesh ref={leds} args={[GEO.box, LED, n]} frustumCulled={false} />
+      <Many ref={leds} args={[GEO.box, LED, n]} frustumCulled={false} />
     </>
   );
 }

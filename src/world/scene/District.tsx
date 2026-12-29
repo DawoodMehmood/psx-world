@@ -16,6 +16,7 @@ import { glowFor } from '../../engine/visual';
 import { LightPool } from '../effects/LightPool';
 import { ACTIVITY_INTENSITY, agentCount, createMotion, MotionContext, useMotion } from '../motion';
 import { ambient, wobble } from '../calm';
+import { Many } from '../movers';
 
 /*
  * A district's shared life (SPEC §11), in its park: a landmark that works
@@ -77,9 +78,7 @@ export function District({ sector }: { sector: SectorDefinition }) {
         <LightPool at={[0, 0.14, 0]} w={LOT_SIZE} d={LOT_SIZE} />
         {selected && <ParkRing color={sector.color} />}
         <Landmark id={sector.id} color={sector.color} />
-        {LAMPS.map(([x, z]) => (
-          <Lamp key={`${x}${z}`} at={[x, 0, z]} />
-        ))}
+        <Lamps />
         <Bunting mood={state.mood} color={sector.color} />
       </group>
       </StaticScope>
@@ -133,8 +132,8 @@ function Landmark({ id, color }: { id: SectorId; color: string }) {
   }
 }
 
-/** Street lamp whose globe glows bright when the district is up and dim when it is down. */
-function Lamp({ at }: { at: Vec3 }) {
+/** Street lamps whose globes glow bright when the district is up and dim when it is down. */
+function Lamps() {
   const motion = useMotion();
   const glow = useMemo(() => new MeshStandardMaterial({ color: '#ffe3a0', emissive: '#ffd36b', emissiveIntensity: 0.8, flatShading: true }), []);
   // The district's motion carries its lamp glow (0–1) in `jitter`, which a district has no other use for.
@@ -142,13 +141,15 @@ function Lamp({ at }: { at: Vec3 }) {
     glow.emissiveIntensity = 0.1 + motion.jitter * 1.3;
   });
   return (
-    <group position={at}>
-      <Static>
-        <Cyl r={0.12} h={0.15} color="#5f6a70" />
-        <Cyl r={0.05} h={LAMP_H} color="#5f6a70" low />
-      </Static>
-      <mesh geometry={GEO.ball} material={glow} position={[0, LAMP_H + 0.12, 0]} scale={0.18} />
-    </group>
+    <Static>
+      {LAMPS.map(([x, z]) => (
+        <group key={`${x}${z}`} position={[x, 0, z]}>
+          <Cyl r={0.12} h={0.15} color="#5f6a70" />
+          <Cyl r={0.05} h={LAMP_H} color="#5f6a70" low />
+          <mesh geometry={GEO.ball} material={glow} position={[0, LAMP_H + 0.12, 0]} scale={0.18} />
+        </group>
+      ))}
+    </Static>
   );
 }
 
@@ -464,7 +465,7 @@ function CookingPot({ color }: { color: string }) {
           <Box size={[0.42, 0.12, 0.34]} at={[0.42, -0.14, 0]} rot={[0, 0, -0.5]} color="#9a6b40" />
         </Static>
       </group>
-      <instancedMesh ref={steam} args={[GEO.blob, mat('#fbfbf8', 0.12), POT_PUFFS]} frustumCulled={false} />
+      <Many ref={steam} args={[GEO.blob, mat('#fbfbf8', 0.12), POT_PUFFS]} frustumCulled={false} />
     </group>
   );
 }
@@ -641,8 +642,8 @@ function BigComputer({ color }: { color: string }) {
           {/* the keyboard's tray */}
           <Box size={[2.1, 0.16, 0.8]} at={[0, 0.28, 1.33]} color={shade} rounded={0.04} />
         </Static>
-        <instancedMesh ref={code} args={[GEO.box, CODE_PAINT, CODE_LINES.length + 1]} frustumCulled={false} />
-        <instancedMesh ref={keys} args={[GEO.box, mat('#fbf5e4'), KEY_ROWS * KEY_COLS]} frustumCulled={false} />
+        <Many ref={code} args={[GEO.box, CODE_PAINT, CODE_LINES.length + 1]} frustumCulled={false} />
+        <Many ref={keys} args={[GEO.box, mat('#fbf5e4'), KEY_ROWS * KEY_COLS]} frustumCulled={false} />
       </group>
     </group>
   );
@@ -818,7 +819,7 @@ function Anvil({ color }: { color: string }) {
             ))}
           </Static>
         </group>
-        <instancedMesh ref={sparks} args={[GEO.box, mat('#ffc04a', 0.9), STRUCK]} frustumCulled={false} />
+        <Many ref={sparks} args={[GEO.box, mat('#ffc04a', 0.9), STRUCK]} frustumCulled={false} />
       </group>
     </group>
   );

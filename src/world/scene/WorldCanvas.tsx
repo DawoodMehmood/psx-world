@@ -18,6 +18,7 @@ import { isCalm, useCalm } from '../calm';
 import { listenFrom } from '../../sound/control';
 import { PERF } from '../../perf/flag';
 import { LabelProjector } from '../labels';
+import { MoverBatches } from '../movers';
 
 /** Camera sits on the (1, 1, 1) diagonal: a true isometric view. */
 const CAM_DIST = 150;
@@ -55,10 +56,12 @@ export function WorldCanvas() {
       <CameraFly />
       <Ears />
       <Weather />
-      <Ground key={`ground ${city}`} />
-      <Exchange />
-      <Plots key={`plots ${city}`} />
-      <Scenery key={`scenery ${city}`} />
+      <MoverBatches>
+        <Ground key={`ground ${city}`} />
+        <Exchange />
+        <Plots key={`plots ${city}`} />
+        <Scenery key={`scenery ${city}`} />
+      </MoverBatches>
       <LabelProjector />
     </Canvas>
   );

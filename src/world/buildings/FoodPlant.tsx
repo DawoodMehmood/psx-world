@@ -16,6 +16,7 @@ import { ActivityWindows, BAY_Z, BayLines, BayVehicles, ClosedBay, isBuilt, open
 import { FOOD } from './siteFootprints';
 import { BELT_Y, kitchenFloors, siloTall, spiralHeight, spiralTurns, SPIRAL_DROP } from './sitePlan';
 import type { ArchetypeProps } from './types';
+import { Many } from '../movers';
 
 /*
  * Food plant on the shared plan (see shared.tsx): origin at the lot's back
@@ -284,7 +285,7 @@ function Pots({ packs, accent, cooking }: { packs: Packs; accent: string; cookin
           </group>
         ) : null,
       )}
-      <instancedMesh key={cooking} ref={steam} args={[GEO.blob, mat('#fbfbf8', 0.12), cooking * PUFFS]} frustumCulled={false} />
+      <Many key={cooking} ref={steam} args={[GEO.blob, mat('#fbfbf8', 0.12), cooking * PUFFS]} frustumCulled={false} />
     </>
   );
 }
@@ -535,8 +536,8 @@ function Riders({ turns, packs, accent }: { turns: number; packs: Packs; accent:
   });
   return (
     <>
-      <instancedMesh key={`p${n}${packs}`} ref={packed} args={[shapes[0], PACK_PAINT, n]} frustumCulled={false} />
-      <instancedMesh key="c" ref={boxed} args={[shapes[1], PACK_PAINT, cartons]} frustumCulled={false} castShadow />
+      <Many key={`p${n}${packs}`} ref={packed} args={[shapes[0], PACK_PAINT, n]} frustumCulled={false} />
+      <Many key="c" ref={boxed} args={[shapes[1], PACK_PAINT, cartons]} frustumCulled={false} castShadow />
     </>
   );
 }

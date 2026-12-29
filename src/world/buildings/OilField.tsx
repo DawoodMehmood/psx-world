@@ -14,6 +14,7 @@ import { derrickBands, derrickHeight, flareHeight, RIG_FLOOR } from './sitePlan'
 import { crewMax } from '../../engine/visual';
 import { wobble } from '../calm';
 import type { ArchetypeProps } from './types';
+import { Lone } from '../movers';
 
 /*
  * Oil field on the shared plan (see shared.tsx): origin at the lot's back
@@ -339,7 +340,7 @@ function DrillingRig({ h, sections, accent, drilling }: { h: number; sections: n
         </Static>
       </group>
       {/* square, so you can see it turn */}
-      <mesh ref={pipe} geometry={GEO.box} material={mat('#dfe4e6')} scale={[0.11, 1, 0.11]} castShadow />
+      <Lone ref={pipe} geometry={GEO.box} material={mat('#dfe4e6')} scale={[0.11, 1, 0.11]} castShadow />
       <group ref={table} position={[0, RIG_FLOOR, 0]}>
         <Static moving single>
           <Cyl r={0.34} h={0.06} color="#3f3a35" low />
@@ -404,11 +405,13 @@ function Pumpjack({ at, accent, phase, shutIn }: { at: Vec3; accent: string; pha
           </group>
         )}
       </Static>
-      <mesh ref={rod} geometry={GEO.cylLow} material={mat('#cfd4d6')} position={[0.95, 0.9, 0]} scale={[0.03, 0.3, 0.03]} />
+      <Lone ref={rod} geometry={GEO.cylLow} material={mat('#cfd4d6')} position={[0.95, 0.9, 0]} scale={[0.03, 0.3, 0.03]} />
       <group ref={beam} position={[0, 1.35, 0]}>
-        <Box size={[1.9, 0.18, 0.2]} at={[0, -0.09, 0]} color={shutIn ? '#9a948a' : accent} />
-        <Box size={[0.25, 0.55, 0.26]} at={[0.95, -0.35, 0]} color="#3f3a35" rounded={0.05} />
-        <Box size={[0.35, 0.3, 0.3]} at={[-0.85, -0.3, 0]} color="#3f3a35" />
+        <Static moving single>
+          <Box size={[1.9, 0.18, 0.2]} at={[0, -0.09, 0]} color={shutIn ? '#9a948a' : accent} />
+          <Box size={[0.25, 0.55, 0.26]} at={[0.95, -0.35, 0]} color="#3f3a35" rounded={0.05} />
+          <Box size={[0.35, 0.3, 0.3]} at={[-0.85, -0.3, 0]} color="#3f3a35" />
+        </Static>
       </group>
     </group>
   );

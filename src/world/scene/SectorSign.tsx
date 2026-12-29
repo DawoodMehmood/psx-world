@@ -3,6 +3,7 @@ import { CanvasTexture, SRGBColorSpace } from 'three';
 import { signSpot } from '../../config/layout';
 import type { SectorDefinition } from '../../config/sectors';
 import { Ball, Box, Cyl } from '../kit';
+import { Static } from '../Static';
 
 const BOARD_W = 3.6;
 const BOARD_H = 1.2;
@@ -22,16 +23,18 @@ export function Sign({ at: [x, z], text, color }: { at: [number, number]; text: 
   const texture = useSignTexture(text);
   return (
     <group position={[x, 0, z]} rotation={[0, Math.PI / 4, 0]}>
-      {/* posts and stone footings */}
-      {[-BOARD_W / 2 + 0.35, BOARD_W / 2 - 0.35].map((px) => (
-        <group key={px}>
-          <Ball r={0.16} at={[px, 0.05, 0]} color="#a9a397" />
-          <Cyl r={0.07} h={BOARD_Y + BOARD_H + 0.12} at={[px, 0, -0.04]} color="#8a5a34" low />
-        </group>
-      ))}
-      {/* frame and board */}
-      <Box size={[BOARD_W + 0.16, BOARD_H + 0.16, 0.1]} at={[0, BOARD_Y - 0.08, 0]} color="#7a4b2a" rounded={0.04} />
-      <Box size={[BOARD_W, BOARD_H, 0.14]} at={[0, BOARD_Y, 0]} color={color} rounded={0.05} />
+      <Static>
+        {/* posts and stone footings */}
+        {[-BOARD_W / 2 + 0.35, BOARD_W / 2 - 0.35].map((px) => (
+          <group key={px}>
+            <Ball r={0.16} at={[px, 0.05, 0]} color="#a9a397" />
+            <Cyl r={0.07} h={BOARD_Y + BOARD_H + 0.12} at={[px, 0, -0.04]} color="#8a5a34" low />
+          </group>
+        ))}
+        {/* frame and board */}
+        <Box size={[BOARD_W + 0.16, BOARD_H + 0.16, 0.1]} at={[0, BOARD_Y - 0.08, 0]} color="#7a4b2a" rounded={0.04} />
+        <Box size={[BOARD_W, BOARD_H, 0.14]} at={[0, BOARD_Y, 0]} color={color} rounded={0.05} />
+      </Static>
       <mesh position={[0, BOARD_Y + BOARD_H / 2, 0.075]}>
         <planeGeometry args={[BOARD_W - 0.15, BOARD_H - 0.15]} />
         <meshBasicMaterial map={texture} transparent toneMapped={false} />

@@ -56,7 +56,7 @@ describe('mergeStatics', () => {
     expect(meshesOf(mergeStatics([g2], identity, true, true).merged)[0].castShadow).toBe(true);
   });
 
-  it('leaves textured meshes alone, and glowing ones in a mesh of their own', () => {
+  it('leaves textured meshes alone, and ones whose glow may change in a mesh of their own', () => {
     const tex = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), Object.assign(plain(0xffffff), { map: new THREE.Texture() }));
     const glow = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), Object.assign(plain(0xffcc00), { emissive: new THREE.Color(0xffaa00), emissiveIntensity: 1 }));
     const g = group(box(0, 0xff0000), tex, glow);
@@ -64,6 +64,15 @@ describe('mergeStatics', () => {
     expect(tex.visible).toBe(true);
     expect(glow.visible).toBe(false);
     expect(meshesOf(merged)).toHaveLength(2);
+  });
+
+  it('folds a fixed glow in with the plain parts, as the fourth number of its color', () => {
+    const glow = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), Object.assign(plain(0xffcc00), { emissive: new THREE.Color(0xffcc00), emissiveIntensity: 0.6 }));
+    glow.material.userData.fixedGlow = 0.6;
+    const { merged } = mergeStatics([group(box(0, 0xff0000, false), glow)], identity);
+    expect(meshesOf(merged)).toHaveLength(1);
+    const colors = meshesOf(merged)[0].geometry.attributes.color;
+    expect(new Set(Array.from({ length: colors.count }, (_, i) => +colors.getW(i).toFixed(2)))).toEqual(new Set([0, 0.6]));
   });
 
   it('returns the geometries it owns so they can be disposed', () => {

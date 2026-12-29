@@ -17,6 +17,7 @@ import { BAY_Z, BayLines, BayVehicles, ClosedBay, DOCK_X, isBuilt, openBays, run
 import { FUEL } from './siteFootprints';
 import { fuelTankHeight } from './sitePlan';
 import type { ArchetypeProps } from './types';
+import { Many } from '../movers';
 
 /*
  * Fuel depot and petrol station on the shared plan (see shared.tsx): origin at
@@ -814,7 +815,7 @@ function CarWash({ accent, health, seed }: ArchetypeProps) {
             </Static>
           </group>
         )))}
-        <instancedMesh ref={foam} args={[GEO.ball, mat('#ffffff'), FOAM]} frustumCulled={false} />
+        <Many ref={foam} args={[GEO.ball, mat('#ffffff'), FOAM]} frustumCulled={false} />
       </group>
       <Fleet kind="cars" max={WASHED} place={place} />
     </>
@@ -899,7 +900,7 @@ function Shop({ accent, health, seed }: ArchetypeProps) {
           </group>
         )),
       )}
-      <instancedMesh ref={steam} args={[GEO.blob, mat('#ffffff'), PUFFS]} frustumCulled={false} />
+      <Many ref={steam} args={[GEO.blob, mat('#ffffff'), PUFFS]} frustumCulled={false} />
     </group>
   );
 }

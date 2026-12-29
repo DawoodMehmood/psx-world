@@ -16,6 +16,7 @@ import { BANK } from './siteFootprints';
 import { BANK_LOBBY, bankFloors, bankWalls, STOREY } from './sitePlan';
 import type { ArchetypeProps } from './types';
 import { COIN_R, coinAt, COINS, doorAt, TRACK_LENGTH, trackAt, wheelAt } from './vault';
+import { Many } from '../movers';
 
 /*
  * Bank on the shared plan (see shared.tsx): origin at the lot's back corner,
@@ -401,7 +402,7 @@ function Strongroom({ accent, working }: { accent: string; working: boolean }) {
           </group>
         </group>
       </group>
-      <instancedMesh ref={coins} args={[COIN, COIN_PAINT, COINS]} castShadow frustumCulled={false} />
+      <Many ref={coins} args={[COIN, COIN_PAINT, COINS]} castShadow frustumCulled={false} />
     </>
   );
 }

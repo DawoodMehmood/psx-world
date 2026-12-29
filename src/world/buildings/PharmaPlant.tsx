@@ -15,6 +15,7 @@ import { ActivityWindows, BAY_Z, BayLines, BayVehicles, ClosedBay, isBuilt, open
 import { PHARMA } from './siteFootprints';
 import { BELT_Y, capsuleHeight, labFloors } from './sitePlan';
 import type { ArchetypeProps } from './types';
+import { Many } from '../movers';
 
 /*
  * Pharmaceutical plant on the shared plan (see shared.tsx): origin at the
@@ -312,7 +313,7 @@ function Flasks({ accent, working }: { accent: string; working: number }) {
       </Static>
       {x.map((px, i) =>
         i < working ? (
-          <instancedMesh
+          <Many
             key={px}
             ref={(el) => {
               bubbles.current[i] = el;
@@ -386,7 +387,7 @@ function CapsuleTower({ top, accent }: { top: number; accent: string }) {
         <mesh geometry={GEO.cyl} material={GLASS} position={[0, (mid + high) / 2 + 0.04, 0]} scale={[BODY, high - mid - 0.08, BODY]} castShadow />
         <mesh geometry={GEO.dome} material={GLASS} position={[0, high, 0]} scale={BODY} castShadow />
       </group>
-      <instancedMesh key={accent} ref={granules} args={[shape, PACK_PAINT, GRANULES]} frustumCulled={false} />
+      <Many key={accent} ref={granules} args={[shape, PACK_PAINT, GRANULES]} frustumCulled={false} />
     </>
   );
 }
@@ -470,7 +471,7 @@ function Riders({ doses, accent }: { doses: Doses; accent: string }) {
   return (
     <>
       {shapes.map((shape, k) => (
-        <instancedMesh
+        <Many
           key={`${k}${kinds[k]}${accent}`}
           ref={(el) => {
             refs.current[k] = el;

@@ -18,6 +18,7 @@ import { COOKING, PACK_PAINT, packShape } from '../buildings/packs';
 import { BANK, FERT, FOOD, FUEL, OIL, PHARMA, POWER, TECH, TEX, yardSpots } from '../buildings/siteFootprints';
 import { PYLON_H } from '../buildings/sitePlan';
 import { eventPosts, postOffset, POST_BASE_R } from './posts';
+import { Many } from '../movers';
 
 /** Effects are placed in coordinates centered on the site; `size` is the site's side. */
 type EffectProps = { magnitude: number; top: number; accent: string; seed: number; size: number; depth: number; archetype: Archetype; makes?: Makes; packs?: Packs; doses?: Doses; steel?: Steel; fuel?: Fuel };
@@ -123,7 +124,7 @@ function Fireworks({ magnitude, top, seed, palette = CONFETTI }: EffectProps & {
     }
     mesh.current.instanceMatrix.needsUpdate = true;
   });
-  return <instancedMesh ref={mesh} args={[GEO.box, material, count]} frustumCulled={false} />;
+  return <Many ref={mesh} args={[GEO.box, material, count]} frustumCulled={false} />;
 }
 
 /** Big drop: a warning siren on a post and dark smoke rising from the plant. */
@@ -236,10 +237,12 @@ function GoldRing({ top }: EffectProps) {
   return (
     <group ref={ring}>
       <mesh geometry={geo} material={gold} rotation={[Math.PI / 2, 0, 0]} />
-      {Array.from({ length: 6 }, (_, i) => {
-        const a = (i / 6) * Math.PI * 2;
-        return <Box key={i} size={[0.22, 0.22, 0.22]} at={[Math.cos(a) * 1.3, 0.1, Math.sin(a) * 1.3]} rot={[0.7, a, 0.7]} color="#fff2b0" glow={1} shadow={false} />;
-      })}
+      <Static moving>
+        {Array.from({ length: 6 }, (_, i) => {
+          const a = (i / 6) * Math.PI * 2;
+          return <Box key={i} size={[0.22, 0.22, 0.22]} at={[Math.cos(a) * 1.3, 0.1, Math.sin(a) * 1.3]} rot={[0.7, a, 0.7]} color="#fff2b0" glow={1} shadow={false} />;
+        })}
+      </Static>
     </group>
   );
 }
@@ -268,7 +271,7 @@ function RainCloud({ top, at = [0, 0] }: EffectProps & { at?: [number, number] }
         <Ball r={0.6} at={[0.8, -0.1, 0.2]} color="#a9b1ba" />
         <Ball r={0.55} at={[-0.8, -0.1, -0.1]} color="#8f98a2" />
       </Static>
-      <instancedMesh key={n} ref={drops} args={[GEO.box, mat('#6fa8dc'), n]} frustumCulled={false} />
+      <Many key={n} ref={drops} args={[GEO.box, mat('#6fa8dc'), n]} frustumCulled={false} />
     </group>
   );
 }
@@ -408,7 +411,7 @@ function Notes({ count, fly }: { count: number; fly: (i: number, seconds: number
     }
     m.instanceMatrix.needsUpdate = true;
   });
-  return <instancedMesh ref={mesh} args={[NOTE, material, count]} frustumCulled={false} />;
+  return <Many ref={mesh} args={[NOTE, material, count]} frustumCulled={false} />;
 }
 
 /** Banks, big move up: a fountain of gold coins out of the head office's roof, and banknotes fluttering down all round. */
@@ -440,7 +443,7 @@ function MoneyFountain({ magnitude, top, seed, size, depth }: EffectProps) {
   });
   return (
     <>
-      <instancedMesh ref={coins} args={[COIN, COIN_PAINT, n]} frustumCulled={false} />
+      <Many ref={coins} args={[COIN, COIN_PAINT, n]} frustumCulled={false} />
       <Notes
         count={particles(Math.round(16 + magnitude * 18), calm)}
         fly={(i, t, o) => {
@@ -644,7 +647,7 @@ function ErrorWindows(p: EffectProps) {
   return (
     <>
       <Alarm {...p} smoke={false} />
-      <instancedMesh ref={mesh} args={[ERROR_WINDOW, PACK_PAINT, n]} frustumCulled={false} />
+      <Many ref={mesh} args={[ERROR_WINDOW, PACK_PAINT, n]} frustumCulled={false} />
     </>
   );
 }
@@ -715,8 +718,8 @@ function Beanstalk(p: EffectProps) {
   return (
     <>
       <group position={[x, 0, z]}>
-        <instancedMesh ref={vine} args={[GEO.blob, mat('#3f9a3a'), VINE_STEPS]} frustumCulled={false} castShadow />
-        <instancedMesh ref={leaves} args={[GEO.blob, mat('#7cc647'), LEAVES]} frustumCulled={false} />
+        <Many ref={vine} args={[GEO.blob, mat('#3f9a3a'), VINE_STEPS]} frustumCulled={false} castShadow />
+        <Many ref={leaves} args={[GEO.blob, mat('#7cc647'), LEAVES]} frustumCulled={false} />
         <group ref={flower} position={[0, height + 0.9, 0]}>
           {/* turned to face the camera */}
           <group rotation={[0, Math.PI / 4, 0]}>
@@ -783,7 +786,7 @@ function Surge(p: EffectProps) {
   });
   return (
     <>
-      <instancedMesh ref={mesh} args={[GEO.box, material, arcs * ARC_STEPS]} frustumCulled={false} />
+      <Many ref={mesh} args={[GEO.box, material, arcs * ARC_STEPS]} frustumCulled={false} />
       <Fireworks {...p} palette={ARC_COLORS} />
     </>
   );
@@ -836,8 +839,8 @@ function SkyLoop(p: EffectProps) {
     <>
       {/* tipped toward the camera, so the whole loop shows */}
       <group position={[0, top + 2.4, 0]} rotation={[0.16, 0, -0.16]}>
-        <instancedMesh ref={road} args={[GEO.box, mat('#4a4f57'), ROAD]} frustumCulled={false} castShadow />
-        <instancedMesh ref={kerbs} args={[GEO.box, mat('#ffffff'), ROAD * 2]} frustumCulled={false} />
+        <Many ref={road} args={[GEO.box, mat('#4a4f57'), ROAD]} frustumCulled={false} castShadow />
+        <Many ref={kerbs} args={[GEO.box, mat('#ffffff'), ROAD * 2]} frustumCulled={false} />
         <Fleet
           kind={kind}
           max={RACERS}
@@ -905,8 +908,8 @@ function Breakdown(p: EffectProps) {
   return (
     <>
       <Alarm {...p} smoke={false} />
-      <instancedMesh ref={hazards} args={[GEO.box, lights, spots.length * 2]} frustumCulled={false} />
-      <instancedMesh key={n} ref={steam} args={[GEO.ball, mat('#eceff0', 0.12), n]} frustumCulled={false} />
+      <Many ref={hazards} args={[GEO.box, lights, spots.length * 2]} frustumCulled={false} />
+      <Many key={n} ref={steam} args={[GEO.ball, mat('#eceff0', 0.12), n]} frustumCulled={false} />
     </>
   );
 }
@@ -986,10 +989,10 @@ function FlyingCarpets(p: EffectProps) {
   });
   return (
     <>
-      <instancedMesh key={`c${n}`} ref={cloth} args={[GEO.box, mat('#ffffff'), n * WEAVE]} frustumCulled={false} castShadow />
-      <instancedMesh key={`b${n}`} ref={border} args={[GEO.box, mat('#ffffff'), n * WEAVE]} frustumCulled={false} />
-      <instancedMesh key={`r${n}`} ref={riders} args={[GEO.cylLow, mat('#ffffff'), n]} frustumCulled={false} />
-      <instancedMesh key={`h${n}`} ref={heads} args={[GEO.ball, mat('#c98d62'), n]} frustumCulled={false} />
+      <Many key={`c${n}`} ref={cloth} args={[GEO.box, mat('#ffffff'), n * WEAVE]} frustumCulled={false} castShadow />
+      <Many key={`b${n}`} ref={border} args={[GEO.box, mat('#ffffff'), n * WEAVE]} frustumCulled={false} />
+      <Many key={`r${n}`} ref={riders} args={[GEO.cylLow, mat('#ffffff'), n]} frustumCulled={false} />
+      <Many key={`h${n}`} ref={heads} args={[GEO.ball, mat('#c98d62'), n]} frustumCulled={false} />
       <Fireworks {...p} top={top + 1} palette={colors} />
     </>
   );
@@ -1178,7 +1181,7 @@ function Popcorn(p: EffectProps) {
   });
   return (
     <>
-      <instancedMesh key={n} ref={mesh} args={[shape, PACK_PAINT, n]} frustumCulled={false} castShadow />
+      <Many key={n} ref={mesh} args={[shape, PACK_PAINT, n]} frustumCulled={false} castShadow />
       <Fireworks {...p} top={top + 0.4} palette={POPCORN_COLORS} />
     </>
   );
@@ -1246,8 +1249,8 @@ function BoilOver(p: EffectProps) {
     <>
       <Alarm {...p} smoke={false} />
       <group position={[ox, 0, oz]}>
-        <instancedMesh ref={froth} args={[GEO.ball, mat(color), FROTH]} frustumCulled={false} castShadow />
-        <instancedMesh ref={spill} args={[GEO.cyl, mat(color), SPILL.length]} frustumCulled={false} receiveShadow />
+        <Many ref={froth} args={[GEO.ball, mat(color), FROTH]} frustumCulled={false} castShadow />
+        <Many ref={spill} args={[GEO.cyl, mat(color), SPILL.length]} frustumCulled={false} receiveShadow />
       </group>
     </>
   );
@@ -1332,7 +1335,7 @@ function CapsuleBurst(p: EffectProps) {
   return (
     <>
       {[0, 1].map((side) => (
-        <instancedMesh
+        <Many
           key={`${side}${n}`}
           ref={(el) => {
             halves.current[side] = el;
@@ -1342,7 +1345,7 @@ function CapsuleBurst(p: EffectProps) {
           castShadow
         />
       ))}
-      <instancedMesh key={`b${n}`} ref={beads} args={[GEO.blob, HALF, n * BEADS]} frustumCulled={false} />
+      <Many key={`b${n}`} ref={beads} args={[GEO.blob, HALF, n * BEADS]} frustumCulled={false} />
       <Fireworks {...p} top={top + 0.4} palette={[...CAPSULE_COLORS, '#ffffff']} />
     </>
   );
@@ -1384,7 +1387,7 @@ function PillSpill(p: EffectProps) {
   return (
     <>
       <Alarm {...p} smoke={false} />
-      <instancedMesh key={`${n}${accent}`} ref={mesh} args={[shape, PACK_PAINT, n]} frustumCulled={false} receiveShadow />
+      <Many key={`${n}${accent}`} ref={mesh} args={[shape, PACK_PAINT, n]} frustumCulled={false} receiveShadow />
     </>
   );
 }
@@ -1450,7 +1453,7 @@ function GirderTower(p: EffectProps) {
   });
   return (
     <>
-      <instancedMesh key={girders.length} ref={mesh} args={[GEO.box, GIRDER, girders.length]} frustumCulled={false} castShadow />
+      <Many key={girders.length} ref={mesh} args={[GEO.box, GIRDER, girders.length]} frustumCulled={false} castShadow />
       <Fireworks {...p} top={height - 0.6} palette={SPARK_COLORS} />
     </>
   );
@@ -1528,10 +1531,10 @@ function MeltSpill(p: EffectProps) {
     <>
       <Alarm {...p} smoke={false} />
       <group position={[ox, 0, oz]}>
-        <instancedMesh ref={rim} args={[GEO.cyl, MELT_RIM, MELT.length]} frustumCulled={false} />
-        <instancedMesh ref={core} args={[GEO.cyl, MELT_CORE, MELT.length]} frustumCulled={false} />
-        <instancedMesh key={`s${n}`} ref={spits} args={[GEO.box, MELT_CORE, n]} frustumCulled={false} />
-        <instancedMesh key={`w${n}`} ref={steam} args={[GEO.blob, mat('#e9e6e2'), n]} frustumCulled={false} />
+        <Many ref={rim} args={[GEO.cyl, MELT_RIM, MELT.length]} frustumCulled={false} />
+        <Many ref={core} args={[GEO.cyl, MELT_CORE, MELT.length]} frustumCulled={false} />
+        <Many key={`s${n}`} ref={spits} args={[GEO.box, MELT_CORE, n]} frustumCulled={false} />
+        <Many key={`w${n}`} ref={steam} args={[GEO.blob, mat('#e9e6e2'), n]} frustumCulled={false} />
       </group>
     </>
   );
@@ -1629,7 +1632,7 @@ function Balloons(p: EffectProps) {
           castShadow
         />
       ))}
-      <instancedMesh ref={flames} args={[GEO.cone, FLAME, FLEET.length]} frustumCulled={false} />
+      <Many ref={flames} args={[GEO.cone, FLAME, FLEET.length]} frustumCulled={false} />
       <Fireworks {...p} palette={GOLD} />
     </>
   );
@@ -1735,9 +1738,9 @@ function LooseHoses(p: EffectProps) {
     <>
       <Alarm {...p} smoke={false} />
       <group position={[ox, 0, oz]}>
-        <instancedMesh ref={hose} args={[GEO.cylLow, network ? mat('#e3b52e') : RUBBER, count * JOINTS]} frustumCulled={false} castShadow />
-        <instancedMesh key={n} ref={drops} args={[GEO.blob, mat(color), n]} frustumCulled={false} />
-        {!gas && <instancedMesh ref={puddles} args={[GEO.cyl, mat('#a8741c'), PUDDLES.length]} frustumCulled={false} />}
+        <Many ref={hose} args={[GEO.cylLow, network ? mat('#e3b52e') : RUBBER, count * JOINTS]} frustumCulled={false} castShadow />
+        <Many key={n} ref={drops} args={[GEO.blob, mat(color), n]} frustumCulled={false} />
+        {!gas && <Many ref={puddles} args={[GEO.cyl, mat('#a8741c'), PUDDLES.length]} frustumCulled={false} />}
       </group>
     </>
   );

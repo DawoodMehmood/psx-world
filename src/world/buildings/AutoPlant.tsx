@@ -408,7 +408,9 @@ function Robot({ x, phase }: { x: number; phase: number }) {
             <Box size={[0.07, 0.24, 0.07]} at={[0, -0.24, 0.62]} color="#4c4f56" />
           </Static>
           <group ref={spark} position={[0, -0.26, 0.62]}>
-            <Box size={[0.16, 0.16, 0.16]} at={[0, -0.08, 0]} rot={[0.7, 0.3, 0.7]} color="#fff3a0" glow={1.4} shadow={false} />
+            <Static moving>
+              <Box size={[0.16, 0.16, 0.16]} at={[0, -0.08, 0]} rot={[0.7, 0.3, 0.7]} color="#fff3a0" glow={1.4} shadow={false} />
+            </Static>
           </group>
         </group>
       </group>

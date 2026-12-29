@@ -185,9 +185,13 @@ export function TowerCrane({ at, height, working }: { at: Vec3; height: number; 
           <Box size={[0.45, 0.35, 0.4]} at={[-1.2, 0.05, 0]} color="#8a8174" />
         </Static>
         <group position={[2.6, 0.3, 0]}>
-          <Box size={[0.02, 1.2, 0.02]} at={[0, -1.2, 0]} color="#3a3a3a" shadow={false} />
+          <Static moving>
+            <Box size={[0.02, 1.2, 0.02]} at={[0, -1.2, 0]} color="#3a3a3a" shadow={false} />
+          </Static>
           <group ref={hook} position={[0, -1.2, 0]}>
-            <Box size={[0.14, 0.14, 0.14]} color="#d94b3d" shadow={false} />
+            <Static moving>
+              <Box size={[0.14, 0.14, 0.14]} color="#d94b3d" shadow={false} />
+            </Static>
           </group>
         </group>
       </group>

@@ -6,10 +6,12 @@ import { HEALTH, type SlotState } from '../../engine/types';
 import { CREW, movingVehicles, openBayCount, runningCount } from '../../engine/visual';
 import { ConstructionSlot } from '../construction/ConstructionSlot';
 import { Box, Cone, Cyl, GEO, mat, type Vec3 } from '../kit';
+import { Static } from '../Static';
 import { useMotion } from '../motion';
 import { useDraft } from '../editDraft';
 import { BAY_Z, BUILD_W, DOCK_X, STREET_X, TIER_BAYS } from './sitePlan';
 import type { ArchetypeProps } from './types';
+import { Many } from '../movers';
 
 /*
  * Pieces every site archetype shares: the expansion-slot list, decline rules,
@@ -133,7 +135,7 @@ export function Weeds({ depth, seed, colors = ['#79a845', '#8fbd52', '#6a9a3c'] 
     return Array.from({ length: Math.round(depth * 2.5) }, () => ({ x: 0.3 + rng() * (BUILD_W - 0.6), z: 0.3 + rng() * (depth - 0.6), s: 0.7 + rng() * 0.6 }));
   }, [depth, seed]);
   return (
-    <>
+    <Static>
       {tufts.map(({ x, z, s }, i) => (
         <group key={i} position={[x, 0, z]} scale={s}>
           <Cone r={0.09} h={0.28} at={[0, 0, 0]} color={colors[0]} />
@@ -141,7 +143,7 @@ export function Weeds({ depth, seed, colors = ['#79a845', '#8fbd52', '#6a9a3c'] 
           <Cone r={0.06} h={0.18} at={[-0.06, 0, 0.09]} color={colors[2]} />
         </group>
       ))}
-    </>
+    </Static>
   );
 }
 
@@ -340,8 +342,8 @@ export function ActivityWindows(props: {
   return (
     // one group carries the source id, so the editor picks and moves both meshes as one wall of windows
     <group userData={__src ? { src: __src } : undefined}>
-      <instancedMesh key={`l${windows.length}`} ref={litMesh} args={[GEO.box, lit, windows.length]} frustumCulled={false} />
-      <instancedMesh key={`d${windows.length}`} ref={darkMesh} args={[GEO.box, dark, windows.length]} frustumCulled={false} />
+      <Many key={`l${windows.length}`} ref={litMesh} args={[GEO.box, lit, windows.length]} frustumCulled={false} />
+      <Many key={`d${windows.length}`} ref={darkMesh} args={[GEO.box, dark, windows.length]} frustumCulled={false} />
     </group>
   );
 }

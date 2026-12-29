@@ -5,6 +5,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Static } from './Static';
 import { useDraft, useDraftsVersion } from './editDraft';
 import { collectParts, partsSignature, type InstancePart } from './instances';
+import { Many } from './movers';
 
 /**
  * Low-poly building kit. Every shape shares a unit geometry and a cached
@@ -28,6 +29,8 @@ export function mat(color: string, glow = 0): THREE.MeshStandardMaterial {
       emissive: glow > 0 ? new THREE.Color(color) : new THREE.Color(0),
       emissiveIntensity: glow,
     });
+    // never changed after this, so a merge may bake the glow in (Static.tsx)
+    m.userData.fixedGlow = glow;
     materials.set(key, m);
   }
   return m;
@@ -209,7 +212,7 @@ export function Trees({ trees }: { trees: TreeSpec[] }) {
         <TreeModel color="#ffffff" />
       </group>
       {parts.map((part, p) => (
-        <instancedMesh
+        <Many
           key={`${p}:${trees.length}:${parts.length}`}
           ref={(el) => {
             meshes.current[p] = el;

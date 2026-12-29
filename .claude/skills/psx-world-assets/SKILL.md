@@ -24,6 +24,18 @@ These are goals, not implementation rules. The current approach (`src/world/kit.
 Baseline scene: default scenario at tick 0, 1024×768 viewport, devicePixelRatio 2, dev server (not a production build), run in the in-app browser pane. 3,378 meshes, 254 geometries, 215 materials, 1 instanced mesh (0 instances at tick 0), 1 directional and 1 hemisphere light. Turning the directional light's shadows off dropped calls to ~2,700 and triangles to ~215,000 but did not change fps, so the limit looks like per-draw-call CPU cost, not the GPU.
 
 ## Progress log
+- 2026-12-29 (desktop, speed pass with 12 districts, no change to the look): production builds of `88f06b6` and this pass run back to back, headless Chrome, 1440×900 at devicePixelRatio 2, `?perf`, Mac load about 4-5. Triangles unchanged.
+
+  | View | Draw calls | Time to draw |
+  |---|---|---|
+  | Opening | 2,340 → 615 | 7.8 → 4.8 ms |
+  | Whole city | 2,785 → 694 | 8.8 → 4.9 ms |
+  | Close up | 880 → 253 | 4.8 → 4.0 ms |
+  | Storm, day 15 | 3,350 → 983 | 12.6 → 6.7 ms |
+  | Day 40 | 3,294 → 656 | 10.9 → 6.0 ms |
+
+  What did it: (1) every `<Static moving>` in the city (people, vehicles, buckets, wheels) is drawn in one `BatchedMesh` per shadow mode, ~1,100 meshes → 4 (`src/world/movers.tsx`). (2) A fixed glow (`mat(color, glow)`) is baked into the fourth number of the vertex color (`src/world/paint.ts`), so glowing parts merge with the rest; a glow that changes needs its own material, as before. (3) `<Many>` instead of `<instancedMesh>` (windows, legs, steam, sparks) and `<Lone>` instead of a loose `<mesh ref>` are drawn as one instanced mesh per shape and shadow mode over the city. (4) Loose parts wrapped in `Static`: the weeds on struggling yards (630 meshes on day 40), park lamps, sector signs, pumpjack beams, the excavator.
+  Left: ~300 merged meshes (about four per plot), ~100 instanced meshes with a shape or paint of their own, and triangles, now the likeliest next saving (round rolls, thread cones, high-segment cylinders). Comparing pictures of two builds: same tick, same camera, one run each; only moving things should differ.
 - 2026-12-29 (desktop, oil's open derrick and pipes, cement's open preheaters): no change in speed, old and new builds measured back to back on a busy Mac (load 4 to 7). Opening view 2,346 → 2,340 draw calls, 1,946k → 1,968k triangles, 9.5 → 9.2 ms; day 15 storm 14.7 → 15.0 ms, 55 → 54 fps; day 40 13.2 → 14.0 ms. The Mac's load alone adds about 30% to the ms, so compare builds in the same sitting, not against older entries.
 - 2026-12-29 (desktop, tech rebuilt; same map and method as the entries below): 60 fps in seven of eight views, 59 panning, no hitches. Opening view 2,306 → 2,338 draw calls, 1,924k → 1,936k triangles, 7.1 ms to draw; whole city 2,783 calls, 7.7 ms; day 15 storm 3,348 calls, 11.2 ms; day 40 3,297 calls, 9.9 ms.
 - 2026-12-29 (desktop, the bank district rebuilt; still 69 companies): same setup as the entry below, one run. 60 fps in seven of the eight views, 59 while panning and playing (lowest 49), no hitches. Against the run just before it: opening view 2,196 → 2,308 draw calls, 1,869k → 1,898k triangles, 7.0 ms to draw; whole city 2,642 → 2,754 calls, 7.8 ms; day 15 storm 3,268 → 3,393 calls, 11.6 ms; day 40 3,152 → 3,255 calls, 9.5 ms. The cause is about 17 more calls per bank site: each has more moving parts (vault door, coins, lift, queues).
@@ -48,7 +60,7 @@ Baseline scene: default scenario at tick 0, 1024×768 viewport, devicePixelRatio
 - 2026-11-01: `Static` now bakes plain colors into vertex colors, so each merged group is a few meshes, not one per color. Also wrapped: workers, cars, vans, tankers and mixer trucks (the moving group is outside `Static`, the body inside), trees, tarps, construction sites, scaffolds, crane tower and jib, site expansions, the Exchange, district landmarks, lamps and parks. Lot trees use instanced `Trees`. Windows (`ActivityWindows`) are two instanced meshes (lit and dark) split by a per-frame count, so no per-window material swaps. Measured with the dev server at 1024×768: ~990 draw calls at tick 0 (from ~4,000), ~1,375 at day 40. Triangles barely changed (~308,000 at tick 0), so the next target is geometry detail: rounded boxes and high-segment cylinders, plus the 4096 shadow map. Never nest `Static`. Left alone: the derrick (own materials), glow materials, textured TO LET boards, bunting, jets, flames, kiln glow, flags, weather.
 
 ## Biggest known opportunity
-Merging is done (`Static`, `StaticScope`); triangles are now the number furthest from its target. Next levers, from the 2026-11-23 perf pass: instance the workers, instance server lights and window sets per plot, and a far-away version of each plot when zoomed out. Measure on a real phone first; that has never been done. Open the site there with `?perf` (`src/perf/`), press Start and copy the result. The in-app browser pane throttles frames while hidden (the test then says UNRELIABLE).
+Merging is done (`Static`, `StaticScope`); triangles are now the number furthest from its target. Next levers: simpler round shapes, and a far-away version of each plot when zoomed out. Measure on a real phone first; that has never been done. Open the site there with `?perf` (`src/perf/`), press Start and copy the result. The in-app browser pane throttles frames while hidden (the test then says UNRELIABLE).
 
 Reference run, 2026-12-28, production build, headless Chrome on an M2 Max, 375×667 drawn at 2×: 60 fps (the display cap) in seven of eight views, close-up 56 with 2 hitches (one run, cause not known). Averaged calls: opening ~1,000, storm on day 15 ~1,880 (the heaviest), day 40 ~1,240. A Mac says nothing about phone speed; compare calls and triangles only.
 
@@ -66,7 +78,7 @@ Dev server exposes `window.__psx` (the R3F state). In the browser console or via
 Re-measure the same scenario after every optimization, and record the new baseline in the table above. Use the `threejs-debug-profiler` and `threejs-performance` skills for method.
 
 ## Rules of thumb
-- New repeated things (people, cars, trees, lamps, particles) use instancing from the start.
+- New repeated things (people, cars, trees, lamps, particles) use instancing from the start: `<Many>`, not `<instancedMesh>`. A single moving shape is a `<Lone>`, a moving thing of several parts goes in `<Static moving single>`. All three are drawn together city-wide. A glowing `<Many>` cannot tint its copies: use a white one without glow, or its own material.
 - Share geometries and materials; never create them inside render or `useFrame`.
 - No new shadow casters for small props.
 - A change that raises draw calls or triangles noticeably needs a stated reason.

@@ -4,6 +4,7 @@ import { BufferAttribute, Color, Euler, Matrix4, MeshStandardMaterial, Object3D,
 import { mergeBufferGeometries } from 'three-stdlib';
 import type { Makes } from '../../config/companies';
 import { Box, Cyl, GEO, mat, type Vec3 } from '../kit';
+import { Many } from '../movers';
 
 /*
  * What an automobile plant builds: cars, motorbikes, tractors or trucks. Each
@@ -156,8 +157,8 @@ export function Fleet({ kind, max, place, cast = true }: { kind: ProductKind; ma
   });
   return (
     <>
-      <instancedMesh key={`p${kind}${max}`} ref={paint} args={[geo.paint, mat('#ffffff'), max]} frustumCulled={false} castShadow={cast} />
-      <instancedMesh key={`d${kind}${max}`} ref={detail} args={[geo.detail, DETAIL, max]} frustumCulled={false} />
+      <Many key={`p${kind}${max}`} ref={paint} args={[geo.paint, mat('#ffffff'), max]} frustumCulled={false} castShadow={cast} />
+      <Many key={`d${kind}${max}`} ref={detail} args={[geo.detail, DETAIL, max]} frustumCulled={false} />
     </>
   );
 }

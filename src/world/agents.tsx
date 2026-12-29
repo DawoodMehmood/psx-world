@@ -12,6 +12,7 @@ import { CROSS_GREEN, Pack } from './buildings/packs';
 import { FuelGoods } from './buildings/fuels';
 import { SteelPile } from './buildings/steel';
 import { RollPrint, SPOOL_R } from './buildings/prints';
+import { Many } from './movers';
 
 const HELMETS = ['#ffcf3a', '#ffffff', '#ff8a2a'];
 
@@ -118,7 +119,7 @@ export function Workers({ lanes, max, min = 0, office = false }: { lanes: Lane[]
         </group>
       ))}
       {/* never culled: the legs are spread over the whole plot, and they start out with no one drawn */}
-      <instancedMesh key={max} ref={legs} args={[GEO.cylLow, mat(office ? OFFICE_LEGS : WORKER_LEGS), max * 2]} count={0} frustumCulled={false} receiveShadow />
+      <Many key={max} ref={legs} args={[GEO.cylLow, mat(office ? OFFICE_LEGS : WORKER_LEGS), max * 2]} count={0} frustumCulled={false} receiveShadow />
     </>
   );
 }

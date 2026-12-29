@@ -13,6 +13,7 @@ import { ActivityWindows, BAY_Z, BayLines, BayVehicles, ClosedBay, isBuilt, open
 import { FERT } from './siteFootprints';
 import { prillTowerBands, prillTowerHeight } from './sitePlan';
 import type { ArchetypeProps } from './types';
+import { Many } from '../movers';
 
 /*
  * Fertilizer plant on the shared plan (see shared.tsx): origin at the lot's
@@ -210,7 +211,7 @@ function PrillTower({ at, r, height, bands, accent, onBelt = false }: { at: [num
         </group>
       </Static>
       <group rotation={[0, Math.PI / 4, 0]}>
-        <instancedMesh ref={pellets} args={[GEO.ball, mat('#ffffff', 0.35), PELLETS]} frustumCulled={false} />
+        <Many ref={pellets} args={[GEO.ball, mat('#ffffff', 0.35), PELLETS]} frustumCulled={false} />
       </group>
     </group>
   );
@@ -269,7 +270,7 @@ function PelletBelt({ accent }: { accent: string }) {
         {/* the opening in the hall's back wall */}
         <Box size={[w + 0.16, 0.5, 0.06]} at={[turn, 0.3, to]} color="#3f4548" shadow={false} />
       </Static>
-      <instancedMesh ref={loads} args={[GEO.blob, mat('#ffffff', 0.15), LOADS]} frustumCulled={false} />
+      <Many ref={loads} args={[GEO.blob, mat('#ffffff', 0.15), LOADS]} frustumCulled={false} />
     </>
   );
 }
@@ -367,7 +368,7 @@ function DustVent({ y, running }: { y: number; running: boolean }) {
         <Cyl r={0.17} h={0.1} at={[0, y + 0.5, 0]} color="#5d686c" shadow={false} />
         <Cone r={0.36} h={0.2} at={[0, y + 0.58, 0]} color="#8f9b9f" />
       </Static>
-      <instancedMesh ref={dust} args={[GEO.blob, mat('#fbfaf4', 0.12), DUST]} frustumCulled={false} />
+      <Many ref={dust} args={[GEO.blob, mat('#fbfaf4', 0.12), DUST]} frustumCulled={false} />
     </>
   );
 }
@@ -403,7 +404,7 @@ function SackBelt({ from, to, running, accent }: { from: number; to: number; run
           <Box key={x} size={[0.08, 0.38, 0.36]} at={[x, 0, 0]} color="#7c847f" />
         ))}
       </Static>
-      <instancedMesh ref={sacks} args={[GEO.box, mat(SACK), SACKS]} frustumCulled={false} />
+      <Many ref={sacks} args={[GEO.box, mat(SACK), SACKS]} frustumCulled={false} />
     </>
   );
 }

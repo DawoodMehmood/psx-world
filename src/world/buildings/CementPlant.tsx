@@ -14,6 +14,7 @@ import { UpgradeSite } from '../construction/UpgradeSite';
 import { dumpDrop, flowPhase } from '../flow';
 import { BURNER_X, EXCAVATOR, FEED_BELT, HALL_X, HALL_Z, HOPPER, HOPPER_OPENING, KILN_CX, KILN_LEN, KILN_Z, PACKING, PREHEATER_X, preheaterFloors, preheaterHeight, PREHEATER_ROOM, QUARRY, SILO_R, SILO_X, siloBands, siloHeight, STOCKPILES } from './sitePlan';
 import type { ArchetypeProps } from './types';
+import { Lone } from '../movers';
 
 /*
  * Cement site on the shared plan (see shared.tsx): origin at the lot's back
@@ -486,18 +487,26 @@ function Excavator() {
   });
   return (
     <group position={[EXCAVATOR[0], 0.04, EXCAVATOR[1]]} scale={1.5}>
-      <Box size={[1.1, 0.24, 0.6]} color="#3a3a3a" />
-      <Box size={[1.2, 0.07, 0.2]} at={[0, 0.2, 0.3]} color="#575757" shadow={false} />
-      <Box size={[1.2, 0.07, 0.2]} at={[0, 0.2, -0.3]} color="#575757" shadow={false} />
+      <Static>
+        <Box size={[1.1, 0.24, 0.6]} color="#3a3a3a" />
+        <Box size={[1.2, 0.07, 0.2]} at={[0, 0.2, 0.3]} color="#575757" shadow={false} />
+        <Box size={[1.2, 0.07, 0.2]} at={[0, 0.2, -0.3]} color="#575757" shadow={false} />
+      </Static>
       <group ref={body} position={[0, 0.24, 0]}>
-        <Box size={[0.8, 0.34, 0.7]} color="#f2b632" rounded={0.04} />
-        <Box size={[0.32, 0.36, 0.4]} at={[-0.12, 0.34, 0.1]} color="#cfe9f7" />
-        <Box size={[0.3, 0.3, 0.7]} at={[-0.5, 0, 0]} color="#8a8174" />
+        <Static moving>
+          <Box size={[0.8, 0.34, 0.7]} color="#f2b632" rounded={0.04} />
+          <Box size={[0.32, 0.36, 0.4]} at={[-0.12, 0.34, 0.1]} color="#cfe9f7" />
+          <Box size={[0.3, 0.3, 0.7]} at={[-0.5, 0, 0]} color="#8a8174" />
+        </Static>
         <group ref={boom} position={[0.3, 0.3, 0]}>
-          <Box size={[1.1, 0.14, 0.16]} at={[0.55, 0, 0]} color="#f2b632" />
+          <Static moving>
+            <Box size={[1.1, 0.14, 0.16]} at={[0.55, 0, 0]} color="#f2b632" />
+          </Static>
           <group ref={stick} position={[1.1, 0, 0]}>
-            <Box size={[0.8, 0.12, 0.14]} at={[0.4, 0, 0]} color="#e0a52a" />
-            <Box size={[0.3, 0.24, 0.36]} at={[0.85, -0.08, 0]} color="#6d675f" />
+            <Static moving>
+              <Box size={[0.8, 0.12, 0.14]} at={[0.4, 0, 0]} color="#e0a52a" />
+              <Box size={[0.3, 0.24, 0.36]} at={[0.85, -0.08, 0]} color="#6d675f" />
+            </Static>
           </group>
         </group>
       </group>
@@ -542,7 +551,7 @@ function Conveyor({ from, to, dump = 0 }: { from: Vec3; to: Vec3; dump?: number 
           <Box size={[len, 0.05, 0.38]} at={[0, 0.07, 0]} color="#2f2b27" />
         </Static>
         {Array.from({ length: 8 }, (_, i) => (
-          <mesh
+          <Lone
             key={i}
             ref={(el) => {
               chunks.current[i] = el;
@@ -602,7 +611,7 @@ function Elevator({ h }: { h: number }) {
         ))}
       </Static>
       {Array.from({ length: 7 }, (_, i) => (
-        <mesh
+        <Lone
           key={i}
           ref={(el) => {
             buckets.current[i] = el;
@@ -634,7 +643,7 @@ function Smoke({ at }: { at: Vec3 }) {
   return (
     <group position={at}>
       {Array.from({ length: 6 }, (_, i) => (
-        <mesh
+        <Lone
           key={i}
           ref={(el) => {
             puffs.current[i] = el;

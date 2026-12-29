@@ -36,7 +36,7 @@ Trading, portfolios, advice, accounts, multiplayer, live PSX feed, historical re
 |---|---|---|
 | App | Vite + React + TypeScript | No existing repo, so no reason for Next.js |
 | 3D | Three.js via `@react-three/fiber` + `drei` | An orthographic camera gives a true isometric look, plus free depth sorting, lighting and shadows |
-| Per-frame animation | `useFrame` + refs; `Static` merges fixed parts, `InstancedMesh` for trees and windows | Keeps animation out of React re-renders and draw calls low |
+| Per-frame animation | `useFrame` + refs; `Static` merges fixed parts, `movers.tsx` draws everything that moves together, city-wide | Keeps animation out of React re-renders and draw calls low |
 | UI state | Zustand | Small store shared by the world and the panels |
 | Tests | Vitest | State engine and simulation are pure TS and easy to test |
 | Assets | Built in code from boxes, cylinders, cones and a few custom shapes | Fast to change, always consistent |
@@ -380,7 +380,7 @@ src/
   data/            adapter from real daily prices to the engine (not connected)
   sim/             scenario scripts, seeded price and cap-history generators
   config/          companies, roster, sectors, layout, thresholds
-  world/           kit.tsx (shapes), Static.tsx (merging), agents.tsx (people, vehicles)
+  world/           kit.tsx (shapes), Static.tsx (merging), movers.tsx (moving things drawn together), agents.tsx (people, vehicles)
     scene/         canvas, camera, ground, roads, districts, sky and weather
     buildings/     archetype recipes, the Exchange, site geometry
     construction/  building sites and upgrades under way

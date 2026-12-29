@@ -15,6 +15,7 @@ import { ActivityWindows, BAY_Z, BayLines, BayVehicles, ClosedBay, isBuilt, open
 import { TEX } from './siteFootprints';
 import { dryingTowerHeight, millFloors, MILL_FLOOR_H } from './sitePlan';
 import type { ArchetypeProps } from './types';
+import { Many } from '../movers';
 
 /*
  * Textile mill on the shared plan (see shared.tsx): origin at the lot's back
@@ -431,7 +432,7 @@ function ClothLine({ accent }: { accent: string }) {
           <Cyl r={0.055} h={w + 0.3} rot={[Math.PI / 2, 0, 0]} color={WOOD} center low />
         </Static>
       </group>
-      <instancedMesh ref={flowers} args={[FLOWER, FLOWER_PAINT, PRINT.length]} frustumCulled={false} />
+      <Many ref={flowers} args={[FLOWER, FLOWER_PAINT, PRINT.length]} frustumCulled={false} />
       <group position={[loom, 0, z]}>
         <group ref={reed}>
           <Static moving single>
@@ -658,9 +659,9 @@ function DryingTower({ height, accent, seed, faded, studio }: { height: number; 
         <Box size={[TEX.tower.w + 0.4, 0.09, TEX.tower.w + 0.4]} at={[0, height + 0.02, 0]} color={accent} shadow={false} />
         {studio ? <Studio y={height + 0.14} accent={accent} lit={!faded} /> : <Roof w={1.5} d={1.5} h={0.55} at={[0, height + 0.14, 0]} color={BRICK_DARK} />}
       </Static>
-      <instancedMesh key={pieces.length} ref={mesh} args={[GEO.box, mat('#ffffff'), pieces.length]} frustumCulled={false} castShadow receiveShadow />
+      <Many key={pieces.length} ref={mesh} args={[GEO.box, mat('#ffffff'), pieces.length]} frustumCulled={false} castShadow receiveShadow />
       {(['flowers', 'diamonds'] as const).map((kind) => (
-        <instancedMesh
+        <Many
           key={`${kind}${motifs[kind].length}`}
           ref={(el) => {
             prints.current[kind] = el;

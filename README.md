@@ -47,6 +47,7 @@ Every archetype uses the same site plan (a vehicle strip along the side street, 
 | `src/world/buildings/` | The Exchange and one recipe per archetype (bank, oil, cement, tech, power, fertilizer), plus the site geometry as plain numbers (`sitePlan.ts`, `siteFootprints.ts`) that the tests check for overlaps |
 | `src/world/scene/` | Canvas, isometric camera and controls, ground, roads, trees, districts, sky and weather |
 | `src/world/Static.tsx` | Merges parts that never move into a few meshes; the main thing keeping draw calls down. The hidden originals are frozen, so they cost nothing per frame |
+| `src/world/movers.tsx` | Draws moving things together across the whole city: every `<Static moving>` in one batch, and every small group of one shape (`<Many>`, `<Lone>`) in one crowd |
 | `src/world/labels.tsx` | World-anchored DOM labels |
 | `src/ui/` | Company and district cards, bottom dock (player and lab), legend, labels, map editor |
 | `src/engine/` | State engine, pure TypeScript: levels with hysteresis, events, size and the level ladder, construction, sector and market moods, the market runner, and `visual.ts`, the tables that turn states into visual targets |

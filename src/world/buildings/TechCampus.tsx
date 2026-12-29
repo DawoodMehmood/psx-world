@@ -15,6 +15,7 @@ import { ActivityWindows, BAY_Z, BayLines, BayVehicles, BUILD_W, ClosedBay, clos
 import { TECH } from './siteFootprints';
 import { STOREY, techFloors, techTowerHeight } from './sitePlan';
 import type { ArchetypeProps } from './types';
+import { Lone } from '../movers';
 
 /*
  * Tech campus on the shared plan (see shared.tsx): origin at the lot's back
@@ -561,7 +562,7 @@ function CricketPitch({ playing }: { playing: boolean }) {
               <OfficeWorker shirt={i ? '#4f7fd1' : '#d65a5a'} />
             </group>
           ))}
-          <mesh ref={ball} geometry={GEO.ball} material={mat('#d6322f', 0.2)} scale={0.06} />
+          <Lone ref={ball} geometry={GEO.ball} material={mat('#d6322f', 0.2)} scale={0.06} />
         </>
       )}
     </group>
@@ -651,7 +652,7 @@ export function Antenna({ at, height = MAST_H }: { at: [number, number]; height?
         <Cyl r={0.03} h={0.7} at={[0, height, 0]} color="#cfd8dc" low />
       </group>
       </Static>
-      <mesh ref={beacon} geometry={GEO.ball} material={mat('#ff3b30', 1.6)} position={[0, 0.2 + height + 0.75, 0]} scale={0.09} />
+      <Lone ref={beacon} geometry={GEO.ball} material={mat('#ff3b30', 1.6)} position={[0, 0.2 + height + 0.75, 0]} scale={0.09} />
     </group>
   );
 }

@@ -587,7 +587,7 @@ Open the **Lab tab of the bottom dock** (next to Player; or press **B**, or "Ope
 - **Sectors read all their companies.** Sector breadth and mood use the whole pool, shown or not, so the district's mood does not change when you swap. The demo scenario has every pool company follow a leader in its sector.
 - **Per-company random streams** in the generator, so adding a company never changes anyone else's numbers.
 - **Opening view** is centred on the Exchange and shows its square and the near side of the districts; the whole city is one zoom-out away.
-- **Performance:** with 24 lots the first measurement was ~2,460 draw calls; after the perf pass it is ~960 per frame averaged (peak frames ~1,265; day 40 ~1,180). See the skill's 2026-11-23 notes for what changed and the remaining levers.
+- **Performance:** with 24 lots the first measurement was ~2,460 draw calls; after the perf pass it is ~960 per frame averaged (peak frames ~1,265; day 40 ~1,180). See the skill's 2026-11-23 notes for what changed. With 12 sectors it had grown to ~2,340 (day 15 storm ~3,350); drawing moving things together (`src/world/movers.tsx`) brought it to ~615 and ~980. See the skill's log for the numbers and the remaining levers.
 - Accents for new companies are derived from the ticker. The spare two lots per district are open ground for now.
 
 ### A fifth sector: power (built)
