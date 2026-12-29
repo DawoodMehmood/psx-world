@@ -262,11 +262,8 @@ export function Tandoor({ accent, health }: ArchetypeProps) {
     <group position={[at[0], 0, at[1]]}>
       <Static>
         <Box size={[w, 0.05, d]} color="#d9c4a0" shadow={false} />
-        {/* the gas pipe behind the ovens, and a branch into each */}
-        <Cyl r={0.07} h={4.6} at={[-0.1, 0.18, -1.12]} rot={[0, 0, Math.PI / 2]} color={MAIN} low center />
         {OVENS.map((x) => (
           <group key={x} position={[x, 0.05, OVEN_Z]}>
-            <Cyl r={0.05} h={0.4} at={[0, 0.13, -0.5]} rot={[Math.PI / 2, 0, 0]} color={MAIN} low center />
             <Cyl r={0.52} h={0.3} color={clay} />
             <Cyl r={0.44} h={0.24} at={[0, 0.3, 0]} color={clay} />
             <Cyl r={0.34} h={0.08} at={[0, 0.54, 0]} color={on ? '#a85f38' : '#86807a'} />
