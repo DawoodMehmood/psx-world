@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { CylinderGeometry, MeshStandardMaterial, Object3D, TorusGeometry, type Group, type InstancedMesh } from 'three';
+import { CylinderGeometry, MeshStandardMaterial, Object3D, TorusGeometry, type Group, type InstancedMesh, type Mesh } from 'three';
 import { SITE_TIERS, type Sugar } from '../../config/companies';
 import { HEALTH, type SlotState } from '../../engine/types';
 import { crewMax } from '../../engine/visual';
@@ -928,9 +928,9 @@ function Field({ health }: ArchetypeProps) {
 
 const QUEUE = 4;
 const SITTERS: { at: Vec3; turn: number }[] = [
-  { at: [1.32, 0.12, -0.68], turn: 0 },
-  { at: [1.8, 0.12, -0.68], turn: 0 },
-  { at: [1.5, 0.12, 0.82], turn: 0 },
+  { at: [1.32, 0.04, -0.55], turn: 0 },
+  { at: [1.8, 0.04, -0.55], turn: 0 },
+  { at: [1.5, 0.04, 0.95], turn: 0 },
 ];
 const SHIRTS = ['#4f7fd1', '#f0ede2', '#d65a5a', '#3f9a7a', '#f0b84a', '#8a6ad1', '#e58fb0'];
 
@@ -938,16 +938,16 @@ const SHIRTS = ['#4f7fd1', '#f0ede2', '#d65a5a', '#3f9a7a', '#f0b84a', '#8a6ad1'
 function Charpai({ at }: { at: Vec3 }) {
   return (
     <group position={at}>
-      <Box size={[1.35, 0.05, 0.58]} at={[0, 0.27, 0]} color="#f0e2bd" />
+      <Box size={[1.35, 0.05, 0.58]} at={[0, 0.19, 0]} color="#f0e2bd" />
       {[-0.31, 0.31].map((z) => (
-        <Box key={z} size={[1.45, 0.08, 0.07]} at={[0, 0.25, z]} color={WOOD} />
+        <Box key={z} size={[1.45, 0.08, 0.07]} at={[0, 0.17, z]} color={WOOD} />
       ))}
       {[-0.7, 0.7].map((x) => (
-        <Box key={x} size={[0.07, 0.08, 0.62]} at={[x, 0.25, 0]} color={WOOD} />
+        <Box key={x} size={[0.07, 0.08, 0.62]} at={[x, 0.17, 0]} color={WOOD} />
       ))}
-      {[-0.7, 0.7].flatMap((x) => [-0.31, 0.31].map((z) => <Cyl key={`${x}${z}`} r={0.045} h={0.4} at={[x, 0, z]} color="#7e4f28" low />))}
+      {[-0.7, 0.7].flatMap((x) => [-0.31, 0.31].map((z) => <Cyl key={`${x}${z}`} r={0.045} h={0.32} at={[x, 0, z]} color="#7e4f28" low />))}
       {[-0.45, -0.15, 0.15, 0.45].map((x) => (
-        <Box key={x} size={[0.05, 0.02, 0.56]} at={[x, 0.32, 0]} color="#d9483b" shadow={false} />
+        <Box key={x} size={[0.05, 0.02, 0.56]} at={[x, 0.24, 0]} color="#d9483b" shadow={false} />
       ))}
     </group>
   );
@@ -960,6 +960,14 @@ const CANE_IN = (PRESS.lower + PRESS.upper) / 2;
 const CHUTE_END = PRESS.x + 0.68;
 const HEAP = 1.36;
 const CHIPS = 6;
+/** The stalks in the tray, side by side: [across, color]. Each is as long as the tray to begin with. */
+const FEED: [number, string][] = [
+  [-0.1, CANE[0]],
+  [0, CANE[3]],
+  [0.1, CANE[1]],
+];
+const STALK = 0.92;
+const KNOTS = 4;
 
 /** A glass of juice, the one size there is. */
 function JuiceGlass({ at }: { at: Vec3 }) {
@@ -993,6 +1001,8 @@ function JuiceStall({ accent, health }: ArchetypeProps) {
   const upper = useRef<Group>(null);
   const lower = useRef<Group>(null);
   const chips = useRef<InstancedMesh>(null);
+  const stalks = useRef<(Mesh | null)[]>([]);
+  const knots = useRef<InstancedMesh>(null);
   const queue = useRef<(Group | null)[]>([]);
   const sitters = useRef<(Group | null)[]>([]);
   const on = HEALTH.indexOf(health) > 0;
@@ -1001,6 +1011,29 @@ function JuiceStall({ accent, health }: ArchetypeProps) {
     if (on) {
       if (upper.current) upper.current.rotation.z = motion.t * 1.6;
       if (lower.current) lower.current.rotation.z = -motion.t * 1.6;
+      // each stalk is laid in the tray, then drawn between the rollers until it is gone and the next one is laid in
+      FEED.forEach(([z], k) => {
+        const p = (motion.t * 0.16 + k / FEED.length) % 1;
+        const lay = Math.min(1, p / 0.08);
+        const gone = Math.max(0, (p - 0.08) / 0.92) * STALK;
+        const y = CANE_IN + (1 - lay) * 0.12;
+        const left = Math.max(0.001, STALK - gone);
+        const c = stalks.current[k];
+        if (c) {
+          c.position.set(PRESS.x - left / 2, y, z);
+          c.scale.set(0.04 * lay + 0.0001, left, 0.04 * lay + 0.0001);
+        }
+        for (let i = 0; i < KNOTS; i++) {
+          const x = PRESS.x - STALK + 0.1 + i * 0.22 + gone;
+          const r = x < PRESS.x - 0.02 ? 0.047 * lay + 0.0001 : 0.0001;
+          dummy.position.set(x, y, z);
+          dummy.rotation.set(0, 0, Math.PI / 2);
+          dummy.scale.set(r, 0.025, r);
+          dummy.updateMatrix();
+          knots.current?.setMatrixAt(k * KNOTS + i, dummy.matrix);
+        }
+      });
+      if (knots.current) knots.current.instanceMatrix.needsUpdate = true;
       if (chips.current) {
         for (let i = 0; i < CHIPS; i++) {
           const q = (motion.t * 0.8 + i / CHIPS) % 1;
@@ -1068,9 +1101,6 @@ function JuiceStall({ accent, health }: ArchetypeProps) {
           ])}
           {on && (
             <>
-              {[-0.1, 0, 0.1].map((z, i) => (
-                <Rope key={z} from={[PRESS.x - 0.92 + i * 0.05, CANE_IN, z]} to={[PRESS.x, CANE_IN, z]} r={0.04} color={CANE[[0, 3, 1][i]]} shadow />
-              ))}
               {[-0.09, 0, 0.09].map((z) => (
                 <Box key={z} size={[0.7, 0.02, 0.07]} at={[PRESS.x + 0.4, 1.035, z]} rot={[0, 0, -0.5]} color="#ead7a6" shadow={false} />
               ))}
@@ -1112,6 +1142,18 @@ function JuiceStall({ accent, health }: ArchetypeProps) {
       </Static>
       {on && (
         <group position={cart}>
+          {FEED.map(([z, paint], k) => (
+            <mesh
+              key={z}
+              ref={(el) => {
+                stalks.current[k] = el;
+              }}
+              geometry={GEO.cylLow}
+              material={mat(paint)}
+              rotation={[0, 0, Math.PI / 2]}
+            />
+          ))}
+          <Many ref={knots} args={[GEO.cylLow, mat('#d9dfa2'), KNOTS * FEED.length]} frustumCulled={false} />
           <Many ref={chips} args={[GEO.box, mat('#ead7a6'), CHIPS]} frustumCulled={false} />
         </group>
       )}
@@ -1167,9 +1209,15 @@ function JuiceStall({ accent, health }: ArchetypeProps) {
         >
           <OfficeWorker shirt={SHIRTS[i + 4]} legs={false} />
           <Static moving single cast={false}>
-            <Box size={[0.2, 0.08, 0.3]} at={[0, 0.25, 0.17]} color="#2f3440" shadow={false} />
-            <Box size={[0.2, 0.26, 0.07]} at={[0, 0.0, 0.32]} color="#2f3440" shadow={false} />
-            <JuiceGlass at={[0.12, 0.4, 0.2]} />
+            {/* thighs resting on the bed's frame, shins hanging down in front of it, feet on the ground */}
+            {[-0.065, 0.065].map((x) => (
+              <group key={x} position={[x, 0, 0]}>
+                <Box size={[0.105, 0.09, 0.27]} at={[0, 0.28, 0.135]} color="#2f3440" shadow={false} />
+                <Box size={[0.1, 0.26, 0.075]} at={[0, 0.02, 0.24]} color="#2f3440" shadow={false} />
+                <Box size={[0.1, 0.05, 0.13]} at={[0, 0.02, 0.265]} color="#1d2028" shadow={false} />
+              </group>
+            ))}
+            <JuiceGlass at={[0.1, 0.37, 0.2]} />
           </Static>
         </group>
       ))}
