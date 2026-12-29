@@ -172,7 +172,7 @@ describe('steel site', () => {
 
   it('runs the work from the furnace to the finished steel, left to right', () => {
     const { furnace, bay, line } = STEEL;
-    const order = [furnace.at[0], bay.at[0], bay.caster, ...line.stands, line.end];
+    const order = [furnace.at[0], bay.at[0], ...line.stands, line.end];
     expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 });

@@ -1336,7 +1336,7 @@ const GIRDER = new MeshStandardMaterial({ color: '#ffffff', flatShading: true, r
 
 /** The melt on the ground, as rounds that run into each other: [x, z, radius, when it starts]. */
 const MELT: [number, number, number, number][] = [
-  [4.7, 2.9, 0.62, 0],
+  [4.4, 2.9, 0.62, 0],
   [3.7, 3.15, 0.72, 0.08],
   [5.6, 3.15, 0.72, 0.1],
   [4.4, 4.2, 0.85, 0.22],

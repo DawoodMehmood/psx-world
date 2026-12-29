@@ -447,14 +447,14 @@ export const STEEL = {
    * ends up beside the trucks.
    */
   furnace: { at: [1.65, 1.55], r: 1.15 },
-  /** The casting bay under its gantry; `caster` is where the ladle pours. */
-  bay: { at: [4.2, 1.5], w: 2.5, d: 2.3, h: 3.2, caster: 4.95 },
+  /** The casting bay under its gantry. The caster, which the ladle pours into, stands in the middle; wide and shallow, so no post stands in front of it from the camera. */
+  bay: { at: [4.5, 1.55], w: 3.1, d: 1.7, h: 3.2 },
   /** The hoist's track, seen from above. */
   hoist: { at: [1.65, 3.45], w: 0.8, d: 1.45 },
   /** Ingots cooling in a row. */
-  ingots: { at: [3.4, 3.72], w: 1.8, d: 0.8 },
+  ingots: { at: [3.3, 3.72], w: 1.8, d: 0.8 },
   /** The fume cleaner, the level-6 upgrade. */
-  cleaner: { at: [6.85, 1.4], w: 2.1, d: 2.1 },
+  cleaner: { at: [7.2, 1.4], w: 2.1, d: 2.1 },
   /** Rolling halls in build order: slots 0, 1 and 3. */
   halls: [
     { at: [9.6, 1.4], w: 2.5, d: 2.1, h: 1.15 },
@@ -484,7 +484,7 @@ export function steelFootprints(): Rect[] {
     of('ingots', ingots),
     of('fume cleaner', cleaner),
     ...halls.map((p, i) => of(`hall ${i}`, p)),
-    { name: 'line', minX: bay.caster - line.w / 2, maxX: line.end + 0.35, minZ: bay.at[1] + bay.d / 2, maxZ: line.z + 0.36 },
+    { name: 'line', minX: bay.at[0] - line.w / 2, maxX: line.end + 0.35, minZ: cleaner.at[1] + cleaner.d / 2 + 0.05, maxZ: line.z + 0.36 },
     of('scrap', scrap),
     ...yards.map((p, i) => of(`yard ${i}`, p)),
     of('scrapyard', magnet),

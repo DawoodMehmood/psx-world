@@ -240,13 +240,13 @@ function Furnace({ top, accent, working }: { top: number; accent: string; workin
         </Static>
       </group>
       {/* the spout toward the ladle, with the melt running along it */}
-      <group position={[FX + 1.05, SPOUT_Y, FZ]} rotation={[0, 0, -0.2]}>
+      <group position={[FX + 0.94, SPOUT_Y, FZ]} rotation={[0, 0, -0.2]}>
         <Static>
-          <Box size={[0.95, 0.1, 0.32]} color={IRON} />
+          <Box size={[0.76, 0.1, 0.32]} color={IRON} />
           {[-0.14, 0.14].map((z) => (
-            <Box key={z} size={[0.95, 0.12, 0.06]} at={[0, 0.08, z]} color={IRON_LIGHT} shadow={false} />
+            <Box key={z} size={[0.76, 0.12, 0.06]} at={[0, 0.08, z]} color={IRON_LIGHT} shadow={false} />
           ))}
-          <Box size={[0.95, 0.03, 0.2]} at={[0.01, 0.1, 0]} color={working ? MOLTEN : '#5a4038'} glow={working ? 0.9 : 0} shadow={false} />
+          <Box size={[0.76, 0.03, 0.2]} at={[0.01, 0.1, 0]} color={working ? MOLTEN : '#5a4038'} glow={working ? 0.9 : 0} shadow={false} />
         </Static>
       </group>
       <instancedMesh ref={smoke} args={[GEO.blob, mat('#a7a5a3'), SMOKE]} frustumCulled={false} />
@@ -307,9 +307,10 @@ function Hoist({ top, accent }: { top: number; accent: string }) {
 
 // ── the casting bay ──────────────────────────────────────────────────────────
 
-const { caster: CASTER, h: GANTRY } = STEEL.bay;
-const FILL_X = 3.32;
-const POUR_X = 4.22;
+const CASTER = STEEL.bay.at[0];
+const GANTRY = STEEL.bay.h;
+const FILL_X = 3.12;
+const POUR_X = CASTER - 0.57;
 const LADLE_Y = 1.78;
 const SPARKS = 16;
 /** The ladle's round, as shares of it: filling, across, tipping, pouring, back upright, and home. */
@@ -360,7 +361,8 @@ function CastingBay({ accent, working, cabin }: { accent: string; working: boole
     }
     m.instanceMatrix.needsUpdate = true;
   });
-  const posts = [at[0] - w / 2 + 0.12, at[0] + w / 2 - 0.12].flatMap((x) => [at[1] - d / 2 + 0.12, at[1] + d / 2 - 0.12].map((pz): [number, number] => [x, pz]));
+  const rails = [at[1] - 0.6, at[1] + 0.6];
+  const posts = [at[0] - w / 2 + 0.12, at[0] + w / 2 - 0.12].flatMap((x) => rails.map((pz): [number, number] => [x, pz]));
   return (
     <>
       <Static>
@@ -368,19 +370,19 @@ function CastingBay({ accent, working, cabin }: { accent: string; working: boole
         {posts.map(([x, pz]) => (
           <Box key={`${x}${pz}`} size={[0.15, GANTRY, 0.15]} at={[x, 0, pz]} color={accent} />
         ))}
-        {[at[1] - d / 2 + 0.12, at[1] + d / 2 - 0.12].map((pz) => (
+        {rails.map((pz) => (
           <group key={pz}>
             <Box size={[w, 0.2, 0.18]} at={[at[0], GANTRY, pz]} color={accent} />
             <Box size={[w, 0.05, 0.08]} at={[at[0], GANTRY + 0.2, pz]} color={IRON} shadow={false} />
           </group>
         ))}
         {/* the caster: a funnel on a block; the hot strand leaves at its foot */}
-        <Box size={[0.72, 0.8, 0.95]} at={[CASTER, 0, z]} color={IRON} />
-        <Box size={[0.8, 0.14, 1.03]} at={[CASTER, 0.8, z]} color={IRON_LIGHT} />
-        <Box size={[0.56, 0.03, 0.62]} at={[CASTER, 0.925, z]} color={working ? MOLTEN : '#5a4038'} glow={working ? 0.9 : 0} shadow={false} />
-        <Box size={[0.4, 0.3, 0.04]} at={[CASTER, BELT_Y - 0.04, z + 0.48]} color={working ? HOT : '#3a3230'} glow={working ? 0.9 : 0} shadow={false} />
+        <Box size={[0.72, 0.8, 0.8]} at={[CASTER, 0, z]} color={IRON} />
+        <Box size={[0.8, 0.14, 0.88]} at={[CASTER, 0.8, z]} color={IRON_LIGHT} />
+        <Box size={[0.56, 0.03, 0.6]} at={[CASTER, 0.925, z]} color={working ? MOLTEN : '#5a4038'} glow={working ? 0.9 : 0} shadow={false} />
+        <Box size={[0.4, 0.3, 0.04]} at={[CASTER, BELT_Y - 0.04, z + 0.41]} color={working ? HOT : '#3a3230'} glow={working ? 0.9 : 0} shadow={false} />
         {cabin && (
-          <group position={[at[0] - 0.1, GANTRY + 0.25, at[1] - 0.72]}>
+          <group position={[at[0] + 0.62, GANTRY + 0.25, at[1] - 0.62]}>
             <Box size={[1.7, 0.1, 0.8]} color={IRON} />
             <Box size={[1.5, 0.62, 0.66]} at={[0, 0.1, 0]} color="#9fdcec" />
             {[-0.74, -0.25, 0.25, 0.74].map((x) => (
@@ -394,7 +396,7 @@ function CastingBay({ accent, working, cabin }: { accent: string; working: boole
       </Static>
       <group ref={trolley} position={[FILL_X, 0, z]}>
         <Static moving>
-          <Box size={[0.26, 0.16, d - 0.1]} at={[0, GANTRY + 0.22, at[1] - z]} color="#f2c230" />
+          <Box size={[0.26, 0.16, 1.5]} at={[0, GANTRY + 0.22, at[1] - z]} color="#f2c230" />
           <Box size={[0.42, 0.24, 0.5]} at={[0, GANTRY + 0.36, 0]} color={IRON} />
           {[-0.46, 0.46].map((pz) => (
             <Box key={pz} size={[0.05, GANTRY + 0.24 - LADLE_Y, 0.05]} at={[0, LADLE_Y, pz]} color={IRON} shadow={false} />
