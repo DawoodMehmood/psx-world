@@ -1,3 +1,4 @@
+import { Color } from 'three';
 import { describe, expect, it } from 'vitest';
 import { COMPANIES } from '../src/config/companies';
 import { candidatesOf, cloneRoster, isDefaultRoster, DEFAULT_ROSTER, DEFAULT_CITY, LOTS_PER_DISTRICT, isDefaultCity, movePark, sanitizeParks, type City, placedTickers, sanitizeRoster, swapInto, countIn, isDefaultCells, moveSector, moveTo, sanitizeCells, takeOff } from '../src/config/roster';
@@ -93,6 +94,8 @@ describe('roster', () => {
     expect(new Set(COMPANIES.map((c) => c.ticker)).size).toBe(COMPANIES.length);
     for (const c of COMPANIES) {
       expect(c.accent, c.ticker).toBeTruthy();
+      // a color three.js can read: one it can't leaves the building white
+      expect(new Color('#ffffff').set(c.accent).getHexString(), c.ticker).not.toBe('ffffff');
       expect(c.sharesOutstanding, c.ticker).toBeGreaterThan(0);
       expect(c.marketCap, c.ticker).toBeGreaterThan(0);
     }

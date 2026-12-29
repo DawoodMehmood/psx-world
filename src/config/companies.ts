@@ -49,7 +49,8 @@ export function accentFor(ticker: string): string {
   let h = 2166136261;
   for (const ch of ticker) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
   const hue = ((h >>> 0) % 360) | 0;
-  return `hsl(${hue} 62% 46%)`;
+  // with commas: three.js reads no other form, and paints white what it can't read
+  return `hsl(${hue}, 62%, 46%)`;
 }
 
 const ARCHETYPE_OF: Record<SectorId, Archetype> = { banks: 'bank', oil: 'oil', cement: 'cement', tech: 'tech', power: 'power', fertilizer: 'fertilizer', autos: 'auto', textiles: 'textile', food: 'food', pharma: 'pharma', steel: 'steel', fuel: 'fuel' };
@@ -64,13 +65,13 @@ const RAW_COMPANIES: RawCompany[] = [
   { ticker: 'MEBL', name: 'Meezan Bank', sectorId: 'banks', marketCap: 955, accent: '#2f8f5b', sharesOutstanding: 1807096448 },
   { ticker: 'HBL', name: 'Habib Bank', sectorId: 'banks', marketCap: 428, accent: '#1f8a7a', sharesOutstanding: 1466852508 },
   { ticker: 'UBL', name: 'United Bank', sectorId: 'banks', marketCap: 1026, accent: '#2c5fb8', sharesOutstanding: 2504247750 },
-  { ticker: 'MCB', name: 'MCB Bank', sectorId: 'banks', marketCap: 479.1, sharesOutstanding: 1185060006 },
-  { ticker: 'BAFL', name: 'Bank Alfalah', sectorId: 'banks', marketCap: 188.3, sharesOutstanding: 3154330238 },
-  { ticker: 'BOP', name: 'Bank of Punjab', sectorId: 'banks', marketCap: 102.3, sharesOutstanding: 3271569319 },
-  { ticker: 'BAHL', name: 'Bank AL Habib', sectorId: 'banks', marketCap: 188.8, sharesOutstanding: 1111425419 },
-  { ticker: 'ABL', name: 'Allied Bank', sectorId: 'banks', marketCap: 196.5, sharesOutstanding: 1145073830 },
-  { ticker: 'AKBL', name: 'Askari Bank', sectorId: 'banks', marketCap: 167.8, sharesOutstanding: 1449299207 },
-  { ticker: 'FABL', name: 'Faysal Bank', sectorId: 'banks', marketCap: 142.7, sharesOutstanding: 1517696526 },
+  { ticker: 'MCB', name: 'MCB Bank', sectorId: 'banks', marketCap: 479.1, accent: '#7d4fa8', sharesOutstanding: 1185060006 },
+  { ticker: 'BAFL', name: 'Bank Alfalah', sectorId: 'banks', marketCap: 188.3, accent: '#c8403a', sharesOutstanding: 3154330238 },
+  { ticker: 'BOP', name: 'Bank of Punjab', sectorId: 'banks', marketCap: 102.3, accent: '#e07a2c', sharesOutstanding: 3271569319 },
+  { ticker: 'BAHL', name: 'Bank AL Habib', sectorId: 'banks', marketCap: 188.8, accent: '#6f8f2f', sharesOutstanding: 1111425419 },
+  { ticker: 'ABL', name: 'Allied Bank', sectorId: 'banks', marketCap: 196.5, accent: '#2a4678', sharesOutstanding: 1145073830 },
+  { ticker: 'AKBL', name: 'Askari Bank', sectorId: 'banks', marketCap: 167.8, accent: '#3a93c8', sharesOutstanding: 1449299207 },
+  { ticker: 'FABL', name: 'Faysal Bank', sectorId: 'banks', marketCap: 142.7, accent: '#b5457f', sharesOutstanding: 1517696526 },
 
   // oil and gas: exploration, marketing and refining
   { ticker: 'OGDC', name: 'Oil and Gas Development Co.', sectorId: 'oil', marketCap: 1319, accent: '#e0682b', sharesOutstanding: 4300928400 },
