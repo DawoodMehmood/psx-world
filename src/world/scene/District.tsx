@@ -505,15 +505,15 @@ function MortarPestle({ color }: { color: string }) {
         {HERB_MIX.map(([a, r, y, size, c], i) => (
           <Blob key={i} size={[size, size * 0.55, size * 0.7]} at={[Math.cos(a) * r, y, Math.sin(a) * r]} rot={[i, a, 0.3]} color={c} shadow={false} />
         ))}
-        {/* one green cross, small enough to lie on that one flat side, and low enough to clear the overhanging lip */}
+        {/* one green cross, a solid block standing well out from the bowl, and low enough to clear the overhanging lip but not hidden by the lamp in front */}
         <group rotation={[0, FACING, 0]}>
-          <Box size={[0.18, 0.52, 0.06]} at={[0, 1.53, 1.485]} color={CROSS_GREEN} shadow={false} />
-          <Box size={[0.52, 0.18, 0.06]} at={[0, 1.7, 1.484]} color={CROSS_GREEN} shadow={false} />
+          <Box size={[0.22, 0.64, 0.3]} at={[0, 1.46, 1.47]} color={CROSS_GREEN} />
+          <Box size={[0.64, 0.22, 0.295]} at={[0, 1.67, 1.47]} color={CROSS_GREEN} />
         </group>
-        {/* two capsules and a few tablets, as if dropped: the capsules lie at different angles; clear of the lamp post in front */}
+        {/* two capsules and a few tablets, as if dropped: the capsules together on the right, two tablets on the left; clear of the lamp post in front */}
         {[
-          [0.14, 1.42, 1.8, 0.47, color],
-          [1.22, 1.42, 0.35, 0.47, '#f0629a'],
+          [-0.1, 1.37, 1.45, 0.47, color],
+          [0.46, 1.48, 0.6, 0.47, '#f0629a'],
         ].map(([a, r, turn, y, c]) => (
           <group key={a as number} position={[Math.cos(a as number) * (r as number), y as number, Math.sin(a as number) * (r as number)]} rotation={[0, turn as number, 0]}>
             <Cyl r={0.17} h={0.26} at={[0.13, 0, 0]} rot={[0, 0, Math.PI / 2]} color="#ffffff" center />
@@ -523,8 +523,12 @@ function MortarPestle({ color }: { color: string }) {
             <Ball r={0.19} at={[-0.24, 0, 0]} color={c as string} />
           </group>
         ))}
-        {[0.42, 0.98, 1.6].map((a, i) => (
-          <Cyl key={a} r={0.2} h={0.1} at={[Math.cos(a) * 1.88, 0.14, Math.sin(a) * 1.88]} color={['#ffffff', '#f7d04a', '#9adbe4'][i]} />
+        {[
+          [1.42, 1.88, 0.14, '#f7d04a'],
+          [1.66, 1.45, 0.28, '#9adbe4'],
+          [0.12, 1.88, 0.14, '#ffffff'],
+        ].map(([a, r, y, c]) => (
+          <Cyl key={a as number} r={0.2} h={0.1} at={[Math.cos(a as number) * (r as number), y as number, Math.sin(a as number) * (r as number)]} color={c as string} />
         ))}
       </Static>
       <group ref={pestle} position={[0, 2.35, 0]}>
