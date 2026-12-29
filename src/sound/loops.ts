@@ -455,45 +455,60 @@ const HERD_SECONDS = 26;
 
 /**
  * Cows in a dairy's field: five moos a loop, from three cows, with quiet in
- * between. A moo is a buzzing throat heard through a mouth that starts shut
- * ("mmm"), opens ("ooo") and closes again, while the note climbs and then sinks.
+ * between. A moo is a rough throat behind a shut mouth for a good while
+ * ("mmm"), then a steady "ooo" that stays open until the breath runs out, on
+ * nearly one note. A mouth that opens and shuts again over a rising and
+ * falling note says "wow".
  */
 export function herdLoop(rate: number, random: Random = Math.random): Float32Array {
   const out = new Float32Array(Math.round(rate * HERD_SECONDS));
-  const cows = [118, 134, 104];
+  const cows = [112, 126, 98];
   scattered(5, HERD_SECONDS, random).forEach((at, k) => {
-    const length = 1.35 + random() * 0.8;
+    const length = 1.9 + random() * 0.8;
     const note = cows[k % cows.length] * (0.97 + random() * 0.06);
     const n = Math.floor(length * rate);
-    // [pitch shut, pitch open, width, share]
-    const mouth = [[250, 480, 90, 1], [620, 860, 130, 0.5], [2100, 2350, 260, 0.07]].map((m) => ({ m, y1: 0, y2: 0 }));
+    const hum = 0.24 + random() * 0.1;
+    // the mouth hardly moves: [pitch, width, share while shut, share once open]
+    const mouth = [[255, 80, 1, 0.2], [390, 100, 0.2, 1], [760, 130, 0.04, 1], [2250, 300, 0, 0.25]].map((m) => ({ m, y1: 0, y2: 0 }));
     const voice = new Float32Array(n);
     let turn = 0;
+    let odd = false;
     let shake = 0;
     for (let i = 0; i < n; i++) {
       const q = i / n;
-      // up a third in the first part, level, then down past where it began
-      const f = note * (1 + 0.24 * Math.sin(Math.PI * Math.min(1, q * 1.25)) - 0.2 * Math.max(0, q - 0.6)) * (1 + shake);
-      shake += (random() - 0.5) * 0.004 - shake * 0.02;
-      turn = (turn + f / rate) % 1;
-      const throat = 1 - 2 * turn + (random() - 0.5) * 0.12;
-      const open = Math.min(1, Math.max(0, (q - 0.1) / 0.28)) * Math.min(1, Math.max(0, (1 - q) / 0.3));
+      // slides up into the note, holds it, and sags as the breath goes
+      const f = note * (0.93 + 0.07 * Math.min(1, q / hum) - 0.16 * Math.max(0, (q - 0.72) / 0.28) ** 2) * (1 + shake);
+      shake += (random() - 0.5) * 0.006 - shake * 0.01;
+      turn += f / rate;
+      if (turn >= 1) {
+        turn -= 1;
+        odd = !odd;
+      }
+      const open = smooth((q - hum) / 0.14);
+      // every other beat of the throat is weaker, which makes the voice rough
+      const throat = (1 - 2 * turn) * (odd ? 1 - 0.3 * open : 1) + (random() - 0.5) * 0.16 * open;
       let v = 0;
       for (const part of mouth) {
-        const [shut, wide, width, share] = part.m;
+        const [hz, width, shut, wide] = part.m;
         const ring = ringing(width, rate);
-        const y = throat * (1 - ring) + 2 * ring * Math.cos((TAU * (shut + (wide - shut) * open)) / rate) * part.y1 - ring * ring * part.y2;
+        const y = throat * (1 - ring) + 2 * ring * Math.cos((TAU * hz) / rate) * part.y1 - ring * ring * part.y2;
         part.y2 = part.y1;
         part.y1 = y;
-        v += y * share;
+        v += y * (shut + (wide - shut) * open);
       }
-      voice[i] = v * (0.35 + 0.65 * open) * Math.min(1, q * 9, (1 - q) * 6);
+      voice[i] = v * (0.5 + 0.5 * open) * smooth(q / 0.08) * (1 - smooth((q - 0.78) / 0.22));
     }
     const peak = voice.reduce((most, v) => Math.max(most, Math.abs(v)), 0);
     const size = 0.5 + random() * 0.2;
     strike(out, rate, at, length, (s) => ((voice[Math.floor(s * rate)] ?? 0) / peak) * size);
   });
   return out;
+}
+
+/** From 0 to 1, starting and ending gently. */
+function smooth(v: number): number {
+  const x = Math.max(0, Math.min(1, v));
+  return x * x * (3 - 2 * x);
 }
 
 /** Evens the sites out: the hall is mostly quiet, the factory never is. */
