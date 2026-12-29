@@ -379,19 +379,23 @@ function Crusher({ accent, top }: { accent: string; top: number }) {
   );
 }
 
-/** The heap of crushed fibre. */
+/** The heap of crushed cane under the chute: loose strips, as smooth lumps look like rock. */
 function Fibre() {
   const { at, w, d } = SUGAR.fibre;
   return (
     <group position={[at[0], 0, at[1]]}>
       <Static>
         <Box size={[w, 0.05, d]} color="#c3b48d" shadow={false} />
-        <Blob size={[0.62, 0.55, 0.52]} at={[0, 0.12, 0]} color={FIBRE} />
-        <Blob size={[0.42, 0.34, 0.4]} at={[0.3, 0.1, 0.2]} rot={[0.3, 0.8, 0]} color="#e6d09c" />
-        <Blob size={[0.4, 0.3, 0.36]} at={[-0.34, 0.08, 0.18]} rot={[0, 0.5, 0.2]} color="#cfb479" />
-        {Array.from({ length: 12 }, (_, i) => (
-          <Box key={i} size={[0.24, 0.03, 0.05]} at={[Math.cos(i * 2.4) * 0.56, 0.06 + ((i * 3) % 4) * 0.02, Math.sin(i * 2.4) * 0.48]} rot={[0, i * 1.1, 0.15]} color={i % 2 ? '#efdcae' : '#c9ae72'} shadow={false} />
-        ))}
+        <Cone r={0.56} h={0.46} at={[0, 0.04, 0]} color="#dcc38c" />
+        {/* strips of crushed cane all over it, lying any way round, and a few that slid off */}
+        {Array.from({ length: 38 }, (_, i) => {
+          const out = 0.05 + 0.6 * Math.sqrt((i + 0.5) / 38);
+          return (
+            <group key={i} rotation={[0, i * 2.4, 0]}>
+              <Box size={[0.36, 0.035, 0.08]} at={[out, Math.max(0.06, 0.52 - out * 0.84), 0]} rot={[0, ((i * 7) % 5) * 0.4 - 0.8, out > 0.55 ? -0.08 : -0.6]} color={['#f0dfb0', '#c9ae72', '#e2cc94', '#b7c274'][i % 4]} shadow={i % 4 === 0} />
+            </group>
+          );
+        })}
       </Static>
     </group>
   );

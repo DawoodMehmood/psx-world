@@ -702,7 +702,7 @@ Open the **Lab tab of the bottom dock** (next to Player; or press **B**, or "Ope
 - **The juice stall** comes at level 5, so some mills have one from the first day. Cane lifts out of its tub and tips into a tray, two rollers pull it in, juice fills a glass and the crushed cane drops onto a heap. Its counter is at chest height: at first it was drawn far too big for the people.
 - **Block:** `[2, 1]`, next to food, in the outer ring.
 - **Landmark:** a gur maker (`scene/GurMaker.tsx`): a man in a turban stirs a wide pan of boiling cane juice over a fire, with blocks of gur stacked beside it. He stirs faster and the fire burns higher when the district is busy. The user chose it over a cup of chai and a jalebi pan (more food than sugar), a juice press (the mills have one), sacks, a heap of sugar, and a tractor going round a field (fertilizer has one; it brings the mills their cane instead).
-- **Sound:** heavy rollers rumbling low, bundles of dry cane cracking between them, slow thick bubbles from the pan, and now and then sugar sliding down a chute. No beat and no hiss (tested).
+- **Sound:** a low hum of motors, bundles of cane crunched between the rollers, juice trickling into a tank after each, and big slow bubbles from the pan. The first version had rumbling noise, single snaps and sugar sliding down a chute; the user heard white noise, popcorn and air whooshing. Tested for whine, steady beats and hiss.
 
 ### The banks, rebuilt (29 December 2026)
 

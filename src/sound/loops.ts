@@ -716,40 +716,54 @@ function stoves(out: Float32Array, rate: number, seconds: number, random: Random
 }
 
 /**
- * A sugar mill: heavy rollers rumbling low, bundles of dry cane cracking
- * between them, thick syrup turning over in the pan, and now and then a
- * scoopful of loose sugar slid down a chute.
+ * A sugar mill: the low hum of the motors that turn the rollers, a bundle of
+ * cane crunched between them, its juice trickling into a tank, and thick syrup
+ * heaving in the pan. The first version had rollers of deep noise (static),
+ * single snaps (popcorn) and sugar down a chute (a whoosh of air). So the hum
+ * is notes, and a crunch is hundreds of tiny cracks run together, never a few
+ * apart.
  */
 function crushing(out: Float32Array, rate: number, seconds: number, random: Random) {
-  const deep = noise(out.length, rate, 110, random);
-  const rollers = noise(out.length, rate, 170, random);
+  const deep = noise(out.length, rate, 120, random);
+  const MOTORS = [[49, 0.07], [73, 0.06], [98, 0.075], [147, 0.05], [196, 0.035]];
   for (let i = 0; i < out.length; i++) {
     const t = i / rate;
-    const heave = 1 + 0.25 * Math.sin((TAU * 4 * t) / seconds) + 0.15 * Math.sin((TAU * 9 * t) / seconds + 1.3);
-    out[i] = 0.34 * heave * deep[i] + 0.26 * (1.5 - 0.5 * heave) * rollers[i];
+    let v = deep[i] * 0.08;
+    MOTORS.forEach(([hz, level], m) => (v += level * (1 + 0.25 * Math.sin((TAU * ((m % 3) + 1) * t) / seconds + m * 2.3)) * Math.sin(TAU * hz * t + m)));
+    out[i] = v;
   }
-  // a bundle goes through: snaps crowd together as it is caught, then thin out; each stalk breaks dry
-  for (const at of scattered(9, seconds, random)) {
-    const length = 0.8 + random() * 0.9;
-    const size = 0.7 + random() * 0.4;
-    for (let t = 0; t < length; t += 0.025 + random() * 0.11) {
-      const q = t / length;
-      const level = size * Math.min(1, q * 6) * (1 - q) ** 0.7 * (0.35 + random() * 0.75);
-      const hz = 480 + random() * 560;
-      burst(out, rate, at + t, 0.05, hz, ringing(hz * 1.2, rate), random, (s) => 1.15 * level * Math.min(1, s * 1400) * Math.exp(-s * 95));
-      if (random() < 0.3) burst(out, rate, at + t + 0.012, 0.08, 260, ringing(260, rate), random, (s) => 0.7 * level * Math.min(1, s * 600) * Math.exp(-s * 48));
+  const bubble = bubbles(out, rate);
+  for (const at of scattered(6, seconds, random)) {
+    // the rollers bite, slip and bite again, two to four times and never evenly
+    const bites: [number, number, number][] = [];
+    let length = 0;
+    for (let k = 0, n = 2 + Math.floor(random() * 3); k < n; k++) {
+      const long = 0.35 + random() * 0.45;
+      bites.push([length, long, 0.7 + random() * 0.3]);
+      length += long * (0.75 + random() * 0.3);
+    }
+    for (const [from, long, size] of bites) {
+      const swell = (q: number) => Math.min(1, q * 7) * (1 - q) ** 0.6;
+      // the weight of it, under the cracks
+      burst(out, rate, at + from, long, 240, ringing(260, rate), random, (s) => 0.32 * size * swell(Math.min(1, s / long)));
+      // the fibres: most cracks are faint and a few are sharp
+      for (let t = 0; t < long; t += -Math.log(1 - random() * 0.98) * 0.006) {
+        const level = size * swell(t / long) * (0.12 + 0.75 * random() ** 4);
+        burst(out, rate, at + from + t, 0.02, 700 + random() * 900, ringing(1300, rate), random, (s) => level * Math.min(1, s * 2500) * Math.exp(-s * 230));
+      }
+    }
+    // the juice runs out while the cane is still going through, and thins to drips
+    const run = length + 0.9;
+    for (let t = 0.35; t < run; ) {
+      const q = t / run;
+      bubble(at + t, 380 + random() * 520, 0.03 + random() * 0.035, (0.07 + random() * 0.09) * Math.min(1, (t - 0.3) * 3) * (1 - q * 0.6));
+      t += -Math.log(1 - random() * 0.98) * (0.028 + 0.13 * q ** 3);
     }
   }
-  // the pan: slow, thick bubbles, lower and longer than a cooking pot's
-  const bubble = bubbles(out, rate);
-  for (const at of scattered(26, seconds, random)) {
-    bubble(at, 130 + random() * 90, 0.13 + random() * 0.08, 0.1 + random() * 0.08);
-    if (random() < 0.35) bubble(at + 0.1 + random() * 0.12, 170 + random() * 90, 0.1, 0.06 + random() * 0.04);
-  }
-  // sugar sliding down a chute, soft and low enough not to hiss
-  for (const at of scattered(3, seconds, random)) {
-    const length = 1.3 + random() * 0.6;
-    burst(out, rate, at, length, 520, ringing(560, rate), random, (s) => 0.2 * Math.sin(Math.PI * Math.min(1, s / length)) ** 2);
+  // the pan: big thick bubbles, slower and deeper than a cooking pot's, often with a smaller one behind
+  for (const at of scattered(17, seconds, random)) {
+    bubble(at, 125 + random() * 50, 0.21 + random() * 0.12, 0.42 + random() * 0.18);
+    if (random() < 0.5) bubble(at + 0.17 + random() * 0.12, 185 + random() * 60, 0.13, 0.24);
   }
 }
 
