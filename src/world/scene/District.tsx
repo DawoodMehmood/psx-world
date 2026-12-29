@@ -305,12 +305,9 @@ function BigWheel({ color }: { color: string }) {
       <Static>
         <Cyl r={1.9} h={0.2} color="#c3c7cb" />
         <Cyl r={1.6} h={0.2} at={[0, 0.2, 0]} color={color} />
-        {/* wedges that hold the tyre */}
-        {[-1, 1].map((s) => (
-          <Box key={s} size={[0.7, 0.5, 1.1]} at={[s * 0.95, 0.35, 0]} rot={[0, 0, s * 0.5]} color="#8d959b" />
-        ))}
       </Static>
-      <group ref={wheel} position={[0, 2.35, 0]}>
+      {/* its treads just touch the plinth */}
+      <group ref={wheel} position={[0, 2.4, 0]}>
         <Static moving>
           <Cyl r={1.9} h={0.8} rot={flat} color="#33333b" center />
           {Array.from({ length: 20 }, (_, i) => {
