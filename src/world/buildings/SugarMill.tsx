@@ -968,6 +968,12 @@ const FEED: [number, string][] = [
 ];
 const STALK = 0.92;
 const KNOTS = 4;
+/** The tub of cane they come from, along the cart. */
+const TUB_X = -1.23;
+const ease = (x: number) => {
+  const q = Math.max(0, Math.min(1, x));
+  return q * q * (3 - 2 * q);
+};
 
 /** A glass of juice, the one size there is. */
 function JuiceGlass({ at }: { at: Vec3 }) {
@@ -1011,23 +1017,28 @@ function JuiceStall({ accent, health }: ArchetypeProps) {
     if (on) {
       if (upper.current) upper.current.rotation.z = motion.t * 1.6;
       if (lower.current) lower.current.rotation.z = -motion.t * 1.6;
-      // each stalk is laid in the tray, then drawn between the rollers until it is gone and the next one is laid in
+      // each stalk lifts out of the tub, tips over into the tray, and is drawn between the rollers until it is gone
       FEED.forEach(([z], k) => {
-        const p = (motion.t * 0.16 + k / FEED.length) % 1;
-        const lay = Math.min(1, p / 0.08);
-        const gone = Math.max(0, (p - 0.08) / 0.92) * STALK;
-        const y = CANE_IN + (1 - lay) * 0.12;
+        const p = (motion.t * 0.12 + k / FEED.length) % 1;
+        const up = ease(p / 0.12);
+        const over = ease((p - 0.1) / 0.2);
+        const gone = Math.max(0, (p - 0.3) / 0.7) * STALK;
         const left = Math.max(0.001, STALK - gone);
+        const lean = (1 - over) * (Math.PI / 2);
+        const x = over < 1 ? TUB_X + (PRESS.x - STALK / 2 - TUB_X) * over : PRESS.x - left / 2;
+        const y = 0.56 + up * 0.94 + (CANE_IN - 1.5) * over;
         const c = stalks.current[k];
         if (c) {
-          c.position.set(PRESS.x - left / 2, y, z);
-          c.scale.set(0.04 * lay + 0.0001, left, 0.04 * lay + 0.0001);
+          c.position.set(x, y, z);
+          c.rotation.z = lean - Math.PI / 2;
+          c.scale.set(0.04, left, 0.04);
         }
         for (let i = 0; i < KNOTS; i++) {
-          const x = PRESS.x - STALK + 0.1 + i * 0.22 + gone;
-          const r = x < PRESS.x - 0.02 ? 0.047 * lay + 0.0001 : 0.0001;
-          dummy.position.set(x, y, z);
-          dummy.rotation.set(0, 0, Math.PI / 2);
+          // how far up the stalk from its middle; the ones already between the rollers are gone
+          const along = 0.1 + i * 0.22 - STALK / 2 + gone / 2;
+          const r = along < left / 2 - 0.02 ? 0.047 : 0.0001;
+          dummy.position.set(x + Math.cos(lean) * along, y + Math.sin(lean) * along, z);
+          dummy.rotation.set(0, 0, lean - Math.PI / 2);
           dummy.scale.set(r, 0.025, r);
           dummy.updateMatrix();
           knots.current?.setMatrixAt(k * KNOTS + i, dummy.matrix);
@@ -1128,7 +1139,7 @@ function JuiceStall({ accent, health }: ArchetypeProps) {
           )}
         </group>
         {/* cane for the day, stood in a tub beside the cart */}
-        <group position={[cart[0] - 1.23, cart[1], cart[2] - 0.05]}>
+        <group position={[cart[0] + TUB_X, cart[1], cart[2] - 0.05]}>
           <Cyl r={0.19} h={0.36} color="#b9824c" low />
           <Cyl r={0.2} h={0.06} at={[0, 0.24, 0]} color="#7e4f28" low shadow={false} />
           {on &&
