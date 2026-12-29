@@ -641,7 +641,7 @@ export const SUGAR = {
   boiler: { at: [7.2, 1.4], w: 2.1, d: 2.1 },
   spinner: { at: [4.6, 3.48], r: 0.72 },
   belt: { z: 3.76, from: 5.2, press: 6.7, bagger: 8.5, end: 10.35, w: 0.36 },
-  /** Halls in build order: slots 0, 1 and 3. */
+  /** Halls in build order: slots 0, 1 and 4. */
   halls: [
     { at: [9.6, 1.4], w: 2.5, d: 2.1, h: 1.15 },
     { at: [7.9, 8.3], w: 5.0, d: 1.9, h: 0.95 },
@@ -655,10 +655,10 @@ export const SUGAR = {
     { at: [8.5, 5.17], w: 4.5, d: 1.2 },
     { at: [8.4, 13.05], w: 4.6, d: 1.3 },
   ],
-  /** The cane field, slot 2. */
-  field: { at: [2.7, 8.0], w: 3.3, d: 3.1 },
-  /** The cane juice stall, slot 4. */
-  stall: { at: [3.3, 12.1], w: 4.8, d: 3.2 },
+  /** The cane juice stall, slot 2. */
+  stall: { at: [2.7, 8.0], w: 3.3, d: 3.1 },
+  /** The cane field, slot 3. */
+  field: { at: [2.7, 12.1], w: 3.3, d: 3.1 },
 } as const;
 
 export function sugarFootprints(): Rect[] {

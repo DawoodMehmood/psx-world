@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { BufferGeometry, Float32BufferAttribute, LatheGeometry, Matrix4, Vector2, type Group, type InstancedMesh } from 'three';
 import type { Fuel, Makes, Packs, Steel } from '../config/companies';
 import { Product } from './buildings/products';
-import { Ball, Blob, Box, Cyl, Dome, GEO, mat } from './kit';
+import { Ball, Blob, Box, Cyl, Dome, GEO, mat, Rope, type Vec3 } from './kit';
 import { Static } from './Static';
 import { agentCount, useMotion } from './motion';
 import { wobble } from './calm';
@@ -525,23 +525,70 @@ export function SugarTruck(props: { cab: string; accent: string; __src?: string 
 
 const CANE_LOAD = ['#9cbb4c', '#b3cb62', '#7f9f3c', '#8d6a86'];
 
-/** Truck bringing sugar cane to the mill, nose along +x, loaded far higher and longer than it should be. */
-export function CaneTruck(props: { cab: string; accent: string; __src?: string }) {
-  const { cab, accent, __src } = useDraft(props);
+const TYRE = '#2c2c34';
+const HUB = '#f2c230';
+
+function Wheel({ at, r, w }: { at: Vec3; r: number; w: number }) {
+  return (
+    <>
+      <Cyl r={r} h={w} at={at} rot={[Math.PI / 2, 0, 0]} color={TYRE} center shadow={false} />
+      <Cyl r={r * 0.55} h={w + 0.02} at={at} rot={[Math.PI / 2, 0, 0]} color={HUB} low center shadow={false} />
+    </>
+  );
+}
+
+/** Tractor bringing sugar cane to the mill on a trolley, nose along +x, loaded far higher and longer than it should be. */
+export function CaneTractor(props: { accent: string; __src?: string }) {
+  const { accent, __src } = useDraft(props);
   return (
     <group userData={__src ? { src: __src } : undefined}>
       <Static moving single>
-        <FlatbedBase cab={cab} accent={accent} />
-        {[-0.95, -0.3, 0.32].flatMap((x) => [-0.42, 0.42].map((z) => <Box key={`${x}${z}`} size={[0.06, 0.62, 0.05]} at={[x, 0.5, z]} color={accent} />))}
-        {[6, 6, 7, 6, 4].flatMap((n, y) =>
-          Array.from({ length: n }, (_, i) => {
-            const long = 1.62 + ((i * 7 + y * 3) % 5) * 0.09;
-            return <Cyl key={`${y}${i}`} r={0.075} h={long} at={[-0.38 - ((i + y) % 3) * 0.07, 0.6 + y * 0.135, (i - (n - 1) / 2) * 0.135]} rot={[0, 0, Math.PI / 2]} color={CANE_LOAD[(i * 5 + y * 2) % CANE_LOAD.length]} low center shadow={y > 2} />;
-          }),
-        )}
-        {[-0.8, -0.1].map((x) => (
-          <Box key={x} size={[0.05, 0.03, 0.62]} at={[x, 1.22, 0]} color="#d8b98a" shadow={false} />
-        ))}
+        {/* the tractor: bonnet with its exhaust, big back wheels under mudguards, a sunshade over the driver */}
+        <group position={[0.68, 0, 0]}>
+          <Box size={[0.58, 0.24, 0.28]} at={[0.24, 0.36, 0]} color={accent} rounded={0.04} />
+          <Box size={[0.03, 0.18, 0.22]} at={[0.54, 0.38, 0]} color={TYRE} shadow={false} />
+          <Cyl r={0.03} h={0.36} at={[0.34, 0.58, 0]} color="#454e56" low shadow={false} />
+          <Box size={[0.44, 0.18, 0.3]} at={[-0.24, 0.28, 0]} color="#454e56" />
+          <Box size={[0.2, 0.05, 0.24]} at={[-0.28, 0.46, 0]} color={TYRE} shadow={false} />
+          <Cyl r={0.095} h={0.02} at={[-0.07, 0.7, 0]} rot={[0, 0, 0.55]} color={TYRE} low center shadow={false} />
+          <Rope from={[0, 0.56, 0]} to={[-0.07, 0.7, 0]} r={0.015} color={TYRE} />
+          {[-1, 1].map((z) => (
+            <group key={z}>
+              <Box size={[0.5, 0.04, 0.17]} at={[-0.24, 0.61, z * 0.3]} color={accent} />
+              <Wheel at={[-0.24, 0.29, z * 0.3]} r={0.29} w={0.14} />
+              <Wheel at={[0.4, 0.17, z * 0.24]} r={0.17} w={0.11} />
+              <Box size={[0.03, 0.56, 0.03]} at={[-0.45, 0.6, z * 0.2]} color={TYRE} shadow={false} />
+            </group>
+          ))}
+          <Box size={[0.52, 0.04, 0.56]} at={[-0.27, 1.16, 0]} color={HUB} />
+          <Cyl r={0.11} h={0.28} at={[-0.28, 0.5, 0]} color="#f0ede2" low shadow={false} />
+          <Ball r={0.095} at={[-0.28, 0.87, 0]} color="#c98d62" shadow={false} />
+          <Dome r={0.1} at={[-0.28, 0.89, 0]} color="#3a2a20" />
+          <Box size={[0.4, 0.05, 0.06]} at={[-0.6, 0.27, 0]} color="#454e56" shadow={false} />
+        </group>
+        {/* the trolley, with posts that hold the load in */}
+        <group position={[-0.62, 0, 0]}>
+          <Box size={[1.2, 0.07, 0.66]} at={[0, 0.36, 0]} color="#7e4f28" />
+          {[-1, 1].map((z) => (
+            <group key={z}>
+              <Box size={[1.2, 0.18, 0.04]} at={[0, 0.42, z * 0.33]} color={accent} />
+              <Wheel at={[-0.3, 0.19, z * 0.3]} r={0.19} w={0.12} />
+              <Wheel at={[0.14, 0.19, z * 0.3]} r={0.19} w={0.12} />
+              {[-0.5, 0, 0.5].map((x) => (
+                <Box key={x} size={[0.045, 0.66, 0.045]} at={[x, 0.42, z * 0.36]} color={HUB} shadow={false} />
+              ))}
+            </group>
+          ))}
+          {[5, 5, 6, 5, 4].flatMap((n, y) =>
+            Array.from({ length: n }, (_, i) => {
+              const k = i * 7 + y * 3;
+              return <Cyl key={`${y}${i}`} r={0.068} h={1.3 + (k % 5) * 0.07} at={[-0.04 - ((i + y) % 3) * 0.05, 0.5 + y * 0.12, (i - (n - 1) / 2) * 0.122]} rot={[0, 0, Math.PI / 2]} color={CANE_LOAD[(i * 5 + y * 2) % CANE_LOAD.length]} low center shadow={y > 2} />;
+            }),
+          )}
+          {[-0.3, 0.3].map((x) => (
+            <Box key={x} size={[0.045, 0.03, 0.52]} at={[x, 1.05, 0]} color="#d8b98a" shadow={false} />
+          ))}
+        </group>
       </Static>
     </group>
   );

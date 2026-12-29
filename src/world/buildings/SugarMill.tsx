@@ -4,7 +4,7 @@ import { CylinderGeometry, MeshStandardMaterial, Object3D, TorusGeometry, type G
 import { SITE_TIERS, type Sugar } from '../../config/companies';
 import { HEALTH, type SlotState } from '../../engine/types';
 import { crewMax } from '../../engine/visual';
-import { CaneTruck, OfficeWorker, SugarTruck, Worker, Workers, type Lane } from '../agents';
+import { CaneTractor, OfficeWorker, SugarTruck, Worker, Workers, type Lane } from '../agents';
 import { wobble } from '../calm';
 import { UpgradeSite } from '../construction/UpgradeSite';
 import { Ball, Blob, Box, Cone, Cyl, Dome, GEO, mat, Rope, type Vec3 } from '../kit';
@@ -30,8 +30,8 @@ import type { ArchetypeProps } from './types';
  *   back edge       the crusher, the boiling pan, the boiler house that burns
  *                   the fibre (level 6), the first hall
  *
- * Behind them come more halls, a cane field (tier 2) and a cane juice stall
- * with rope beds to sit on (tier 3).
+ * Behind them come more halls, a cane juice stall with rope beds to sit on
+ * (tier 2) and a cane field (tier 3).
  *
  * Activity sets the rollers, the boil, the sugar on the belt, the lit windows,
  * the queue at the stall and how many trucks move. Decline shuts the newest
@@ -44,7 +44,7 @@ const TALL_PAN = 0;
 const BOILER_HOUSE = 1;
 const CANDY_PIPE = 2;
 
-const HALL_SLOT = [0, 1, 3];
+const HALL_SLOT = [0, 1, 4];
 const WALL = '#f4ead4';
 const BASE = '#cdbb98';
 const BRICK = '#b8694c';
@@ -106,11 +106,29 @@ const SLOTS: SlotDesign[] = [
   hallSlot(0, [8.15, 2.95]),
   hallSlot(1, [5.1, 7.2]),
   {
+    at: [SUGAR.stall.at[0], SUGAR.stall.at[1]],
+    w: SUGAR.stall.w,
+    d: SUGAR.stall.d,
+    h: 1.5,
+    crane: [4.75, 9.5],
+    built: (p) => <JuiceStall {...p} />,
+    partial: () => (
+      <group position={[SUGAR.stall.at[0], 0, SUGAR.stall.at[1]]}>
+        <Static>
+          <Box size={[SUGAR.stall.w, 0.06, SUGAR.stall.d]} color="#d3c3a0" shadow={false} />
+          {[-0.67, 0.47].map((x) => (
+            <Box key={x} size={[0.07, 0.95, 0.07]} at={[x, 0.06, -1.22]} color={WOOD} />
+          ))}
+        </Static>
+      </group>
+    ),
+  },
+  {
     at: [SUGAR.field.at[0], SUGAR.field.at[1]],
     w: SUGAR.field.w,
     d: SUGAR.field.d,
     h: 1.1,
-    crane: [4.75, 9.5],
+    crane: [4.75, 13.4],
     built: (p) => <Field {...p} />,
     partial: () => (
       <group position={[SUGAR.field.at[0], 0, SUGAR.field.at[1]]}>
@@ -121,24 +139,6 @@ const SLOTS: SlotDesign[] = [
     ),
   },
   hallSlot(2, [5.95, 10.3]),
-  {
-    at: [SUGAR.stall.at[0], SUGAR.stall.at[1]],
-    w: SUGAR.stall.w,
-    d: SUGAR.stall.d,
-    h: 1.6,
-    crane: [5.95, 13.4],
-    built: (p) => <JuiceStall {...p} />,
-    partial: () => (
-      <group position={[SUGAR.stall.at[0], 0, SUGAR.stall.at[1]]}>
-        <Static>
-          <Box size={[SUGAR.stall.w, 0.06, SUGAR.stall.d]} color="#d3c3a0" shadow={false} />
-          {[-1.7, 0.1].map((x) => (
-            <Box key={x} size={[0.09, 1.1, 0.09]} at={[x, 0.06, -1.0]} color={WOOD} />
-          ))}
-        </Static>
-      </group>
-    ),
-  },
   {
     at: [SUGAR.pallets[1].at[0], SUGAR.pallets[1].at[1]],
     w: SUGAR.pallets[1].w,
@@ -183,7 +183,7 @@ export function SugarMill(props: ArchetypeProps) {
         </Static>
       ))}
       {/* cane comes in and sugar goes out */}
-      <BayVehicles bays={open} vehicle={(i) => (i % 3 === 1 ? <CaneTruck cab="#f3f1ea" accent={accent} /> : <SugarTruck cab={accent} accent={accent} />)} />
+      <BayVehicles bays={open} vehicle={(i) => (i % 3 === 1 ? <CaneTractor accent={accent} /> : <SugarTruck cab={accent} accent={accent} />)} />
 
       <Slots designs={SLOTS} props={props} />
 
@@ -928,9 +928,9 @@ function Field({ health }: ArchetypeProps) {
 
 const QUEUE = 4;
 const SITTERS: { at: Vec3; turn: number }[] = [
-  { at: [1.32, 0.04, -0.55], turn: 0 },
-  { at: [1.8, 0.04, -0.55], turn: 0 },
-  { at: [1.5, 0.04, 0.95], turn: 0 },
+  { at: [0.6, 0.04, 1.13], turn: 0 },
+  { at: [-0.62, 0.04, 1.13], turn: 0 },
+  { at: [1.08, 0.04, 1.13], turn: 0 },
 ];
 const SHIRTS = ['#4f7fd1', '#f0ede2', '#d65a5a', '#3f9a7a', '#f0b84a', '#8a6ad1', '#e58fb0'];
 
@@ -953,6 +953,8 @@ function Charpai({ at }: { at: Vec3 }) {
   );
 }
 
+/** Where the cart stands, and how much smaller than drawn it is, so that its counter comes up to people's chests. */
+const CART: { at: Vec3; scale: number } = { at: [-0.1, 0.06, -1.0], scale: 0.62 };
 /** The press on the cart: how far along it, and the height of its two rollers. The cane goes in between them. */
 const PRESS = { x: 0.5, lower: 1.08, upper: 1.34, r: 0.12 };
 const CANE_IN = (PRESS.lower + PRESS.upper) / 2;
@@ -1066,12 +1068,12 @@ function JuiceStall({ accent, health }: ArchetypeProps) {
       if (g) g.visible = i < seated;
     });
   });
-  const cart: Vec3 = [-0.95, 0.06, -0.65];
+  const cart = CART.at;
   return (
     <group position={[at[0], 0, at[1]]}>
       <Static>
         <Box size={[w, 0.06, d]} color="#d3c3a0" shadow={false} />
-        <group position={cart}>
+        <group position={cart} scale={CART.scale}>
           {/* the cart on its two big wheels */}
           <Box size={[1.9, 0.34, 0.8]} at={[0, 0.32, 0]} color={on ? accent : '#9a958a'} />
           <Box size={[2.0, 0.07, 0.9]} at={[0, 0.66, 0]} color={WOOD} />
@@ -1139,20 +1141,22 @@ function JuiceStall({ accent, health }: ArchetypeProps) {
           )}
         </group>
         {/* cane for the day, stood in a tub beside the cart */}
-        <group position={[cart[0] + TUB_X, cart[1], cart[2] - 0.05]}>
-          <Cyl r={0.19} h={0.36} color="#b9824c" low />
-          <Cyl r={0.2} h={0.06} at={[0, 0.24, 0]} color="#7e4f28" low shadow={false} />
-          {on &&
-            Array.from({ length: 7 }, (_, i) => {
-              const [a, k] = [i * 2.4, i ? 1 : 0];
-              return <Rope key={i} from={[Math.cos(a) * 0.09 * k, 0.1, Math.sin(a) * 0.09 * k]} to={[Math.cos(a) * 0.2 * k, 1.15 + (i % 3) * 0.12, Math.sin(a) * 0.2 * k]} r={0.045} color={CANE[i % CANE.length]} shadow />;
-            })}
+        <group position={cart} scale={CART.scale}>
+          <group position={[TUB_X, 0, -0.05]}>
+            <Cyl r={0.19} h={0.36} color="#b9824c" low />
+            <Cyl r={0.2} h={0.06} at={[0, 0.24, 0]} color="#7e4f28" low shadow={false} />
+            {on &&
+              Array.from({ length: 7 }, (_, i) => {
+                const [a, k] = [i * 2.4, i ? 1 : 0];
+                return <Rope key={i} from={[Math.cos(a) * 0.09 * k, 0.1, Math.sin(a) * 0.09 * k]} to={[Math.cos(a) * 0.2 * k, 1.15 + (i % 3) * 0.12, Math.sin(a) * 0.2 * k]} r={0.045} color={CANE[i % CANE.length]} shadow />;
+              })}
+          </group>
         </group>
-        <Charpai at={[1.55, 0.06, -0.7]} />
-        <Charpai at={[1.2, 0.06, 0.8]} />
+        <Charpai at={[-0.82, 0.06, 0.98]} />
+        <Charpai at={[0.82, 0.06, 0.98]} />
       </Static>
       {on && (
-        <group position={cart}>
+        <group position={cart} scale={CART.scale}>
           {FEED.map(([z, paint], k) => (
             <mesh
               key={z}
@@ -1168,7 +1172,7 @@ function JuiceStall({ accent, health }: ArchetypeProps) {
           <Many ref={chips} args={[GEO.box, mat('#ead7a6'), CHIPS]} frustumCulled={false} />
         </group>
       )}
-      <group ref={upper} position={[cart[0] + PRESS.x, cart[1] + PRESS.upper, cart[2]]}>
+      <group ref={upper} position={[cart[0] + PRESS.x * CART.scale, cart[1] + PRESS.upper * CART.scale, cart[2]]} scale={CART.scale}>
         <Static moving single>
           <Roller />
           {/* the big wheel, behind the press and clear of the counter */}
@@ -1187,20 +1191,20 @@ function JuiceStall({ accent, health }: ArchetypeProps) {
           </group>
         </Static>
       </group>
-      <group ref={lower} position={[cart[0] + PRESS.x, cart[1] + PRESS.lower, cart[2]]}>
+      <group ref={lower} position={[cart[0] + PRESS.x * CART.scale, cart[1] + PRESS.lower * CART.scale, cart[2]]} scale={CART.scale}>
         <Static moving single>
           <Roller />
         </Static>
       </group>
       {on && (
-        <group position={[cart[0] + 0.98, cart[1], cart[2] + 0.72]} rotation={[0, -1.1, 0]}>
+        <group position={[cart[0] + 0.62, cart[1], cart[2] + 0.56]} rotation={[0, -1.1, 0]}>
           <OfficeWorker shirt="#ffffff" hair="#ffffff" />
         </group>
       )}
       {Array.from({ length: QUEUE }, (_, i) => (
         <group
           key={i}
-          position={[-0.55 - i * 0.38, 0.06, 0.32 + (i % 2) * 0.26]}
+          position={[0.1 - i * 0.34, 0.06, -0.36 + (i % 2) * 0.28]}
           rotation={[0, Math.PI, 0]}
           ref={(el) => {
             queue.current[i] = el;
@@ -1228,7 +1232,9 @@ function JuiceStall({ accent, health }: ArchetypeProps) {
                 <Box size={[0.1, 0.05, 0.13]} at={[0, 0.02, 0.265]} color="#1d2028" shadow={false} />
               </group>
             ))}
-            <JuiceGlass at={[0.1, 0.37, 0.2]} />
+            <group position={[0.1, 0.37, 0.2]} scale={0.72}>
+              <JuiceGlass at={[0, 0, 0]} />
+            </group>
           </Static>
         </group>
       ))}

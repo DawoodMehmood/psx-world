@@ -19,7 +19,7 @@ import { AlloyWheel } from './AlloyWheel';
 import { ElectricityMeter } from './ElectricityMeter';
 import { ConcreteMixer, SackField } from './landmarks';
 import { NoteCounter } from './NoteCounter';
-import { SugarLandmark } from './sugarOptions';
+import { GurMaker } from './GurMaker';
 import { OilGusher } from './OilGusher';
 import { LAMP_H, LAMPS } from './parkPlan';
 
@@ -126,7 +126,7 @@ function Landmark({ id, color }: { id: SectorId; color: string }) {
     case 'fuel':
       return <GiantPump color={color} />;
     case 'sugar':
-      return <SugarLandmark color={color} />;
+      return <GurMaker color={color} />;
   }
 }
 

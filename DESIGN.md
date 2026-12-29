@@ -347,10 +347,10 @@ Level 1 is the core site and always exists. **Footprint** (rows of the 14×14 lo
 | 2 | B | sugar hall |
 | 3 | U | taller boiling pan |
 | 4 | B + site | packing hall |
-| 5 | B | cane field |
+| 5 | B | cane juice stall with rope beds |
 | 6 | U | boiler house burning the crushed fibre, with a brick chimney |
-| 7 | B + site | second packing hall |
-| 8 | B | cane juice stall with rope beds |
+| 7 | B + site | cane field |
+| 8 | B | second packing hall |
 | 9 | B | second yard of sacks |
 | 10 | U | candy-striped pipe winding up the pan |
 
@@ -698,9 +698,10 @@ Open the **Lab tab of the bottom dock** (next to Player; or press **B**, or "Ope
 - **The site follows the work from left to right:** cane up the belt into two ribbed rollers, green juice through a pipe into the pan, dry fibre out onto a heap, sugar from the pan into the spinner, then one belt that carries loose sugar to the cube press, cubes to the bagger and sacks to the trucks. Real mills bag loose sugar and make few cubes; cubes are what everyone recognises.
 - **The boiling pan is the signature,** and its glass shows the whole story in one column: green juice at the top, then gold, amber and caramel, and white sugar at the bottom.
 - **The boiler house burns the fibre,** as real mills do. It is the level-6 upgrade.
-- **Cane comes in on trucks loaded far too high,** as it does on every road in season; the other trucks take the sacks out.
+- **Cane comes in on a tractor and trolley loaded far too high,** as it does on every road in season; trucks take the sacks out.
+- **The juice stall** comes at level 5, so some mills have one from the first day. Cane lifts out of its tub and tips into a tray, two rollers pull it in, juice fills a glass and the crushed cane drops onto a heap. Its counter is at chest height: at first it was drawn far too big for the people.
 - **Block:** `[2, 1]`, next to food, in the outer ring.
-- **Landmark:** a giant cup of chai (`scene/ChaiCup.tsx`). A lump hops off the saucer into the tea with a splash, and the spoon goes round faster when the district is busy.
+- **Landmark:** a gur maker (`scene/GurMaker.tsx`): a man in a turban stirs a wide pan of boiling cane juice over a fire, with blocks of gur stacked beside it. He stirs faster and the fire burns higher when the district is busy. The user chose it over a cup of chai and a jalebi pan (more food than sugar), a juice press (the mills have one), sacks, a heap of sugar, and a tractor going round a field (fertilizer has one; it brings the mills their cane instead).
 - **Sound:** heavy rollers rumbling low, bundles of dry cane cracking between them, slow thick bubbles from the pan, and now and then sugar sliding down a chute. No beat and no hiss (tested).
 
 ### The banks, rebuilt (29 December 2026)
