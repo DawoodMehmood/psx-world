@@ -45,6 +45,8 @@ export const GEO = {
   ball: new THREE.SphereGeometry(1, 14, 10),
   /** Triangular prism along z, apex up: for gabled roofs. */
   prism: new THREE.CylinderGeometry(1, 1, 1, 3).rotateX(Math.PI / 2).rotateZ(Math.PI),
+  /** Half a cylinder along z, round side up, standing on its flat side (left open): for arched roofs. */
+  arch: new THREE.CylinderGeometry(1, 1, 1, 12, 1, false, Math.PI / 2, Math.PI).rotateX(Math.PI / 2),
 };
 
 interface ShapeProps {

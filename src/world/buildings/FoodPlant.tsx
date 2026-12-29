@@ -597,7 +597,10 @@ function ColdStore({ accent }: { accent: string }) {
   );
 }
 
-/** A packing hall under round roofs. The newest are shut down first when health falls; the kitchen counts first and never shuts. */
+/** How high an arch of a hall's roof is, for its width. */
+const VAULT = 0.32;
+
+/** A packing hall under arched roofs. The newest are shut down first when health falls; the kitchen counts first and never shuts. */
 function Hall({ index, accent, seed, health, slots }: ArchetypeProps & { index: number }) {
   const { at, w, d, h, vaults } = FOOD.halls[index];
   const built = 1 + HALL_SLOT.filter((s) => isBuilt(slots as SlotState[], s)).length;
@@ -609,9 +612,10 @@ function Hall({ index, accent, seed, health, slots }: ArchetypeProps & { index: 
         <Box size={[w, h, d]} color={running ? WALL : IDLE} />
         <Box size={[w + 0.04, 0.22, d + 0.04]} color={running ? TILES : '#96938d'} shadow={false} />
         {Array.from({ length: vaults }, (_, i) => (
-          <group key={i} position={[-w / 2 + step * (i + 0.5), h - 0.02, 0]} scale={[1, 0.62, 1]}>
-            <Cyl r={step / 2} h={d + 0.08} rot={[Math.PI / 2, 0, 0]} color={running ? accent : '#84878a'} center />
-            <Cyl r={step / 2 - 0.09} h={d + 0.12} rot={[Math.PI / 2, 0, 0]} color={running ? WALL : IDLE} center shadow={false} />
+          // an arch on the wall: a colored roof, and an end wall set in it that carries the shed's own wall up
+          <group key={i} position={[-w / 2 + step * (i + 0.5), h - 0.01, 0]}>
+            <mesh geometry={GEO.arch} material={mat(running ? accent : '#84878a')} scale={[step / 2, VAULT * step, d + 0.08]} castShadow receiveShadow />
+            <mesh geometry={GEO.arch} material={mat(running ? WALL : IDLE)} scale={[step / 2 - 0.09, VAULT * step - 0.08, d + 0.12]} receiveShadow />
           </group>
         ))}
         {!running && (
