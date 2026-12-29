@@ -17,7 +17,8 @@ import { LightPool } from '../effects/LightPool';
 import { ACTIVITY_INTENSITY, agentCount, createMotion, MotionContext, useMotion } from '../motion';
 import { ambient, wobble } from '../calm';
 import { Many } from '../movers';
-import { ConcreteMixer, OilPlatform, SackField } from './landmarks';
+import { ConcreteMixer, GiantPumpjack, SackField } from './landmarks';
+import { LAMP_H, LAMPS } from './parkPlan';
 
 /*
  * A district's shared life (SPEC §11), in its park: a landmark that works
@@ -25,15 +26,6 @@ import { ConcreteMixer, OilPlatform, SackField } from './landmarks';
  * is up and dim when it's down, a sunlit or shaded patch over the park,
  * bunting when the whole sector rallies, and cars on the avenues around it.
  */
-
-/** Lamp posts on the four diagonals of the park circle; the bunting is strung between them. */
-const LAMPS: [number, number][] = [
-  [-2.2, -2.2],
-  [2.2, -2.2],
-  [2.2, 2.2],
-  [-2.2, 2.2],
-];
-const LAMP_H = 2.2;
 
 export function District({ sector }: { sector: SectorDefinition }) {
   const state = useSectorVisual(sector.id);
@@ -109,7 +101,7 @@ function Landmark({ id, color }: { id: SectorId; color: string }) {
     case 'banks':
       return <MoneyPot color={color} />;
     case 'oil':
-      return <OilPlatform color={color} />;
+      return <GiantPumpjack color={color} />;
     case 'cement':
       return <ConcreteMixer color={color} />;
     case 'tech':

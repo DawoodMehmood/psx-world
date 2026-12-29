@@ -711,7 +711,9 @@ The water tower, the flare tower and the thin wheat were the oldest landmarks an
 
 - **Cement:** the tilting concrete mixer of every building site. It stands turned aside, so both its body and the wet concrete in its mouth show (facing the camera, it was only a round front); the toothed ring and the blades inside show that it turns (stripes on a drum looked like candy).
 - **Fertilizer:** a giant open sack in a round wheat field. A harvester cuts its way round and spreads white grains, and the wheat behind it grows from stubble to gold by the time it returns, so nothing ever jumps back to the start.
-- **Oil and gas:** an oil platform in a round pool of sea, with a supply boat sailing round it. Three others were built first: a cutaway of the ground with a rig drilling into it (a landmark stands on the surface, so showing what is under it made no sense), a giant barrel gushing oil, and a giant pumpjack. The user liked the pumpjack, but **a landmark should differ from what the companies' own sites have**, so its design moved to the sites (`buildings/Pumpjack.tsx`), whose pumpjacks were only a few plain shapes.
+- **Oil and gas:** a giant nodding pumpjack. The crank, arms, beam and rod are a true linkage, and each lift of the rod sends oil into a barrel. The user liked it enough to want it on the companies' sites too, whose pumpjacks were only a few plain shapes, so both now share one machine (`buildings/Pumpjack.tsx`). Turned down on the way: a cutaway of the ground with a rig drilling into it (a landmark stands on the surface, so showing what is under it made no sense), a giant barrel gushing oil, and an oil platform in a pool of sea (well liked, but too much for a park; it is in the git history, in the commit "Oil companies get the detailed pumpjack").
+
+In the parks nothing round or tall stands right behind a lamp post: the globe in front of a bush looked like a mistake (`scene/parkPlan.ts`).
 
 ## 12. Items to tune by eye, and open questions
 

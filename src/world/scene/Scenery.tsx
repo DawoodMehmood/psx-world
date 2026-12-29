@@ -10,6 +10,7 @@ import { Blob, Box, Car, Cone, Cyl, Trees, Ball, type Vec3 } from '../kit';
 import { Static } from '../Static';
 import { District } from './District';
 import { SectorSign } from './SectorSign';
+import { behindLamp, BUSH_R, BUSHES } from './parkPlan';
 import { ambient } from '../calm';
 
 const TREE_GREENS = ['#4fa83d', '#5cb84a', '#3f9a3a', '#6cc04f'];
@@ -33,8 +34,12 @@ function blockedRects(taken: string[]): Rect[] {
     const [x, z] = center(parkRect(s.id));
     return { minX: x - 3.8, maxX: x + 3.8, minZ: z - 3.8, maxZ: z + 3.8 };
   });
+  const bushes = SECTORS.flatMap((s) => {
+    const [x, z] = center(parkRect(s.id));
+    return BUSHES.map(([bx, bz]) => inflate({ minX: x + bx, maxX: x + bx, minZ: z + bz, maxZ: z + bz }, BUSH_R));
+  });
   const water = ponds().flatMap(({ x, z, size }) => POND.map(([px, pz, r]) => inflate({ minX: x + px * size, maxX: x + px * size, minZ: z + pz * size, maxZ: z + pz * size }, r * size)));
-  return [...plots, plaza, ...roads, ...signs, ...landmarks, ...water].map((r) => inflate(r, 0.7));
+  return [...plots, plaza, ...roads, ...signs, ...landmarks, ...bushes, ...water].map((r) => inflate(r, 0.7));
 }
 
 /** Trees on each block, before the roads and sites take their share: more where nothing stands. */
@@ -82,12 +87,14 @@ function Pond({ x, z, size }: { x: number; z: number; size: number }) {
 function scatter(land: Rect, count: number, seed: number, blocked: Rect[]) {
   const rng = createRng(seed);
   const [cx, cz] = center(land);
+  const parks = SECTORS.map((s) => center(parkRect(s.id)));
   const out: { at: Vec3; size: number; color: string }[] = [];
   for (let tries = 0; out.length < count && tries < 12000; tries++) {
     const x = cx + (rng() * 2 - 1) * ((land.maxX - land.minX) / 2 - 1);
     const z = cz + (rng() * 2 - 1) * ((land.maxZ - land.minZ) / 2 - 1);
     const spot: Rect = { minX: x - 0.6, maxX: x + 0.6, minZ: z - 0.6, maxZ: z + 0.6 };
     if (blocked.some((b) => overlaps(b, spot))) continue;
+    if (parks.some(([px, pz]) => behindLamp(x - px, z - pz))) continue;
     if (out.some((t) => Math.hypot(t.at[0] - x, t.at[2] - z) < 1.5)) continue;
     out.push({ at: [x, 0, z], size: 0.75 + rng() * 0.5, color: TREE_GREENS[Math.floor(rng() * TREE_GREENS.length)] });
   }
@@ -133,15 +140,10 @@ function Park({ rect, corner }: { rect: Rect; corner: [number, number] }) {
       <Box size={[1.2, 0.05, LOT_SIZE - 1]} color="#ede3c8" shadow={false} />
       <Box size={[LOT_SIZE - 1, 0.05, 1.2]} color="#ede3c8" shadow={false} />
       <Cyl r={2.2} h={0.06} color="#ede3c8" shadow={false} />
-      {[
-        [-4.5, -4.5],
-        [4.5, 4.5],
-        [-4.5, 4.5],
-        [4.5, -4.5],
-      ]
+      {BUSHES
         .filter(([dx, dz]) => !(Math.sign(dx) === corner[0] && Math.sign(dz) === corner[1]))
         .map(([dx, dz]) => (
-        <Ball key={`${dx}${dz}`} r={0.55} at={[dx, 0.4, dz]} color="#4c9e46" />
+        <Ball key={`${dx}${dz}`} r={BUSH_R} at={[dx, 0.4, dz]} color="#4c9e46" />
       ))}
       </Static>
     </group>
