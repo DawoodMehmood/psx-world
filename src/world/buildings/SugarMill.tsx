@@ -779,7 +779,19 @@ function Extra({ kind, accent }: { kind: Sugar; accent: string }) {
           // a copper still: the pot over its fire, the neck, and the barrel the spirit drips into
           <>
             <Cyl r={0.34} h={0.2} at={[-0.35, 0.05, 0]} color={BRICK} />
-            <Box size={[0.2, 0.12, 0.05]} at={[-0.35, 0.07, 0.33]} color="#ff9a2e" glow={0.8} shadow={false} />
+            {/* the fire in the brick base: a dark opening, flames in it and logs pushed in from the front */}
+            <group position={[-0.35, 0.05, 0]} rotation={[0, Math.PI / 5, 0]}>
+              <Box size={[0.32, 0.19, 0.06]} at={[0, 0, 0.315]} color={DARK} shadow={false} />
+              {[[-0.09, 0.12], [0, 0.175], [0.09, 0.13]].map(([x, h]) => (
+                <group key={x}>
+                  <Cone r={0.055} h={h} at={[x, 0.02, 0.355]} color="#ff8a2a" glow={0.8} shadow={false} />
+                  <Cone r={0.032} h={h * 0.6} at={[x, 0.02, 0.39]} color="#ffd75a" glow={0.9} shadow={false} />
+                </group>
+              ))}
+              {[-0.075, 0.065].map((x, k) => (
+                <Cyl key={x} r={0.034} h={0.24} at={[x, 0.035, 0.45]} rot={[Math.PI / 2, 0, k ? 0.25 : -0.2]} color="#7e4f28" low center shadow={false} />
+              ))}
+            </group>
             <Ball r={0.36} at={[-0.35, 0.52, 0]} color={COPPER} />
             <Cyl r={0.13} h={0.3} at={[-0.35, 0.8, 0]} color={COPPER} low />
             {/* the pipe bends down and goes in through the lid */}
@@ -790,11 +802,11 @@ function Extra({ kind, accent }: { kind: Sugar; accent: string }) {
             <group position={[0.43, 0.05, 0]}>
               <Cyl r={0.265} h={0.51} color="#94602f" />
               <Cyl r={0.255} h={0.045} at={[0, 0.51, 0]} color="#c08a52" shadow={false} />
-              {/* a tap on the side the camera sees */}
-              <group rotation={[0, Math.PI / 4, 0]}>
-                <Cyl r={0.032} h={0.13} at={[0, 0.2, 0.34]} rot={[Math.PI / 2, 0, 0]} color="#f2c230" low center shadow={false} />
-                <Cyl r={0.028} h={0.08} at={[0, 0.13, 0.385]} color="#f2c230" low shadow={false} />
-                <Box size={[0.11, 0.025, 0.03]} at={[0, 0.235, 0.375]} color="#f2c230" shadow={false} />
+              {/* a tap, turned towards the shed so the camera sees it from the side; straight at the camera it was a yellow blob */}
+              <group rotation={[0, -0.12, 0]}>
+                <Cyl r={0.032} h={0.15} at={[0, 0.2, 0.35]} rot={[Math.PI / 2, 0, 0]} color="#f2c230" low center shadow={false} />
+                <Cyl r={0.028} h={0.1} at={[0, 0.12, 0.405]} color="#f2c230" low shadow={false} />
+                <Box size={[0.11, 0.025, 0.03]} at={[0, 0.235, 0.385]} color="#f2c230" shadow={false} />
               </group>
               {Array.from({ length: 12 }, (_, k) => (
                 <group key={k} rotation={[0, (k * Math.PI) / 6, 0]}>
