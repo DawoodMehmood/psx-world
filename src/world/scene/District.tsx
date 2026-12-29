@@ -213,7 +213,16 @@ const BUTTON_DISC = (() => {
 })();
 const BUTTON_RIM = new TorusGeometry(BUTTON.r - BUTTON.rim, BUTTON.rim, 8, 32).rotateX(Math.PI / 2);
 
-/** Textiles: a giant spool of thread in the middle of the park, with a needle standing in it, threaded, and a button dropped beside it. The spool turns faster with district activity. */
+function SewingButton({ paint, edge }: { paint: string; edge: string }) {
+  return (
+    <>
+      <mesh geometry={BUTTON_DISC} material={mat(paint)} castShadow receiveShadow />
+      <mesh geometry={BUTTON_RIM} material={mat(edge)} position={[0, BUTTON.thick, 0]} castShadow receiveShadow />
+    </>
+  );
+}
+
+/** Textiles: a giant spool of thread in the middle of the park, with a needle standing in it, threaded, and two buttons dropped beside it. The spool turns faster with district activity. */
 function ThreadSpool({ color }: { color: string }) {
   const motion = useMotion();
   const spool = useRef<Group>(null);
@@ -222,12 +231,16 @@ function ThreadSpool({ color }: { color: string }) {
   });
   return (
     <group>
-      {/* the button: its outer edge on the ground, its inner one up on the plinth's step */}
+      {/* two buttons: one with its inner edge up on the plinth, and a smaller one leaning on it */}
       <Static>
-        <group rotation={[0, FACING + 0.42, 0]}>
-          <group position={[0, 0.2, 2.3]} rotation={[0.206, 0, 0]}>
-            <mesh geometry={BUTTON_DISC} material={mat('#35b3ad')} castShadow receiveShadow />
-            <mesh geometry={BUTTON_RIM} material={mat('#4cc7c0')} position={[0, BUTTON.thick, 0]} castShadow receiveShadow />
+        <group rotation={[0, FACING + 0.5, 0]}>
+          <group position={[0, 0.12, 2.22]} rotation={[0.16, 0, 0]} scale={0.75}>
+            <SewingButton paint="#35b3ad" edge="#4cc7c0" />
+          </group>
+          <group position={[-0.85, 0.16, 2.5]} rotation={[0, -1.25, 0]}>
+            <group rotation={[0.31, 0, 0]} scale={0.525}>
+              <SewingButton paint="#eeb23c" edge="#f7c75c" />
+            </group>
           </group>
         </group>
       </Static>
