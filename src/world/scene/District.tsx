@@ -142,7 +142,7 @@ function Lamps({ posts }: { posts: [number, number][] }) {
         <group key={`${x}${z}`} position={[x, 0, z]}>
           <Cyl r={0.12} h={0.15} color="#5f6a70" />
           <Cyl r={0.05} h={LAMP_H} color="#5f6a70" low />
-          <mesh geometry={GEO.ball} material={glow} position={[0, LAMP_H + 0.12, 0]} scale={0.18} />
+          <mesh geometry={GEO.ball} material={glow} position={[0, LAMP_H + 0.12, 0]} scale={0.18} castShadow />
         </group>
       ))}
     </Static>
