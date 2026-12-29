@@ -10,7 +10,7 @@ import { Blob, Box, Car, Cone, Cyl, Trees, Ball, type Vec3 } from '../kit';
 import { Static } from '../Static';
 import { District } from './District';
 import { SectorSign } from './SectorSign';
-import { behindLamp, BUSH_R, BUSHES } from './parkPlan';
+import { badForTree, BUSH_R, BUSHES } from './parkPlan';
 import { ambient } from '../calm';
 
 const TREE_GREENS = ['#4fa83d', '#5cb84a', '#3f9a3a', '#6cc04f'];
@@ -94,7 +94,7 @@ function scatter(land: Rect, count: number, seed: number, blocked: Rect[]) {
     const z = cz + (rng() * 2 - 1) * ((land.maxZ - land.minZ) / 2 - 1);
     const spot: Rect = { minX: x - 0.6, maxX: x + 0.6, minZ: z - 0.6, maxZ: z + 0.6 };
     if (blocked.some((b) => overlaps(b, spot))) continue;
-    if (parks.some(([px, pz]) => behindLamp(x - px, z - pz))) continue;
+    if (parks.some(([px, pz]) => badForTree(x - px, z - pz))) continue;
     if (out.some((t) => Math.hypot(t.at[0] - x, t.at[2] - z) < 1.5)) continue;
     out.push({ at: [x, 0, z], size: 0.75 + rng() * 0.5, color: TREE_GREENS[Math.floor(rng() * TREE_GREENS.length)] });
   }

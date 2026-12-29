@@ -1,14 +1,10 @@
 /* Where things stand in every sector's park, from its middle. The camera looks from +x +z and never turns, so "behind" is toward -x -z. */
 
-/** Lamp posts on the four diagonals of the park circle; the bunting is strung between them. */
+/**
+ * One lamp post beside each arm of the path cross, always on the left as you walk out from the middle, so that
+ * none stands in front of the landmark or behind it. In order round the park: the bunting is strung between them.
+ */
 export const LAMPS: [number, number][] = [
-  [-2.2, -2.2],
-  [2.2, -2.2],
-  [2.2, 2.2],
-  [-2.2, 2.2],
-];
-/** On trial in the banks' park: one lamp beside each arm of the path cross, always on the same side as you walk out from the middle, so that none is in front of the landmark or behind it. */
-export const PATH_LAMPS: [number, number][] = [
   [-4.6, -0.85],
   [0.85, -4.6],
   [4.6, 0.85],
@@ -16,10 +12,10 @@ export const PATH_LAMPS: [number, number][] = [
 ];
 export const LAMP_H = 2.2;
 
-/** Round bushes in the four corners. The one at the back stands to the side, or the back lamp's globe would sit right in front of it. */
+/** Round bushes in the four corners. */
 export const BUSH_R = 0.55;
 export const BUSHES: [number, number][] = [
-  [-5.7, -3.2],
+  [-4.5, -4.5],
   [4.5, 4.5],
   [-4.5, 4.5],
   [4.5, -4.5],
@@ -32,5 +28,16 @@ export function behindLamp(x: number, z: number): boolean {
     const back = lx + lz - (x + z);
     // on the screen a post covers the ground behind it as far as its height reaches
     return aside < 1.3 && back > 0 && back < 2 * LAMP_H + 1.2;
+  });
+}
+
+/** Whether a tree standing here would hide part of a lamp post, or stand on a path. */
+export function badForTree(x: number, z: number): boolean {
+  const onPath = (across: number, along: number) => Math.abs(across) < 1.35 && Math.abs(along) < 7.2;
+  if (onPath(x, z) || onPath(z, x) || behindLamp(x, z)) return true;
+  return LAMPS.some(([lx, lz]) => {
+    const front = x + z - (lx + lz);
+    // a tree is up to 2.4 tall, and covers the ground behind it for twice that
+    return Math.abs(x - z - (lx - lz)) < 1.3 && front >= 0 && front < 5;
   });
 }
