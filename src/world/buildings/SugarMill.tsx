@@ -722,7 +722,11 @@ function Hall({ index, accent, seed, health, slots }: ArchetypeProps & { index: 
   );
 }
 
-const COPPER = '#d0793f';
+/** The ethanol plant's columns: [x, z, radius, height]. */
+const ETHANOL_COLUMNS: [number, number, number, number][] = [
+  [-0.52, -0.2, 0.19, 1.95],
+  [-0.08, -0.3, 0.15, 1.4],
+];
 
 /** What the mill makes besides sugar, in a corner of the front row. */
 function Extra({ kind, accent }: { kind: Sugar; accent: string }) {
@@ -757,16 +761,40 @@ function Extra({ kind, accent }: { kind: Sugar; accent: string }) {
             </group>
           ))}
         {kind === 'ethanol' && (
-          // a copper still: the pot over its fire, the neck, and the barrel the spirit drips into
+          // an ethanol plant: two banded steel columns with a ladder, piped to a tank with a drop on it (a copper still looked like a grenade, and said liquor)
           <>
-            <Cyl r={0.34} h={0.2} at={[-0.35, 0.05, 0]} color={BRICK} />
-            <Box size={[0.2, 0.12, 0.05]} at={[-0.35, 0.07, 0.33]} color="#ff9a2e" glow={0.8} shadow={false} />
-            <Ball r={0.36} at={[-0.35, 0.52, 0]} color={COPPER} />
-            <Cyl r={0.13} h={0.3} at={[-0.35, 0.8, 0]} color={COPPER} low />
-            <Rope from={[-0.35, 1.07, 0]} to={[0.42, 0.86, 0]} r={0.07} color={COPPER} shadow />
-            <Cyl r={0.24} h={0.72} at={[0.45, 0.05, 0]} color={accent} />
-            <Cyl r={0.26} h={0.06} at={[0.45, 0.6, 0]} color="#ffffff" shadow={false} />
-            <Cyl r={0.2} h={0.02} at={[0.45, 0.77, 0]} color="#8fd3e8" shadow={false} />
+            {ETHANOL_COLUMNS.map(([x, z, r, h]) => (
+              <group key={x} position={[x, 0.05, z]}>
+                <Cyl r={r + 0.05} h={0.12} color={STEEL_DARK} />
+                <Cyl r={r} h={h} color="#dfe5e8" />
+                <Dome r={r} at={[0, h, 0]} color="#dfe5e8" />
+                {[0.3, 0.55, 0.8].map((f) => (
+                  <Cyl key={f} r={r + 0.022} h={0.07} at={[0, h * f, 0]} color={accent} shadow={false} />
+                ))}
+              </group>
+            ))}
+            {/* the ladder up the front of the tall one */}
+            <group position={[ETHANOL_COLUMNS[0][0], 0.05, ETHANOL_COLUMNS[0][1]]} rotation={[0, Math.PI / 4, 0]}>
+              {[-0.065, 0.065].map((x) => (
+                <Box key={x} size={[0.022, 1.95, 0.022]} at={[x, 0.05, 0.22]} color={STEEL_DARK} shadow={false} />
+              ))}
+              {Array.from({ length: 11 }, (_, k) => (
+                <Box key={k} size={[0.13, 0.022, 0.022]} at={[0, 0.17 + k * 0.17, 0.22]} color={STEEL_DARK} shadow={false} />
+              ))}
+            </group>
+            {/* over from one column to the other, and down into the tank */}
+            <Rope from={[-0.52, 2.0, -0.2]} to={[-0.08, 1.5, -0.3]} r={0.045} color={STEEL_DARK} shadow />
+            <Rope from={[-0.08, 1.2, -0.3]} to={[0.42, 1.2, -0.05]} r={0.045} color={STEEL_DARK} shadow />
+            <Rope from={[0.42, 1.22, -0.05]} to={[0.42, 0.8, -0.05]} r={0.045} color={STEEL_DARK} />
+            <Cyl r={0.33} h={0.72} at={[0.42, 0.05, 0.08]} color="#f4f4ee" />
+            <Cyl r={0.35} h={0.07} at={[0.42, 0.74, 0.08]} color={accent} />
+            {/* a drop, flat on the side of the tank that faces the camera */}
+            <group position={[0.42, 0.38, 0.08]} rotation={[0, Math.PI / 4, 0]}>
+              <Cyl r={0.125} h={0.03} at={[0, 0, 0.33]} rot={[Math.PI / 2, 0, 0]} color="#3fae5a" center shadow={false} />
+              <group position={[0, 0, 0.33]} rotation={[0, 0, Math.PI / 4]}>
+                <Box size={[0.125, 0.125, 0.03]} at={[0.0625, 0, 0]} color="#3fae5a" shadow={false} />
+              </group>
+            </group>
           </>
         )}
         {kind === 'power' && (
