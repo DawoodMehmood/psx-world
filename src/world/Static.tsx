@@ -88,11 +88,53 @@ export function mergeStatics(roots: Iterable<THREE.Object3D>, toRoot: THREE.Matr
   return build(buckets);
 }
 
+/** Only grouping, or a mesh the merge has replaced: nothing in it is drawn. */
+function drawsNothing(o: THREE.Object3D): boolean {
+  if ((o as THREE.Mesh).isMesh ? o.visible : o.type !== 'Group' && o.type !== 'Object3D') return false;
+  return o.children.every(drawsNothing);
+}
+
+const nothing = () => {};
+
+/**
+ * Takes the originals under `root` that a merge has replaced out of every
+ * frame's work. Hidden or not, three.js would otherwise walk all of them and
+ * place them again sixty times a second, which cost more than drawing the city.
+ * They stay where they are when frozen, so a fixed plot can still be clicked;
+ * with `moving` the merged mesh takes the clicks instead, as only it travels.
+ * Returns a function that puts everything back.
+ */
+export function freezeOriginals(root: THREE.Object3D, moving: boolean): () => void {
+  const undo: (() => void)[] = [];
+  const visit = (o: THREE.Object3D) => {
+    if (o.userData.mergedByStatic) return;
+    if (!drawsNothing(o)) return o.children.forEach(visit);
+    const was = o.visible;
+    o.visible = false;
+    o.updateMatrixWorld = nothing; // on this object only, over the prototype's
+    undo.push(() => {
+      o.visible = was;
+      delete (o as Partial<THREE.Object3D>).updateMatrixWorld;
+    });
+    if (moving)
+      o.traverse((m) => {
+        if (!(m as THREE.Mesh).isMesh) return;
+        m.raycast = nothing;
+        undo.push(() => delete (m as Partial<THREE.Object3D>).raycast);
+      });
+  };
+  // a moving root holds its own merged mesh, so only what is under it can stop
+  if (moving) root.children.forEach(visit);
+  else visit(root);
+  return () => undo.forEach((f) => f());
+}
+
 /** Collects the fixed `<Static>`s of one plot and merges them together, once per burst of changes. */
 class Scope {
   members = new Set<THREE.Group>();
   root: THREE.Group | null = null;
   private current: { merged: THREE.Group; owned: THREE.BufferGeometry[] } | null = null;
+  private thaw: (() => void)[] = [];
   private queued = false;
   private dead = false;
 
@@ -107,6 +149,8 @@ class Scope {
   }
 
   private clear() {
+    this.thaw.forEach((f) => f());
+    this.thaw = [];
     if (!this.current) return;
     this.root?.remove(this.current.merged);
     this.current.owned.forEach((g) => g.dispose());
@@ -123,6 +167,7 @@ class Scope {
     for (const member of this.members) collect(member, toRoot, buckets);
     this.current = build(buckets);
     root.add(this.current.merged);
+    this.thaw = [...this.members].map((member) => freezeOriginals(member, false));
   }
 
   dispose() {
@@ -170,7 +215,7 @@ export function StaticScope({ children }: { children: ReactNode }) {
  * settings (people and vehicles use it with `moving`: one draw call each);
  * `cast={false}` lets a tiny thing, a person, skip the shadow pass.
  *
- * Children stay mounted but hidden, so they cost no draw calls. Textured
+ * Children stay mounted but hidden and frozen (`freezeOriginals`), so they cost nothing per frame. Textured
  * meshes are left as they are.
  */
 export function Static({ children, moving = false, single = false, cast = true }: { children: ReactNode; moving?: boolean; single?: boolean; cast?: boolean }) {
@@ -195,8 +240,10 @@ export function Static({ children, moving = false, single = false, cast = true }
     const buckets = new Map<string, Bucket>();
     collect(root, toRoot, buckets, single, cast);
     const { merged, owned } = build(buckets);
+    const thaw = freezeOriginals(root, true);
     root.add(merged);
     return () => {
+      thaw();
       root.remove(merged);
       owned.forEach((g) => g.dispose());
     };

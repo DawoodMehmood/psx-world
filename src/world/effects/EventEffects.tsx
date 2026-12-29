@@ -7,6 +7,7 @@ import { createRng } from '../../engine/rng';
 import type { EventType, MarketEvent } from '../../engine/types';
 import { LOT_SIZE } from '../../config/layout';
 import { Ball, Box, Cyl, GEO, mat, type Vec3 } from '../kit';
+import { Static } from '../Static';
 import { useMotion } from '../motion';
 import { blink, effectTime, isCalm, particles, useCalm, wobble } from '../calm';
 import { Fleet, paints, type ProductKind } from '../buildings/products';
@@ -142,12 +143,16 @@ function Alarm({ magnitude, top, depth, archetype, smoke = true }: EffectProps &
   return (
     <>
       <group position={[px, 0, pz]}>
-        <Cyl r={0.06} h={2.2} color="#7a7a7a" low />
-        <Box size={[0.4, 0.14, 0.4]} at={[0, 2.2, 0]} color="#3a3a3a" />
+        <Static moving>
+          <Cyl r={0.06} h={2.2} color="#7a7a7a" low />
+          <Box size={[0.4, 0.14, 0.4]} at={[0, 2.2, 0]} color="#3a3a3a" />
+        </Static>
         <mesh geometry={GEO.ball} material={lamp} position={[0, 2.5, 0]} scale={0.22} />
         <group ref={beams} position={[0, 2.5, 0]}>
-          <Box size={[1.6, 0.05, 0.2]} at={[0.9, 0, 0]} color="#ff6a4a" glow={1.2} shadow={false} />
-          <Box size={[1.6, 0.05, 0.2]} at={[-0.9, 0, 0]} color="#ff6a4a" glow={1.2} shadow={false} />
+          <Static moving>
+            <Box size={[1.6, 0.05, 0.2]} at={[0.9, 0, 0]} color="#ff6a4a" glow={1.2} shadow={false} />
+            <Box size={[1.6, 0.05, 0.2]} at={[-0.9, 0, 0]} color="#ff6a4a" glow={1.2} shadow={false} />
+          </Static>
         </group>
       </group>
       <group position={[-1.5, top * 0.75, -1.5]}>
@@ -237,31 +242,28 @@ function GoldRing({ top }: EffectProps) {
 /** New 20-day low: a small rain cloud hangs over the plot. */
 function RainCloud({ top, at = [0, 0] }: EffectProps & { at?: [number, number] }) {
   const n = particles(10, useCalm());
-  const drops = useRef<(Mesh | null)[]>([]);
+  const drops = useRef<InstancedMesh>(null);
   useFrame(({ clock }) => {
-    drops.current.forEach((m, i) => {
-      if (!m) return;
+    if (!drops.current) return;
+    for (let i = 0; i < n; i++) {
       const p = (effectTime(clock.elapsedTime) * 0.9 + i * 0.37) % 1;
-      m.position.y = -p * 2.4;
-    });
+      dummy.position.set(((i * 37) % 13) / 6.5 - 1, -0.5 - p * 2.4, ((i * 53) % 11) / 5.5 - 1);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(0.04, 0.22, 0.04);
+      dummy.updateMatrix();
+      drops.current.setMatrixAt(i, dummy.matrix);
+    }
+    drops.current.instanceMatrix.needsUpdate = true;
   });
   return (
     <group position={[at[0], top + 1.4, at[1]]}>
-      <Ball r={0.8} at={[0, 0, 0]} color="#9aa3ad" />
-      <Ball r={0.6} at={[0.8, -0.1, 0.2]} color="#a9b1ba" />
-      <Ball r={0.55} at={[-0.8, -0.1, -0.1]} color="#8f98a2" />
-      {Array.from({ length: n }, (_, i) => (
-        <group key={i} position={[((i * 37) % 13) / 6.5 - 1, -0.5, ((i * 53) % 11) / 5.5 - 1]}>
-          <mesh
-            ref={(el) => {
-              drops.current[i] = el;
-            }}
-            geometry={GEO.box}
-            material={mat('#6fa8dc')}
-            scale={[0.04, 0.22, 0.04]}
-          />
-        </group>
-      ))}
+      {/* its own merge: joining the plot's would redo the whole plot whenever a cloud comes or goes */}
+      <Static moving>
+        <Ball r={0.8} at={[0, 0, 0]} color="#9aa3ad" />
+        <Ball r={0.6} at={[0.8, -0.1, 0.2]} color="#a9b1ba" />
+        <Ball r={0.55} at={[-0.8, -0.1, -0.1]} color="#8f98a2" />
+      </Static>
+      <instancedMesh key={n} ref={drops} args={[GEO.box, mat('#6fa8dc'), n]} frustumCulled={false} />
     </group>
   );
 }

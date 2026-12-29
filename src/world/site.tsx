@@ -7,7 +7,7 @@ import type { SlotState } from '../engine/types';
 import { Workers } from './agents';
 import { STAKE } from './construction/ConstructionSlot';
 import { fencePosts } from './fence';
-import { Box, Trees } from './kit';
+import { Box, TreeModel } from './kit';
 import { Static } from './Static';
 import { useMotion } from './motion';
 
@@ -110,11 +110,16 @@ export function ReservedLand({ depth, clearTo, seed }: { depth: number; clearTo:
     return out;
   }, [seed]);
   const lawn = Math.max(depth, clearTo);
-  const shown = useMemo(() => trees.filter((t) => t.z > lawn + 0.8).map((t) => ({ at: [t.x, 0, t.z] as [number, number, number], size: t.s, color: t.c })), [trees, lawn]);
+  const shown = useMemo(() => trees.filter((t) => t.z > lawn + 0.8), [trees, lawn]);
   return (
-    <>
+    <Static>
       {lawn < LOT_SIZE && <Box size={[LOT_SIZE, 0.04, LOT_SIZE - lawn]} at={[LOT_SIZE / 2, 0, (lawn + LOT_SIZE) / 2]} color="#9fd16a" shadow={false} />}
-      <Trees trees={shown} />
-    </>
+      {/* merged with the plot rather than instanced: a dozen trees each on forty plots cost less that way */}
+      {shown.map((t) => (
+        <group key={`${t.x} ${t.z}`} position={[t.x, 0, t.z]} scale={t.s}>
+          <TreeModel color={t.c} />
+        </group>
+      ))}
+    </Static>
   );
 }

@@ -117,7 +117,7 @@ export function Blob(props: ShapeProps & { size: Vec3 }) {
 }
 
 /** One tree's shapes. `Tree` draws it, and the instanced forest (`Trees`) reads it to build its instances, so editing it changes both. */
-function TreeModel({ color }: { color: string }) {
+export function TreeModel({ color }: { color: string }) {
   return (
     <>
       <Cyl r={0.12} h={0.6} color="#8a5a34" low />

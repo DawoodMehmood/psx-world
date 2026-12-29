@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { mergeStatics } from '../src/world/Static';
+import { freezeOriginals, mergeStatics } from '../src/world/Static';
 
 const plain = (hex: number) => new THREE.MeshStandardMaterial({ color: hex, roughness: 0.85, metalness: 0, flatShading: true });
 const box = (x: number, hex: number, cast = true) => {
@@ -69,5 +69,51 @@ describe('mergeStatics', () => {
   it('returns the geometries it owns so they can be disposed', () => {
     const { merged, owned } = mergeStatics([group(box(0, 0xff0000), box(2, 0x00ff00, false))], identity);
     expect(owned).toHaveLength(meshesOf(merged).length);
+  });
+});
+
+describe('freezeOriginals', () => {
+  const merged = () => {
+    const part = box(1, 0xff0000);
+    const inner = group(part);
+    const root = group();
+    root.add(inner);
+    root.updateWorldMatrix(true, true);
+    mergeStatics([root], identity);
+    return { root, inner, part };
+  };
+
+  it('stops placing the merged originals every frame, and starts again when undone', () => {
+    const { root, part } = merged();
+    const thaw = freezeOriginals(root, true);
+    root.position.x = 10;
+    root.updateMatrixWorld();
+    expect(part.matrixWorld.elements[12]).toBe(1);
+    thaw();
+    root.updateMatrixWorld(true);
+    expect(part.matrixWorld.elements[12]).toBe(11);
+  });
+
+  it('keeps what the merge left alone moving and visible', () => {
+    const { root, inner } = merged();
+    const windows = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), plain(0xffffff), 2);
+    inner.add(windows);
+    freezeOriginals(root, true);
+    root.position.x = 10;
+    root.updateMatrixWorld();
+    expect(inner.visible).toBe(true);
+    expect(windows.matrixWorld.elements[12]).toBe(10);
+  });
+
+  it('lets a fixed part still be clicked, and leaves a moving one to its merged mesh', () => {
+    const hits = (root: THREE.Object3D) => new THREE.Raycaster(new THREE.Vector3(1, 0, 5), new THREE.Vector3(0, 0, -1)).intersectObject(root, true).length;
+    const fixed = merged().root;
+    freezeOriginals(fixed, false);
+    expect(hits(fixed)).toBeGreaterThan(0);
+    const moving = merged().root;
+    const thaw = freezeOriginals(moving, true);
+    expect(hits(moving)).toBe(0);
+    thaw();
+    expect(hits(moving)).toBeGreaterThan(0);
   });
 });

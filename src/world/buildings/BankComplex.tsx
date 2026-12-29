@@ -157,10 +157,10 @@ export function BankComplex(props: ArchetypeProps) {
       <UpgradeSite state={props.upgrades[SKY_BRIDGE]} at={[(TOWER_X_BRIDGE_FROM + TOWER_X_BRIDGE_TO) / 2, TOWER_Z]} w={1.4} d={3.4} h={5} />
 
       {bays.map((z) => (
-        <group key={z}>
+        <Static key={z}>
           <BayLines z={z} color="#f7f4ec" />
           {!open.includes(z) && <ClosedBay z={z} />}
-        </group>
+        </Static>
       ))}
       <BayVehicles bays={open} vehicle={(i) => (i === 0 ? <CashVan stripe={accent} /> : <Car color={CARS[i % CARS.length]} />)} />
 
