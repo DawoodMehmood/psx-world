@@ -52,6 +52,7 @@ const SHELL = '#f7f8f6';
 const STEEL = '#8b959c';
 const DARK = '#4c555d';
 const PIPE = '#d9b23a';
+const INTAKE = '#e8ebe9';
 const CONCRETE = '#b9bab6';
 const TARMAC = '#8a8c90';
 const IDLE = '#a5a6a5';
@@ -150,7 +151,7 @@ export function FuelDepot(props: ArchetypeProps) {
   return (
     <group>
       <MainTank top={top} accent={accent} fuel={fuel} working={working} />
-      <PumpHouse accent={accent} working={working} />
+      <PumpHouse accent={accent} working={working} fuel={fuel} />
       {network ? (
         <>
           <GasHomes accent={accent} working={working} solar={solar} />
@@ -223,7 +224,8 @@ function MainTank({ top, accent, fuel, working }: { top: number; accent: string;
             return <Cyl key={i} r={0.09} h={y} at={[Math.cos(a) * 1.2, 0.08, Math.sin(a) * 1.2]} color={STEEL} low />;
           })}
           <Cyl r={0.3} h={0.16} at={[0, top - 0.04, 0]} color={DARK} low />
-          <Steps r={1.38} top={y} from={0.5} to={2.0} />
+          {/* a ladder up to the band */}
+          <Box size={[0.24, y + 0.08, 0.04]} at={[Math.SQRT1_2 * 1.31, 0.04, Math.SQRT1_2 * 1.31]} rot={[0, Math.PI / 4, 0]} color="#f2c230" />
         </Static>
       </group>
     );
@@ -380,12 +382,28 @@ const RedTag = ({ at: [x, z] }: { at: [number, number] }) => (
   </group>
 );
 
-/** The pump house, two pumps with turning wheels before it, and the pipes from the tanks to the trucks. */
-function PumpHouse({ accent, working }: { accent: string; working: boolean }) {
+/** Where a pipe goes under the ground: an elbow, a leg down and a collar round its foot. */
+const Bend = ({ at: [x, y, z], color }: { at: Vec3; color: string }) => (
+  <>
+    <Ball r={0.11} at={[x, y, z]} color={color} shadow={false} />
+    <Cyl r={0.08} h={y} at={[x, 0, z]} color={color} low />
+    <Cyl r={0.15} h={0.07} at={[x, 0, z]} color={DARK} low shadow={false} />
+  </>
+);
+
+/** The front of the two pumps, where their wheels turn. */
+const FACE = 2.7;
+
+/** The pump house, two pumps with turning wheels before it, and the pipes in and out. */
+function PumpHouse({ accent, working, fuel }: { accent: string; working: boolean; fuel: Fuel }) {
   const motion = useMotion();
   const wheels = useRef<(Group | null)[]>([]);
   const { at, w, d } = FUEL.pumpHouse;
-  const { z, from, to } = FUEL.pipes;
+  const { z, front, from, to, pumps: [intake, outlet] } = FUEL.pipes;
+  const wall = at[1] + d / 2;
+  const lead = fuel === 'gas' ? front : z;
+  // into the wall of the main tank; a ball on legs has none, so there it comes up from the ground
+  const start = fuel === 'cylinders' ? from : 3.0;
   useFrame(() => {
     if (working) wheels.current.forEach((g) => g && (g.rotation.z = -motion.t * 3));
   });
@@ -403,29 +421,35 @@ function PumpHouse({ accent, working }: { accent: string; working: boolean }) {
           <Cyl r={0.13} h={0.4} at={[0.5, 1.08, -0.3]} color={STEEL} low />
           <Cyl r={0.18} h={0.06} at={[0.5, 1.46, -0.3]} color={DARK} low shadow={false} />
         </group>
-        {/* two pipes along the back, a leg into each tank, and up to the arms over the trucks */}
-        {[-0.12, 0.12].map((dz) => (
-          <Cyl key={dz} r={0.08} h={to - from} at={[(from + to) / 2, y, z + dz]} rot={[0, 0, Math.PI / 2]} color={dz < 0 ? PIPE : '#e8ebe9'} low center />
+        {/* the white pipe: out of the main tank, into the first pump */}
+        <Cyl r={0.08} h={intake - start} at={[(start + intake) / 2, y, z]} rot={[0, 0, Math.PI / 2]} color={INTAKE} low center />
+        <Cyl r={0.08} h={z - wall} at={[intake, y, (z + wall) / 2]} rot={[Math.PI / 2, 0, 0]} color={INTAKE} low center />
+        <Ball r={0.11} at={[intake, y, z]} color={INTAKE} shadow={false} />
+        {fuel === 'cylinders' ? <Bend at={[start, y, z]} color={INTAKE} /> : <Cyl r={0.13} h={0.08} at={[3.2, y, z]} rot={[0, 0, Math.PI / 2]} color={DARK} low center shadow={false} />}
+        {[4.1, 5.9].map((x) => (
+          <Box key={x} size={[0.12, y - 0.04, 0.24]} at={[x, 0, z]} color={DARK} shadow={false} />
         ))}
-        {[4.0, 5.9, 7.0, 9.2].map((x) => (
-          <Box key={x} size={[0.12, y - 0.04, 0.42]} at={[x, 0, z]} color={DARK} shadow={false} />
+        {/* the yellow pipe: out of the second pump, and under the ground to the trucks or back to the homes of a gas network */}
+        <Cyl r={0.08} h={lead - wall} at={[outlet, y, (lead + wall) / 2]} rot={[Math.PI / 2, 0, 0]} color={PIPE} low center />
+        <Ball r={0.11} at={[outlet, y, lead]} color={PIPE} shadow={false} />
+        {fuel !== 'gas' && (
+          <>
+            <Cyl r={0.08} h={to - outlet} at={[(outlet + to) / 2, y, lead]} rot={[0, 0, Math.PI / 2]} color={PIPE} low center />
+            <Bend at={[to, y, lead]} color={PIPE} />
+          </>
+        )}
+        {FUEL.pipes.pumps.map((x) => (
+          <Box key={x} size={[0.42, 0.4, 0.36]} at={[x, 0, FACE - 0.21]} color={working ? accent : IDLE} />
         ))}
-        {[7.5, 8.5].map((x) => (
-          <group key={x}>
-            <Cyl r={0.08} h={0.75} at={[x, y, z - 0.45]} rot={[Math.PI / 2, 0, 0]} color={PIPE} low center />
-            <Box size={[0.42, 0.4, 0.36]} at={[x, 0, z - 0.36]} color={working ? accent : IDLE} />
-          </group>
-        ))}
-        <Cyl r={0.08} h={3.5} at={[to, y, 2.95]} rot={[Math.PI / 2, 0, 0]} color={PIPE} low center />
         {/* a valve with a red wheel */}
-        <Cyl r={0.12} h={0.24} at={[4.9, y - 0.12, z + 0.12]} color={DARK} low />
-        <Cyl r={0.17} h={0.04} at={[4.9, y + 0.24, z + 0.12]} color="#e8463a" low shadow={false} />
-        <Cyl r={0.025} h={0.2} at={[4.9, y + 0.08, z + 0.12]} color={DARK} low shadow={false} />
+        <Cyl r={0.12} h={0.24} at={[4.9, y - 0.12, z]} color={DARK} low />
+        <Cyl r={0.17} h={0.04} at={[4.9, y + 0.24, z]} color="#e8463a" low shadow={false} />
+        <Cyl r={0.025} h={0.2} at={[4.9, y + 0.08, z]} color={DARK} low shadow={false} />
       </Static>
-      {[7.5, 8.5].map((x, i) => (
+      {FUEL.pipes.pumps.map((x, i) => (
         <group
           key={x}
-          position={[x, 0.24, z - 0.15]}
+          position={[x, 0.24, FACE]}
           ref={(el) => {
             wheels.current[i] = el;
           }}
@@ -688,6 +712,7 @@ function Yard({ index, accent, health, fuel = 'petrol' }: ArchetypeProps & { ind
   );
 }
 
+/** Pairs of brushes, one on each side of the cars. */
 const BRUSHES: [number, string][] = [
   [-0.95, '#3d7fd9'],
   [0, '#e8463a'],
@@ -710,7 +735,7 @@ function CarWash({ accent, health, seed }: ArchetypeProps) {
   const straight = RING.x * 2;
   const lap = straight * 2 + Math.PI * r * 2;
   useFrame(() => {
-    brushes.current.forEach((g, i) => g && on && (g.rotation.y = motion.t * (i % 2 ? -4 : 4)));
+    brushes.current.forEach((g, i) => g && on && (g.rotation.y = motion.t * (i % 2 ? 4 : -4)));
     const m = foam.current;
     if (!m) return;
     m.visible = on;
@@ -765,12 +790,12 @@ function CarWash({ accent, health, seed }: ArchetypeProps) {
           <Box size={[2.8, 0.1, 0.12]} at={[0, 1.24, RING.back + 0.56]} color="#f3f1ea" />
           {!on && <RedTag at={[-w / 2 + 0.5, 0.4]} />}
         </Static>
-        {BRUSHES.map(([x, color], i) => (
+        {BRUSHES.flatMap(([x, color], i) => [-0.44, 0.44].map((side, k) => (
           <group
-            key={x}
-            position={[x, 0.08, RING.back - 0.44]}
+            key={`${x}${side}`}
+            position={[x, 0.08, RING.back + side]}
             ref={(el) => {
-              brushes.current[i] = el;
+              brushes.current[i * 2 + k] = el;
             }}
           >
             <Static moving single>
@@ -780,7 +805,7 @@ function CarWash({ accent, health, seed }: ArchetypeProps) {
               ))}
             </Static>
           </group>
-        ))}
+        )))}
         <instancedMesh ref={foam} args={[GEO.ball, mat('#ffffff'), FOAM]} frustumCulled={false} />
       </group>
       <Fleet kind="cars" max={WASHED} place={place} />

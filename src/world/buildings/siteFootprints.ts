@@ -510,15 +510,15 @@ export const FUEL = {
     { at: [8.7, 11.35], w: 4.2, d: 1.9 },
   ],
   pumpHouse: { at: [8.0, 1.2], w: 2.0, d: 1.5 },
-  /** The pipes from the tanks to the trucks. */
-  pipes: { z: 2.85, from: 3.6, to: 10.75 },
+  /** The white pipe runs along `z` from the main tank to the first pump; the yellow one starts at the second pump and goes under the ground at `to`, or at a gas network back along `front` to the homes. */
+  pipes: { z: 2.75, front: 3.12, from: 3.6, to: 9.5, pumps: [7.5, 8.5] },
   sign: { at: [10.4, 3.55], w: 0.9, d: 0.4 },
   /** The station's roof and the pumps under it, right to left as cars reach them. */
   canopy: { at: [7.1, 4.86], w: 4.7, d: 1.0 },
   pumps: [8.55, 7.1, 5.65],
   /** The road past the pumps: in along the front, round the left end and out again along the back. */
   road: { front: 5.78, back: 4.15, turn: 4.2, out: 5.36 },
-  /** A gas network has a street of homes in the station's place, and a main at `x` from the pipes at the back to `z`, along their fronts. */
+  /** A gas network has a street of homes in the station's place, and a main at `x` from the yellow pipe at the back to `z`, along their fronts. */
   gas: { x: 3.68, z: 5.7, homes: [5.3, 6.5, 7.7, 8.9], homeZ: 4.72 },
   /** Yards of goods: the first from the start, then slot 5. */
   yards: [
@@ -538,8 +538,8 @@ export function fuelFootprints(): Rect[] {
     rect('main tank', tank.at[0], tank.at[1], tank.r * 2, tank.r * 2),
     ...tanks.map((p, i) => of(`tanks ${i}`, p)),
     of('pump house', pumpHouse),
-    { name: 'pipes', minX: pipes.from, maxX: pipes.to, minZ: pipes.z - 0.25, maxZ: pipes.z + 0.25 },
-    { name: 'gas main', minX: gas.x - 0.12, maxX: gas.x + 0.12, minZ: pipes.z + 0.26, maxZ: road.back - 0.26 },
+    { name: 'pipes', minX: pipes.from, maxX: pipes.to, minZ: pipes.z - 0.15, maxZ: pipes.front + 0.1 },
+    { name: 'gas main', minX: gas.x - 0.12, maxX: gas.x + 0.12, minZ: pipes.front + 0.11, maxZ: road.back - 0.26 },
     of('sign', sign),
     { name: 'station', minX: road.turn - 1.05, maxX: 11.35, minZ: Math.min(road.back - 0.25, canopy.at[1] - canopy.d / 2), maxZ: road.front + 0.22 },
     { name: 'bay road', minX: 11.4, maxX: 14, minZ: road.out - 0.2, maxZ: road.front + 0.22 },

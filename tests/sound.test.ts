@@ -4,8 +4,8 @@ import { center, LOT_COUNT, lotCenter, parkRect } from '../src/config/layout';
 import { DEFAULT_ROSTER } from '../src/config/roster';
 import { SECTORS } from '../src/config/sectors';
 import { ambience, hasCows, MAX_CUES, newCues as cuesHeard, type SoundState } from '../src/sound/cues';
-import { herdLoop, HORN, sectorLoop } from '../src/sound/loops';
-import { closeness, hear, herdMix, OPENING, sectorMix, type Heard } from '../src/sound/spatial';
+import { herdLoop, HORN, siteLoop, type SoundId } from '../src/sound/loops';
+import { closeness, hear, herdMix, OPENING, siteMix, soundOf, SOUNDS, type Heard } from '../src/sound/spatial';
 
 const near: Heard = { gain: 1, pan: 0 };
 const newCues = (a: SoundState, b: SoundState, tickers: string[], hearing: (t: string) => Heard = () => near) => cuesHeard(a, b, tickers, hearing);
@@ -70,19 +70,21 @@ describe('proximity', () => {
     return { x, z, zoom };
   };
   const all = () => 1;
+  /** A district's own sound; the oil marketing one also has the gas networks' in it. */
+  const loud = (mix: ReturnType<typeof siteMix>, id: (typeof SECTORS)[number]['id']) => mix[id].gain + (id === 'fuel' ? mix.gas.gain : 0);
 
   it('hears every company alike in the opening view, softly', () => {
     for (const s of SECTORS) DEFAULT_ROSTER[s.id].forEach((_, plot) => expect(hear(OPENING, ...lotCenter(s.id, plot)).gain).toBe(1));
-    const mix = sectorMix(OPENING, DEFAULT_ROSTER, all);
-    for (const s of SECTORS) expect(mix[s.id].gain).toBeCloseTo(0.2, 5);
+    const mix = siteMix(OPENING, DEFAULT_ROSTER, all);
+    for (const s of SECTORS) expect(loud(mix, s.id)).toBeCloseTo(0.2, 5);
     expect(closeness({ ...OPENING, zoom: 0.8 })).toBe(0);
   });
 
   it('hears only the district in view, whichever one it is', () => {
     for (const s of SECTORS) {
-      const mix = sectorMix(at(s.id, 3, 2), DEFAULT_ROSTER, all);
-      expect(mix[s.id].gain).toBeGreaterThan(0.9);
-      for (const o of SECTORS) if (o.id !== s.id) expect(mix[o.id].gain).toBeLessThan(0.05);
+      const mix = siteMix(at(s.id, 3, 2), DEFAULT_ROSTER, all);
+      expect(loud(mix, s.id)).toBeGreaterThan(0.9);
+      for (const o of SECTORS) if (o.id !== s.id) expect(loud(mix, o.id)).toBeLessThan(0.05);
     }
   });
 
@@ -93,7 +95,7 @@ describe('proximity', () => {
         expect(hear(l, l.x, l.z).gain).toBe(1);
         DEFAULT_ROSTER[s.id].forEach((_, other) => other !== plot && expect(hear(l, ...lotCenter(s.id, other)).gain).toBeLessThan(0.05));
         // halted: silent, however busy the neighbours are
-        expect(sectorMix(l, DEFAULT_ROSTER, (t) => (t === ticker ? 0 : 1))[s.id].gain).toBeLessThan(0.1);
+        expect(loud(siteMix(l, DEFAULT_ROSTER, (t) => (t === ticker ? 0 : 1)), s.id)).toBeLessThan(0.1);
       });
   });
 
@@ -105,13 +107,13 @@ describe('proximity', () => {
         return [[0, 0], [7, 7], [-7, 7], [7, -7], [-7, -7], [-8, -8]].map(([dx, dz]) => [x + dx, z + dz]);
       });
       const open = Array.from({ length: LOT_COUNT - DEFAULT_ROSTER[s.id].length }, (_, i) => lotCenter(s.id, DEFAULT_ROSTER[s.id].length + i));
-      const gain = ([x, z]: number[], zoom: number) => sectorMix({ x, z, zoom }, DEFAULT_ROSTER, all)[s.id].gain;
+      const gain = ([x, z]: number[], zoom: number) => loud(siteMix({ x, z, zoom }, DEFAULT_ROSTER, all), s.id);
       for (const zoom of [3.4, 4.5, 6, 10, 16]) {
         for (const p of sites) expect(gain(p, zoom), `${s.id} ${p} at ${zoom}`).toBeGreaterThan(0.4);
         // over open ground the nearest company may be the next district's, across the avenue
         for (const p of [...open, center(parkRect(s.id))]) {
-          const mix = sectorMix({ x: p[0], z: p[1], zoom }, DEFAULT_ROSTER, all);
-          expect(Math.max(...SECTORS.map((o) => mix[o.id].gain)), `${s.id} open ground ${p} at ${zoom}`).toBeGreaterThan(0.25);
+          const mix = siteMix({ x: p[0], z: p[1], zoom }, DEFAULT_ROSTER, all);
+          expect(Math.max(...SECTORS.map((o) => loud(mix, o.id))), `${s.id} open ground ${p} at ${zoom}`).toBeGreaterThan(0.25);
         }
       }
     }
@@ -130,6 +132,17 @@ describe('proximity', () => {
     expect(from(0, 1)).toEqual([{ type: 'BIG_UP', magnitude: 0.3, gain: 1, pan: 0 }]);
     expect(from(0.3, 1)[0].magnitude).toBe(0.3);
     expect(from(0, 0)).toEqual([]);
+  });
+
+  it('plays kitchens at a gas network and pumps at a petrol station', () => {
+    for (const ticker of DEFAULT_ROSTER.fuel) {
+      if (!ticker) continue;
+      const mix = siteMix(at('fuel', DEFAULT_ROSTER.fuel.indexOf(ticker), 3.4), DEFAULT_ROSTER, all);
+      const [own, other] = soundOf(ticker) === 'gas' ? [mix.gas, mix.fuel] : [mix.fuel, mix.gas];
+      expect(own.gain, ticker).toBeGreaterThan(0.9);
+      expect(other.gain, ticker).toBeLessThan(0.05);
+    }
+    expect(['SNGP', 'SSGC', 'PSO', 'HBL'].map(soundOf)).toEqual(['gas', 'gas', 'fuel', 'banks']);
   });
 
   it('lets cows be heard only up close, and only where they stand', () => {
@@ -162,9 +175,9 @@ describe('proximity', () => {
   });
 
   it('draws loops that are audible, never clip and join up without a click', () => {
-    for (const { id } of SECTORS) {
+    for (const id of SOUNDS) {
       let seed = 1;
-      const loop = sectorLoop(id, 8000, () => (seed = (seed * 16807) % 2147483647) / 2147483647);
+      const loop = siteLoop(id, 8000, () => (seed = (seed * 16807) % 2147483647) / 2147483647);
       const peak = loop.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
       expect(peak).toBeGreaterThan(0.2);
       expect(peak).toBeLessThan(2);
@@ -175,10 +188,10 @@ describe('proximity', () => {
   });
 
   /** The loudest single tone from 400 to 2,200 Hz in half a second of a sector's loop. */
-  const loudestIn = (id: 'oil' | 'power' | 'fertilizer' | 'autos' | 'textiles' | 'food' | 'pharma' | 'steel' | 'fuel') => {
+  const loudestIn = (id: 'oil' | 'power' | 'fertilizer' | 'autos' | 'textiles' | 'food' | 'pharma' | 'steel' | 'fuel' | 'gas') => {
     const rate = 8000;
     let seed = 1;
-    const loop = sectorLoop(id, rate, () => (seed = (seed * 16807) % 2147483647) / 2147483647);
+    const loop = siteLoop(id, rate, () => (seed = (seed * 16807) % 2147483647) / 2147483647);
     const strength = (from: number, hz: number) => {
       let re = 0;
       let im = 0;
@@ -239,9 +252,9 @@ describe('proximity', () => {
 
   it('makes the steel mill the loudest site, on speakers that play nothing deep', () => {
     // what is left above about 250 Hz
-    const loud = (id: (typeof SECTORS)[number]['id']) => {
+    const loud = (id: SoundId) => {
       let seed = 1;
-      let x: Float32Array = sectorLoop(id, 8000, () => (seed = (seed * 16807) % 2147483647) / 2147483647);
+      let x: Float32Array = siteLoop(id, 8000, () => (seed = (seed * 16807) % 2147483647) / 2147483647);
       const k = Math.exp((-2 * Math.PI * 250) / 8000);
       for (let pass = 0; pass < 2; pass++) {
         const y = new Float32Array(x.length);
@@ -251,17 +264,17 @@ describe('proximity', () => {
       return Math.sqrt(x.reduce((s, v) => s + v * v, 0) / x.length);
     };
     const steel = loud('steel');
-    for (const { id } of SECTORS) if (id !== 'steel') expect(loud(id), id).toBeLessThan(steel);
+    for (const id of SOUNDS) if (id !== 'steel') expect(loud(id), id).toBeLessThan(steel);
   });
 
-  it('has no whine at the petrol station', () => {
-    const loudest = loudestIn('fuel');
-    for (let from = 0; from < 19; from += 1) expect(loudest(from), `${from} s`).toBeLessThan(0.03);
+  it.each([['petrol station', 'fuel', 19], ['gas network', 'gas', 22]] as const)('has no whine at the %s', (_, id, seconds) => {
+    const loudest = loudestIn(id);
+    for (let from = 0; from < seconds; from += 1) expect(loudest(from), `${from} s`).toBeLessThan(0.03);
   });
 
-  it.each(['autos', 'textiles', 'food', 'pharma', 'steel', 'fuel'] as const)('keeps a soft background going at %s, made of low notes and not of static', (id) => {
+  it.each(['autos', 'textiles', 'food', 'pharma', 'steel', 'fuel', 'gas'] as const)('keeps a soft background going at %s, made of low notes and not of static', (id) => {
     let seed = 1;
-    const loop = sectorLoop(id, 8000, () => (seed = (seed * 16807) % 2147483647) / 2147483647);
+    const loop = siteLoop(id, 8000, () => (seed = (seed * 16807) % 2147483647) / 2147483647);
     const rms = (a: Float32Array) => Math.sqrt(a.reduce((s, v) => s + v * v, 0) / a.length);
     const loud = Array.from({ length: loop.length / 800 }, (_, i) => rms(loop.subarray(i * 800, (i + 1) * 800)));
     const quietest = Math.min(...loud);
@@ -273,10 +286,10 @@ describe('proximity', () => {
   });
 
   it('has no steady beat in the sites that once sounded like a train', () => {
-    for (const id of ['banks', 'oil', 'cement', 'power', 'fertilizer', 'autos', 'textiles', 'food', 'pharma', 'steel', 'fuel'] as const)
+    for (const id of ['banks', 'oil', 'cement', 'power', 'fertilizer', 'autos', 'textiles', 'food', 'pharma', 'steel', 'fuel', 'gas'] as const)
       for (const start of [1, 77, 4242]) {
         let seed = start;
-        expect(beat(sectorLoop(id, 8000, () => (seed = (seed * 16807) % 2147483647) / 2147483647), 8000), `${id} ${start}`).toBeLessThan(0.35);
+        expect(beat(siteLoop(id, 8000, () => (seed = (seed * 16807) % 2147483647) / 2147483647), 8000), `${id} ${start}`).toBeLessThan(0.35);
       }
   });
 });

@@ -33,21 +33,25 @@ const HOME = { w: 1.08, d: 1.1, h: 1.08 };
 const STOVE = { x: -0.18, z: 0.24, top: 0.42 };
 const WALLS = ['#f3c9a5', '#bfe0d2', '#f5e2a0', '#d9cdee'];
 
-const START = FUEL.pipes.z;
+const START = FUEL.pipes.front;
+const OUTLET = FUEL.pipes.pumps[1];
+/** From the pump along the back to the corner, then down to the front. */
+const BACK = OUTLET - MX;
 const DOWN = MZ - START;
 const BRANCH = MZ - (HZ + STOVE.z + 0.2);
 /** How far a lump of gas goes to reach each home's stove. */
-const REACH = HOMES.map((x) => DOWN + x + STOVE.x - MX + BRANCH);
-const LUMPS = 8;
-const ROUND = 10;
+const REACH = HOMES.map((x) => BACK + DOWN + x + STOVE.x - MX + BRANCH);
+const LUMPS = 11;
+const ROUND = 15;
 const RINGS = 5;
 const STEAM = 3;
 
 /** Where a lump bound for home `h` is after going `s` along the main. */
 function alongMain(o: Object3D, h: number, s: number) {
   const turn = REACH[h] - BRANCH;
-  if (s < DOWN) o.position.set(MX, PIPE_Y, START + s);
-  else if (s < turn) o.position.set(MX + s - DOWN, PIPE_Y, MZ);
+  if (s < BACK) o.position.set(OUTLET - s, PIPE_Y, START);
+  else if (s < BACK + DOWN) o.position.set(MX, PIPE_Y, START + s - BACK);
+  else if (s < turn) o.position.set(MX + s - BACK - DOWN, PIPE_Y, MZ);
   else o.position.set(HOMES[h] + STOVE.x, PIPE_Y, MZ - (s - turn));
 }
 
@@ -98,6 +102,10 @@ export function GasHomes({ accent, working, solar }: { accent: string; working: 
       <Static>
         {/* the pavement, and the main along it with a branch to every stove */}
         <Box size={[HOMES[3] - HOMES[0] + HOME.w + 0.5, 0.05, 1.85]} at={[(HOMES[0] + HOMES[3]) / 2, 0, 5.05]} color="#d9d2c2" shadow={false} />
+        <Cyl r={0.09} h={BACK} at={[(MX + OUTLET) / 2, PIPE_Y, START]} rot={[0, 0, Math.PI / 2]} color={MAIN} low center />
+        {[4.6, 6.1, 7.6].map((x) => (
+          <Box key={x} size={[0.1, PIPE_Y - 0.06, 0.2]} at={[x, 0, START]} color={DARK} shadow={false} />
+        ))}
         <Cyl r={0.09} h={DOWN} at={[MX, PIPE_Y, START + DOWN / 2]} rot={[Math.PI / 2, 0, 0]} color={MAIN} low center />
         <Cyl r={0.09} h={end - MX} at={[(MX + end) / 2, PIPE_Y, MZ]} rot={[0, 0, Math.PI / 2]} color={MAIN} low center />
         {[START, MZ].map((z) => (

@@ -1,5 +1,8 @@
 import type { SectorId } from '../config/sectors';
 
+/** Every sound a site can make: its sector's, but for the gas networks, which stand among the petrol stations and sell to kitchens. */
+export type SoundId = SectorId | 'gas';
+
 /*
  * The sound of each kind of site, as a loop drawn sample by sample. Tones fit
  * the loop a whole number of times, and noise and single sounds wrap around its
@@ -10,7 +13,7 @@ import type { SectorId } from '../config/sectors';
  */
 
 /** Long enough that the uneven details don't become a pattern of their own. */
-const LOOP_SECONDS: Record<SectorId, number> = { banks: 14, oil: 2 * 6.36, cement: 12, tech: 4, power: 13, fertilizer: 15, autos: 22, textiles: 19, food: 17, pharma: 21, steel: 22, fuel: 20 };
+const LOOP_SECONDS: Record<SoundId, number> = { banks: 14, oil: 2 * 6.36, cement: 12, tech: 4, power: 13, fertilizer: 15, autos: 22, textiles: 19, food: 17, pharma: 21, steel: 22, fuel: 20, gas: 23 };
 const TAU = Math.PI * 2;
 
 /** Low-passed noise that joins up with its own start, about 0.3 rms whatever the cutoff. */
@@ -395,6 +398,16 @@ function weaving(out: Float32Array, rate: number, seconds: number, random: Rando
   }
 }
 
+/** One bubble: a round "blup" that slides up as it breaks. High enough for a laptop's speakers. */
+const bubbles = (out: Float32Array, rate: number) => (at: number, from: number, length: number, size: number) => {
+  let turn = 0;
+  strike(out, rate, at, length, (s) => {
+    const q = s / length;
+    turn += (from * (1 + 0.9 * q * q)) / rate;
+    return size * Math.min(1, s * 110) * (1 - q) ** 1.6 * (Math.sin(TAU * turn) + 0.18 * Math.sin(TAU * turn * 2));
+  });
+};
+
 /**
  * A food plant: a cauldron bubbling over a wood fire, and a cook chopping on a
  * board. Nothing here may have a note of its own that changes from one hit to
@@ -408,15 +421,7 @@ function kitchen(out: Float32Array, rate: number, seconds: number, random: Rando
     const breath = 1 + 0.25 * Math.sin((TAU * 3 * t) / seconds) + 0.18 * Math.sin((TAU * 7 * t) / seconds + 2);
     out[i] = floor[i] * 0.3 * breath + 0.014 * Math.sin((TAU * 1003 * t) / seconds);
   }
-  // one bubble: a round "blup" that slides up as it breaks. High enough for a laptop's speakers
-  const bubble = (at: number, from: number, length: number, size: number) => {
-    let turn = 0;
-    strike(out, rate, at, length, (s) => {
-      const q = s / length;
-      turn += (from * (1 + 0.9 * q * q)) / rate;
-      return size * Math.min(1, s * 110) * (1 - q) ** 1.6 * (Math.sin(TAU * turn) + 0.18 * Math.sin(TAU * turn * 2));
-    });
-  };
+  const bubble = bubbles(out, rate);
   // the cauldron: small bubbles all the time, crowding together and thinning out, at no steady pace
   for (let t = 0; t < seconds; ) {
     const crowd = 0.5 + 0.5 * Math.sin((TAU * 2 * t) / seconds + 1.3 * Math.sin((TAU * 3 * t) / seconds));
@@ -612,6 +617,46 @@ function forecourt(out: Float32Array, rate: number, seconds: number, random: Ran
       strike(out, rate, at + later, 0.6, (s) => 0.1 * size * Math.min(1, s * 900) * Math.min(1, (0.6 - s) * 20) * [[1245, 1, 9], [2510, 0.5, 13], [3390, 0.3, 18], [5120, 0.15, 26]].reduce((v, [hz, level, fade]) => v + level * Math.exp(-s * fade) * Math.sin(TAU * hz * s), 0));
 }
 
+/**
+ * Homes cooking on gas: a stove's knob and a soft "fwoomp" as it lights, a pot
+ * that simmers and boils up, its lid knocking about, and naans slapped down on
+ * a table, over the low breath of the flames. No hiss: it sounds like static.
+ */
+function stoves(out: Float32Array, rate: number, seconds: number, random: Random) {
+  const deep = noise(out.length, rate, 130, random);
+  const flames = noise(out.length, rate, 185, random);
+  for (let i = 0; i < out.length; i++) {
+    const t = i / rate;
+    const breath = 1 + 0.22 * Math.sin((TAU * 2 * t) / seconds) + 0.14 * Math.sin((TAU * 5 * t) / seconds + 2);
+    out[i] = 0.24 * breath * deep[i] + 0.18 * (1.6 - 0.6 * breath) * flames[i];
+  }
+  const knock = (at: number, hz: number, size: number, fade: number) => burst(out, rate, at, 0.12, hz, ringing(hz * 1.1, rate), random, (s) => size * Math.min(1, s * 700) * Math.exp(-s * fade));
+  const bubble = bubbles(out, rate);
+  // the knob, a breath of gas, and the ring of flame catching
+  for (const at of scattered(4, seconds, random)) {
+    knock(at, 900, 0.6, 120);
+    knock(at + 0.16 + random() * 0.1, 1150, 0.45, 150);
+    const lit = at + 0.42 + random() * 0.15;
+    for (const [hz, size, fade] of [[230, 1.2, 5], [470, 1.0, 6.5], [800, 0.35, 10]])
+      burst(out, rate, lit, 0.8, hz, ringing(hz * 0.9, rate), random, (s) => size * smooth(s / 0.07) * Math.exp(-s * fade));
+  }
+  // the pot: it simmers all the time, and three times it boils up and lifts its lid
+  const boils = scattered(3, seconds, random).map((at) => at + 0.8);
+  for (let t = 0; t < seconds; ) {
+    const boil = Math.max(...boils.map((b) => 1 - Math.min(1, Math.abs(((t - b + seconds * 1.5) % seconds) - seconds / 2) / 1.7)));
+    bubble(t, 190 + random() * 150 + boil * 40, 0.06 + random() * 0.06, 0.17 + random() * 0.15 + boil * 0.13);
+    t += -Math.log(1 - random() * 0.97) * (0.36 - boil * 0.24);
+  }
+  for (const b of boils)
+    for (let k = 0, t = b - 0.7; k < 5; k++, t += 0.13 + random() ** 2 * 0.42) knock(t + seconds, 1300 + random() * 250, 0.3 + random() * 0.3, 75);
+  // naans, slapped down one or two at a time
+  for (const at of scattered(4, seconds, random))
+    for (let k = 0; k < 1 + Math.floor(random() * 2); k++) {
+      knock(at + k * (0.4 + random() * 0.2), 380, 1.0, 45);
+      knock(at + k * 0.5, 1100, 0.18, 130);
+    }
+}
+
 /** Seconds between one start of the herd's loop and the next: long, so the same moo is not soon heard again. */
 const HERD_SECONDS = 26;
 
@@ -674,11 +719,11 @@ function smooth(v: number): number {
 }
 
 /** Evens the sites out: the hall is mostly quiet, the factory never is. */
-const LEVEL: Record<SectorId, number> = { banks: 1.6, oil: 1.1, cement: 1, tech: 1, power: 1.1, fertilizer: 1.2, autos: 1.2, textiles: 1.2, food: 1, pharma: 1.1, steel: 1, fuel: 0.95 };
+const LEVEL: Record<SoundId, number> = { banks: 1.6, oil: 1.1, cement: 1, tech: 1, power: 1.1, fertilizer: 1.2, autos: 1.2, textiles: 1.2, food: 1, pharma: 1.1, steel: 1, fuel: 0.95, gas: 1.12 };
 
-const SITES: Record<SectorId, typeof bank> = { banks: bank, oil: pumpjack, cement: factory, tech: servers, power: station, fertilizer: bagging, autos: assembly, textiles: weaving, food: kitchen, pharma: dispensary, steel: steelworks, fuel: forecourt };
+const SITES: Record<SoundId, typeof bank> = { banks: bank, oil: pumpjack, cement: factory, tech: servers, power: station, fertilizer: bagging, autos: assembly, textiles: weaving, food: kitchen, pharma: dispensary, steel: steelworks, fuel: forecourt, gas: stoves };
 
-export function sectorLoop(id: SectorId, rate: number, random: Random = Math.random): Float32Array {
+export function siteLoop(id: SoundId, rate: number, random: Random = Math.random): Float32Array {
   const out = new Float32Array(Math.round(rate * LOOP_SECONDS[id]));
   SITES[id](out, rate, LOOP_SECONDS[id], random);
   return out.map((v) => v * LEVEL[id]);

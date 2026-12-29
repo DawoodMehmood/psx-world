@@ -1,6 +1,8 @@
 import { lotCenter, OPENING_HALF, VIEW_HALF } from '../config/layout';
 import type { Roster } from '../config/roster';
-import { SECTORS, type SectorId } from '../config/sectors';
+import { COMPANY_BY_TICKER } from '../config/companies';
+import { SECTORS } from '../config/sectors';
+import type { SoundId } from './loops';
 
 /*
  * Proximity: what is heard depends on where the camera looks and how far it is
@@ -73,29 +75,30 @@ export function herdMix(l: Listener, roster: Roster, hasCows: (ticker: string) =
   return best;
 }
 
+/** What a company sounds like: its sector, but a gas network has kitchens and no petrol station. */
+export const soundOf = (ticker: string): SoundId => (COMPANY_BY_TICKER[ticker]?.fuel === 'gas' ? 'gas' : COMPANY_BY_TICKER[ticker].sectorId);
+
+export const SOUNDS: SoundId[] = [...SECTORS.map((s) => s.id), 'gas'];
+
 /**
- * How loud each sector's own sound is and where it comes from: its companies'
+ * How loud each kind of site is and where it comes from: its companies'
  * activity (0–1), each counted by how well it is heard. A halted company
  * should be passed as 0, so zooming in on one is silent.
  */
-export function sectorMix(l: Listener, roster: Roster, intensity: (ticker: string) => number): Record<SectorId, Heard & { pace: number }> {
+export function siteMix(l: Listener, roster: Roster, intensity: (ticker: string) => number): Record<SoundId, Heard & { pace: number }> {
   const level = 0.2 + 0.8 * closeness(l);
   const reach = earshotIn(l, roster);
-  return Object.fromEntries(
-    SECTORS.map((s) => {
-      let weight = 0;
-      let busy = 0;
-      let pan = 0;
-      roster[s.id].forEach((ticker, plot) => {
-        if (!ticker) return;
-        const h = hear(l, ...lotCenter(s.id, plot), reach);
-        weight += h.gain;
-        busy += h.gain * intensity(ticker);
-        pan += h.gain * h.pan;
-      });
-      // an average, not a sum, so a district is no louder than one company; under one company's worth it fades out
-      const total = Math.max(1, weight);
-      return [s.id, { gain: (level * busy) / total, pan: weight > 0 ? pan / weight : 0, pace: weight > 0 ? busy / weight : 0 }];
-    }),
-  ) as Record<SectorId, Heard & { pace: number }>;
+  const mix = Object.fromEntries(SOUNDS.map((id) => [id, { gain: 0, pan: 0, pace: 0 }])) as Record<SoundId, Heard & { pace: number }>;
+  for (const s of SECTORS) {
+    const heard = roster[s.id].flatMap((ticker, plot) => (ticker ? [{ ticker, sound: soundOf(ticker), ...hear(l, ...lotCenter(s.id, plot), reach) }] : []));
+    // an average over the district, not a sum, so it is no louder than one company; under one company's worth it fades out
+    const total = Math.max(1, heard.reduce((sum, h) => sum + h.gain, 0));
+    for (const id of new Set(heard.map((h) => h.sound))) {
+      const its = heard.filter((h) => h.sound === id);
+      const weight = its.reduce((sum, h) => sum + h.gain, 0);
+      const busy = its.reduce((sum, h) => sum + h.gain * intensity(h.ticker), 0);
+      if (weight > 0) mix[id] = { gain: (level * busy) / total, pan: its.reduce((sum, h) => sum + h.gain * h.pan, 0) / weight, pace: busy / weight };
+    }
+  }
+  return mix;
 }

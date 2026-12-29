@@ -1,8 +1,7 @@
 import type { EventType } from '../engine/types';
-import { SECTORS, type SectorId } from '../config/sectors';
 import { loudness, type Cue } from './cues';
-import { herdLoop, sectorLoop } from './loops';
-import type { Heard } from './spatial';
+import { herdLoop, siteLoop, type SoundId } from './loops';
+import { SOUNDS, type Heard } from './spatial';
 
 /*
  * All sound is synthesized here with Web Audio: there are no audio files.
@@ -11,8 +10,8 @@ import type { Heard } from './spatial';
  */
 
 export interface Engine {
-  /** `city` and `rain` are the background (0–1); `sectors` is each kind of site as heard from here, with its pace (0–1), and `herd` the cows. */
-  ambience: (a: { city: number; rain: number; herd: Heard; sectors: Record<SectorId, Heard & { pace: number }> }) => void;
+  /** `city` and `rain` are the background (0–1); `sites` is each kind of site as heard from here, with its pace (0–1), and `herd` the cows. */
+  ambience: (a: { city: number; rain: number; herd: Heard; sites: Record<SoundId, Heard & { pace: number }> }) => void;
   play: (cue: Cue) => void;
   /** Fades everything in or out. */
   fade: (on: boolean) => void;
@@ -78,7 +77,7 @@ export function createEngine(ctx: BaseAudioContext): Engine {
     source.start();
     return { source, gain, pan };
   };
-  const sites = Object.fromEntries(SECTORS.map(({ id }) => [id, player(sectorLoop(id, LOOP_RATE))])) as Record<SectorId, ReturnType<typeof player>>;
+  const sites = Object.fromEntries(SOUNDS.map((id) => [id, player(siteLoop(id, LOOP_RATE))])) as Record<SoundId, ReturnType<typeof player>>;
   const herd = player(herdLoop(LOOP_RATE));
 
   /** Where the notes of the cue being played come out. */
@@ -126,8 +125,8 @@ export function createEngine(ctx: BaseAudioContext): Engine {
       ease(rain.gain.gain, a.rain * 0.06, 0.8);
       ease(herd.gain.gain, a.herd.gain * HERD, 0.15);
       ease(herd.pan.pan, a.herd.pan, 0.15);
-      for (const { id } of SECTORS) {
-        const { gain, pan, pace } = a.sectors[id];
+      for (const id of SOUNDS) {
+        const { gain, pan, pace } = a.sites[id];
         const site = sites[id];
         ease(site.gain.gain, gain * SITE, 0.15);
         ease(site.pan.pan, pan, 0.15);
