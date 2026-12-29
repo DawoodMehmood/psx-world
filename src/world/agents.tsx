@@ -525,15 +525,29 @@ export function SugarTruck(props: { cab: string; accent: string; __src?: string 
 
 const CANE_LOAD = ['#9cbb4c', '#b3cb62', '#7f9f3c', '#8d6a86'];
 
+/** Canes in each layer of a trolley's load, from the bottom. */
+const CANE_ROWS = [7, 8, 9, 9, 8, 6, 4];
 const TYRE = '#2c2c34';
 const HUB = '#f2c230';
 
-function Wheel({ at, r, w }: { at: Vec3; r: number; w: number }) {
+/** A farm wheel with a yellow rim and red spokes. Only a tractor's big back tyres have treads, thick ones standing out all round. */
+function Wheel({ at, r, w, treads = false }: { at: Vec3; r: number; w: number; treads?: boolean }) {
   return (
-    <>
-      <Cyl r={r} h={w} at={at} rot={[Math.PI / 2, 0, 0]} color={TYRE} center shadow={false} />
-      <Cyl r={r * 0.55} h={w + 0.02} at={at} rot={[Math.PI / 2, 0, 0]} color={HUB} low center shadow={false} />
-    </>
+    <group position={at}>
+      <Cyl r={treads ? r * 0.92 : r} h={w} rot={[Math.PI / 2, 0, 0]} color={TYRE} center shadow={false} />
+      {treads && Array.from({ length: 9 }, (_, i) => (
+        <group key={i} rotation={[0, 0, (i * Math.PI * 2) / 9]}>
+          <Box size={[r * 0.26, r * 0.17, w + 0.02]} at={[0, r * 0.83, 0]} color="#454550" shadow={false} />
+        </group>
+      ))}
+      <Cyl r={r * 0.58} h={w + 0.03} rot={[Math.PI / 2, 0, 0]} color={HUB} low center shadow={false} />
+      {[0, 1].map((i) => (
+        <group key={i} rotation={[0, 0, Math.PI / 4 + (i * Math.PI) / 2]}>
+          <Box size={[r * 1.04, r * 0.16, w + 0.045]} at={[0, -r * 0.08, 0]} color="#e8463a" shadow={false} />
+        </group>
+      ))}
+      <Cyl r={r * 0.2} h={w + 0.06} rot={[Math.PI / 2, 0, 0]} color="#ffffff" low center shadow={false} />
+    </group>
   );
 }
 
@@ -547,6 +561,9 @@ export function CaneTractor(props: { accent: string; __src?: string }) {
         <group position={[0.68, 0, 0]}>
           <Box size={[0.58, 0.24, 0.28]} at={[0.24, 0.36, 0]} color={accent} rounded={0.04} />
           <Box size={[0.03, 0.18, 0.22]} at={[0.54, 0.38, 0]} color={TYRE} shadow={false} />
+          {/* the engine under the bonnet, and the front axle it stands on, running into both wheels */}
+          <Box size={[0.5, 0.17, 0.2]} at={[0.22, 0.2, 0]} color="#454e56" shadow={false} />
+          <Box size={[0.11, 0.09, 0.5]} at={[0.4, 0.145, 0]} color="#66727a" shadow={false} />
           <Cyl r={0.03} h={0.36} at={[0.34, 0.58, 0]} color="#454e56" low shadow={false} />
           <Box size={[0.44, 0.18, 0.3]} at={[-0.24, 0.28, 0]} color="#454e56" />
           <Box size={[0.2, 0.05, 0.24]} at={[-0.28, 0.46, 0]} color={TYRE} shadow={false} />
@@ -555,8 +572,8 @@ export function CaneTractor(props: { accent: string; __src?: string }) {
           {[-1, 1].map((z) => (
             <group key={z}>
               <Box size={[0.5, 0.04, 0.17]} at={[-0.24, 0.61, z * 0.3]} color={accent} />
-              <Wheel at={[-0.24, 0.29, z * 0.3]} r={0.29} w={0.14} />
-              <Wheel at={[0.4, 0.17, z * 0.24]} r={0.17} w={0.11} />
+              <Wheel at={[-0.24, 0.3, z * 0.31]} r={0.3} w={0.18} treads />
+              <Wheel at={[0.4, 0.19, z * 0.25]} r={0.19} w={0.075} />
               <Box size={[0.03, 0.56, 0.03]} at={[-0.45, 0.6, z * 0.2]} color={TYRE} shadow={false} />
             </group>
           ))}
@@ -566,28 +583,43 @@ export function CaneTractor(props: { accent: string; __src?: string }) {
           <Dome r={0.1} at={[-0.28, 0.89, 0]} color="#3a2a20" />
           <Box size={[0.4, 0.05, 0.06]} at={[-0.6, 0.27, 0]} color="#454e56" shadow={false} />
         </group>
-        {/* the trolley, with posts that hold the load in */}
-        <group position={[-0.62, 0, 0]}>
-          <Box size={[1.2, 0.07, 0.66]} at={[0, 0.36, 0]} color="#7e4f28" />
+        {/* the trolley: painted boards, posts that hold the load in, and cane heaped far above them and roped down */}
+        <group position={[-0.62, 0, 0]} scale={0.64}>
+          <Box size={[1.95, 0.14, 0.92]} at={[0, 0.56, 0]} color="#7e4f28" />
           {[-1, 1].map((z) => (
             <group key={z}>
-              <Box size={[1.2, 0.18, 0.04]} at={[0, 0.42, z * 0.33]} color={accent} />
-              <Wheel at={[-0.3, 0.19, z * 0.3]} r={0.19} w={0.12} />
-              <Wheel at={[0.14, 0.19, z * 0.3]} r={0.19} w={0.12} />
-              {[-0.5, 0, 0.5].map((x) => (
-                <Box key={x} size={[0.045, 0.66, 0.045]} at={[x, 0.42, z * 0.36]} color={HUB} shadow={false} />
+              <Box size={[1.95, 0.36, 0.07]} at={[0, 0.7, z * 0.46]} color={accent} />
+              {[-0.9, -0.3, 0.3, 0.9].map((x) => (
+                <Box key={x} size={[0.07, 1.25, 0.07]} at={[x, 0.7, z * 0.52]} color={HUB} />
               ))}
+              <Wheel at={[-0.5, 0.32, z * 0.48]} r={0.32} w={0.24} />
+              <Wheel at={[0.25, 0.32, z * 0.48]} r={0.32} w={0.24} />
             </group>
           ))}
-          {[5, 5, 6, 5, 4].flatMap((n, y) =>
-            Array.from({ length: n }, (_, i) => {
-              const k = i * 7 + y * 3;
-              return <Cyl key={`${y}${i}`} r={0.068} h={1.3 + (k % 5) * 0.07} at={[-0.04 - ((i + y) % 3) * 0.05, 0.5 + y * 0.12, (i - (n - 1) / 2) * 0.122]} rot={[0, 0, Math.PI / 2]} color={CANE_LOAD[(i * 5 + y * 2) % CANE_LOAD.length]} low center shadow={y > 2} />;
-            }),
-          )}
-          {[-0.3, 0.3].map((x) => (
-            <Box key={x} size={[0.045, 0.03, 0.52]} at={[x, 1.05, 0]} color="#d8b98a" shadow={false} />
-          ))}
+          <group position={[0, 0.7, 0]}>
+            {CANE_ROWS.flatMap((n, y) =>
+              Array.from({ length: n }, (_, i) => {
+                const k = i * 7 + y * 5;
+                const edge = i === 0 || i === n - 1;
+                const at: Vec3 = [((k % 4) - 1.5) * 0.09 - 0.08, 0.1 + y * 0.155, (i - (n - 1) / 2) * (y < 2 ? 0.115 : 0.168)];
+                return (
+                  <group key={`${y}${i}`} position={at} rotation={[0, 0, Math.PI / 2]}>
+                    <Cyl r={0.088} h={2.15 + (k % 5) * 0.12} color={CANE_LOAD[k % 4]} low center shadow={y === 6 || edge} />
+                    {/* the pale rings between the joints, on the canes that show */}
+                    {(edge || y > 3) && [-0.78, -0.26, 0.26, 0.78].map((o) => <Cyl key={o} r={0.096} h={0.045} at={[0, o + (k % 3) * 0.06, 0]} color="#e3e6b4" low center shadow={false} />)}
+                  </group>
+                );
+              }),
+            )}
+            {[-0.55, 0.55].map((x) => (
+              <group key={x}>
+                <Rope from={[x, 1.13, -0.34]} to={[x, 1.13, 0.34]} r={0.03} color="#e6d3a2" />
+                {[-1, 1].map((z) => (
+                  <Rope key={z} from={[x, 1.13, z * 0.34]} to={[x, 0.5, z * 0.78]} r={0.03} color="#e6d3a2" />
+                ))}
+              </group>
+            ))}
+          </group>
         </group>
       </Static>
     </group>
