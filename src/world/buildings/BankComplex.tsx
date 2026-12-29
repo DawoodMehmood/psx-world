@@ -6,6 +6,7 @@ import { FountainWater } from '../FountainWater';
 import { Static } from '../Static';
 import { ActivityWindows, BAY_Z, BayLines, BayVehicles, ClosedBay, closedByDecline, openBays, Slots, TIER_BAYS, ToLet, upgradeDone, Weeds, type SlotDesign } from './shared';
 import { UpgradeSite } from '../construction/UpgradeSite';
+import { bankFloors, bankTowerHeight, STOREY } from './sitePlan';
 import { BANK } from './siteFootprints';
 import { crewMax } from '../../engine/visual';
 import type { ArchetypeProps } from './types';
@@ -73,7 +74,7 @@ const SLOTS: SlotDesign[] = [
     d: TOWER_D + 0.2,
     h: 5,
     crane: [4.4, 4.6],
-    built: (p) => <Tower at={[TOWER2_X, TOWER_Z]} w={2.6} d={TOWER_D} floors={Math.round(4 + p.scale * 4) + (upgradeDone(p, GROWN_PLAZA) ? 2 : 0)} color="#e3ebf2" {...p} seed={p.seed + 11} closed={closedFrom(p, 2)} />,
+    built: (p) => <Tower at={[TOWER2_X, TOWER_Z]} w={2.6} d={TOWER_D} floors={bankFloors(p.scale, 1, upgradeDone(p, GROWN_PLAZA))} color="#e3ebf2" {...p} seed={p.seed + 11} closed={closedFrom(p, 2)} />,
     partial: () => <TowerCore at={[TOWER2_X, TOWER_Z]} w={2.6} d={TOWER_D} h={3} />,
   },
   {
@@ -91,7 +92,7 @@ const SLOTS: SlotDesign[] = [
     d: TOWER_D + 0.2,
     h: 6,
     crane: [10.4, 4.5],
-    built: (p) => <Tower at={[TOWER3_X, TOWER_Z]} w={2.6} d={TOWER_D} floors={Math.round(6 + p.scale * 5)} color="#dde6ee" {...p} seed={p.seed + 23} closed={closedFrom(p, 4)} />,
+    built: (p) => <Tower at={[TOWER3_X, TOWER_Z]} w={2.6} d={TOWER_D} floors={bankFloors(p.scale, 2)} color="#dde6ee" {...p} seed={p.seed + 23} closed={closedFrom(p, 4)} />,
     partial: () => <TowerCore at={[TOWER3_X, TOWER_Z]} w={2.6} d={TOWER_D} h={3.6} />,
   },
   {
@@ -125,7 +126,7 @@ function closedFrom(p: ArchetypeProps, order: number): boolean {
 export function BankComplex(props: ArchetypeProps) {
   const { scale, accent, seed, health, tier } = props;
   const h = HEALTH.indexOf(health);
-  const floors = Math.round(5 + scale * 6) + (upgradeDone(props, TALLER_HQ) ? 2 : 0);
+  const floors = bankFloors(scale, 0, upgradeDone(props, TALLER_HQ));
   const bays = BAY_Z.slice(0, TIER_BAYS[tier - 1]);
   const open = openBays(h, bays);
   return (
@@ -139,8 +140,8 @@ export function BankComplex(props: ArchetypeProps) {
       {/* HQ at the back corner */}
       <Static>
         <Box size={[4.2, 0.6, TOWER_D + 0.6]} at={[HQ_X, 0, TOWER_Z]} color="#d9d2c0" rounded={0.1} />
-        <Box size={[1.8, 0.2, 0.7]} at={[HQ_X, 1.4, TOWER_Z + TOWER_D / 2 + 0.35]} color={accent} />
-        <Box size={[1.2, 1.3, 0.1]} at={[HQ_X, 0.6, TOWER_Z + TOWER_D / 2 + 0.03]} color="#6f8aa3" />
+        <Box size={[1.8, 0.16, 0.7]} at={[HQ_X, 1.6, TOWER_Z + TOWER_D / 2 + 0.35]} color={accent} />
+        <Box size={[1.1, 1.0, 0.1]} at={[HQ_X, 0.6, TOWER_Z + TOWER_D / 2 + 0.03]} color="#6f8aa3" />
       </Static>
       <Tower at={[HQ_X, TOWER_Z]} w={3.6} d={TOWER_D} floors={floors} color="#f3f0e8" {...props} base={0.6} closed={false} crown={upgradeDone(props, SKY_BRIDGE)} />
 
@@ -151,10 +152,10 @@ export function BankComplex(props: ArchetypeProps) {
         </group>
       )}
       {upgradeDone(props, GROWN_PLAZA) && BANK.planters.map((p, i) => <Planter key={i} at={[p.at[0], p.at[1]]} w={p.w} d={p.d} />)}
-      {upgradeDone(props, SKY_BRIDGE) && tier >= 2 && <SkyBridge height={Math.min(5.2, (0.6 + Math.round(4 + scale * 4) + (upgradeDone(props, GROWN_PLAZA) ? 2 : 0)) * 0.62)} />}
-      <UpgradeSite state={props.upgrades[TALLER_HQ]} at={[HQ_X, TOWER_Z]} w={4.1} d={3.6} h={Math.max(3, floors - 1)} />
+      {upgradeDone(props, SKY_BRIDGE) && tier >= 2 && <SkyBridge height={Math.min(4.2, bankTowerHeight(bankFloors(scale, 1, upgradeDone(props, GROWN_PLAZA))) * 0.62)} />}
+      <UpgradeSite state={props.upgrades[TALLER_HQ]} at={[HQ_X, TOWER_Z]} w={4.1} d={3.6} h={Math.max(3, bankTowerHeight(floors - 1))} />
       <UpgradeSite state={props.upgrades[GROWN_PLAZA]} at={[5.8, 5.2]} w={11} d={1.4} h={0.9} />
-      <UpgradeSite state={props.upgrades[SKY_BRIDGE]} at={[(TOWER_X_BRIDGE_FROM + TOWER_X_BRIDGE_TO) / 2, TOWER_Z]} w={1.4} d={3.4} h={5} />
+      <UpgradeSite state={props.upgrades[SKY_BRIDGE]} at={[(TOWER_X_BRIDGE_FROM + TOWER_X_BRIDGE_TO) / 2, TOWER_Z]} w={1.4} d={3.4} h={4} />
 
       {bays.map((z) => (
         <Static key={z}>
@@ -189,7 +190,7 @@ export function BankComplex(props: ArchetypeProps) {
 /** A tower: walls, activity-lit windows, an accent crown and a roof box. */
 function Tower({ at, w, d, floors, color, accent, seed, closed, base = 0, crown = false }: ArchetypeProps & { at: [number, number]; w: number; d: number; floors: number; color: string; closed: boolean; base?: number; crown?: boolean }) {
   const [x, z] = at;
-  const towerH = 0.6 + floors;
+  const towerH = bankTowerHeight(floors);
   return (
     <group>
       <Static>
@@ -205,7 +206,7 @@ function Tower({ at, w, d, floors, color, accent, seed, closed, base = 0, crown 
           </>
         )}
       </Static>
-      <ActivityWindows at={[x, base, z]} w={w} d={d} floors={floors - 1} cols={3} seed={seed} closed={closed} darkColor="#7b93ad" />
+      <ActivityWindows at={[x, base, z]} w={w} d={d} floors={floors - 1} floorHeight={STOREY} baseHeight={1.05} cols={3} seed={seed} closed={closed} darkColor="#7b93ad" />
       {closed && (
         <>
           <Box size={[w * 0.7, 0.9, 0.06]} at={[x, base, z + d / 2 + 0.02]} color="#8f8a82" shadow={false} />
@@ -242,7 +243,7 @@ function BranchHall({ accent, closed }: ArchetypeProps & { closed: boolean }) {
       <group position={[0, 2.4, 0]} rotation={[0, Math.PI / 2, 0]}>
         <Roof w={1.9} d={4.6} h={0.6} color={closed ? '#a7a196' : accent} />
       </group>
-      <Box size={[1.0, 1.3, 0.06]} at={[0, 0.25, 0.51]} color={closed ? '#8f8a82' : '#6f8aa3'} shadow={false} />
+      <Box size={[0.9, 1.0, 0.06]} at={[0, 0.25, 0.51]} color={closed ? '#8f8a82' : '#6f8aa3'} shadow={false} />
       </Static>
       {closed && (
         <>
@@ -261,10 +262,10 @@ function Wing({ at, accent, seed, closed }: ArchetypeProps & { at: [number, numb
   return (
     <group>
       <Static>
-        <Box size={[4.4, 2.4, 2.4]} at={[x, 0, z]} color="#efe6d2" rounded={0.1} />
-        <Box size={[4.5, 0.25, 2.5]} at={[x, 2.4, z]} color={closed ? '#a7a196' : accent} />
+        <Box size={[4.4, 1.9, 2.4]} at={[x, 0, z]} color="#efe6d2" rounded={0.1} />
+        <Box size={[4.5, 0.25, 2.5]} at={[x, 1.9, z]} color={closed ? '#a7a196' : accent} />
       </Static>
-      <ActivityWindows at={[x, 0, z]} w={4.4} d={2.4} floors={2} cols={4} seed={seed + 7} closed={closed} darkColor="#7b93ad" />
+      <ActivityWindows at={[x, 0, z]} w={4.4} d={2.4} floors={2} floorHeight={STOREY} baseHeight={0.45} cols={4} seed={seed + 7} closed={closed} darkColor="#7b93ad" />
       {closed && <ToLet at={[x + 1.2, 0.5, z + 1.25]} w={1.0} />}
     </group>
   );

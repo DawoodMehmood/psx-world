@@ -136,10 +136,30 @@ export function cementSilos(scale = 1, upgraded = true): Column[] {
   return BAY_Z.map((z) => ({ x: SILO_X, z, r: SILO_R, h: siloHeight(scale, upgraded) }));
 }
 
+// ── heights, across all sectors ──────────────────────────────────────────────
+
+/**
+ * How tall something `metres` high in real life stands here. The taller, the
+ * more it is squeezed, or a cooling tower would be forty people high; but what
+ * is taller in real life is taller here, whichever sector it belongs to. A
+ * guide, not a law: tests/sitePlan.test.ts allows a fifth either way.
+ */
+export const cityHeight = (metres: number) => 0.85 * metres ** 0.55;
+
+/** One storey of an office tower, about the same as a floor in the other sectors. A person is 0.8 tall. */
+export const STOREY = 0.75;
+
+/** Storeys of a bank's three towers, in build order, and the height of a tower's walls. */
+export const bankFloors = (scale: number, tower: 0 | 1 | 2, upgraded = false) => Math.round([5 + scale * 6, 4 + scale * 4, 6 + scale * 5][tower]) + (upgraded ? 2 : 0);
+export const bankTowerHeight = (floors: number) => 0.45 + floors * STOREY;
+/** Storeys of a tech company's HQ, and the height of an office tower's walls there. */
+export const techFloors = (scale: number, upgraded: boolean) => Math.round(3 + scale * 5) + (upgraded ? 2 : 0);
+export const techTowerHeight = (floors: number) => 0.4 + floors * STOREY;
+
 // ── oil ──────────────────────────────────────────────────────────────────────
 
 /** The drilling rig's derrick: taller for a bigger company, and a good deal taller after the level-3 upgrade. */
-export const derrickHeight = (scale: number, upgraded: boolean) => 5 + scale * 2.5 + (upgraded ? 1.4 : 0);
+export const derrickHeight = (scale: number, upgraded: boolean) => 3.8 + scale * 1.7 + (upgraded ? 1.1 : 0);
 /** White bands up the derrick: one more for each step of company size. */
 export const derrickBands = (scale: number) => 1 + Math.round(scale * 6);
 /** The flare stack's height; the level-6 upgrade lifts it and gives it a bigger burner. */
@@ -148,10 +168,10 @@ export const flareHeight = (upgraded: boolean) => (upgraded ? 6.2 : 4.4);
 // ── power ────────────────────────────────────────────────────────────────────
 
 /** Cooling towers: taller, with more bands, for a bigger company. The later two are a little smaller than the first. */
-export const coolingTowerHeight = (scale: number) => 4 + scale * 1.8;
+export const coolingTowerHeight = (scale: number) => 4.4 + scale * 2;
 export const coolingTowerBands = (scale: number) => 1 + Math.round(scale * 4);
-/** The boiler house's stack; the level-3 upgrade makes it a good deal taller. */
-export const stackHeight = (scale: number, upgraded: boolean) => 4.6 + scale * 1.4 + (upgraded ? 1.7 : 0);
+/** The boiler house's stack, the tallest thing on the site as in real life; the level-3 upgrade makes it a good deal taller. */
+export const stackHeight = (scale: number, upgraded: boolean) => 7.4 + scale * 2.8 + (upgraded ? 1.8 : 0);
 /** A pylon's height, and half the width of its base. */
 export const PYLON_H = 4.8;
 export const PYLON_BASE = 0.55;

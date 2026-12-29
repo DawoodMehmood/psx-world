@@ -201,7 +201,7 @@ function Hall({ h, extended }: { h: number; extended: boolean }) {
         <Roof w={2.2} d={3.8} h={0.8} color="#9b9284" />
       </group>
       {/* door and windows on the faces the camera sees */}
-      <Box size={[0.06, 1.2, 0.9]} at={[1.81, 0, -0.3]} color="#7d756a" shadow={false} />
+      <Box size={[0.06, 1.0, 0.75]} at={[1.81, 0, -0.3]} color="#7d756a" shadow={false} />
       <group position={[1.82, 1.5, 0.55]} rotation={[0, Math.PI / 2, 0]}>
         {windows}
       </group>

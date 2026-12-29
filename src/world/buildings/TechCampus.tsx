@@ -12,6 +12,7 @@ import { UpgradeSite } from '../construction/UpgradeSite';
 import { flowPhase } from '../flow';
 import { crewMax } from '../../engine/visual';
 import { blink, wobble } from '../calm';
+import { STOREY, techFloors, techTowerHeight } from './sitePlan';
 import type { ArchetypeProps } from './types';
 
 /*
@@ -137,8 +138,8 @@ export function TechCampus(props: ArchetypeProps) {
   const { scale, accent, seed, health, tier, slots } = props;
   const h = HEALTH.indexOf(health);
   const depth = SITE_TIERS.tech[tier - 1].depth;
-  const floors = Math.round(4 + scale * 6) + (upgradeDone(props, TALL_HQ) ? 2 : 0);
-  const towerH = floors * 0.9 + 0.4;
+  const floors = techFloors(scale, upgradeDone(props, TALL_HQ));
+  const towerH = techTowerHeight(floors);
   const bays = BAY_Z.slice(0, TIER_BAYS[tier - 1]);
   const open = openBays(h, bays);
   const serversBuilt = isBuilt(slots, 0);
@@ -155,7 +156,7 @@ export function TechCampus(props: ArchetypeProps) {
         <Box size={[3.4, towerH, 3.4]} at={[hx, 0, hz]} color="#9fd3ee" rounded={0.2} />
         <Cyl r={1.95} h={0.3} at={[hx, towerH, hz]} color={accent} />
         <Cyl r={1.1} h={0.5} at={[hx, towerH + 0.3, hz]} color="#e9f4f8" />
-        <Cyl r={0.05} h={1.2} at={[hx, towerH + 0.8, hz]} color="#cfd8dc" low />
+        <Cyl r={0.05} h={0.8} at={[hx, towerH + 0.8, hz]} color="#cfd8dc" low />
         {upgradeDone(props, SKY_BRIDGE) && (
           <>
             <Cyl r={2.1} h={0.12} at={[hx, towerH + 0.3, hz]} color="#fff3b0" glow={0.8} shadow={false} />
@@ -166,7 +167,7 @@ export function TechCampus(props: ArchetypeProps) {
           </>
         )}
       </Static>
-      <ActivityWindows at={[hx, 0, hz]} w={3.4} d={3.4} floors={floors - 1} floorHeight={0.9} baseHeight={0.5} cols={4} seed={seed} litColor="#fff3b0" darkColor="#5f9fc6" />
+      <ActivityWindows at={[hx, 0, hz]} w={3.4} d={3.4} floors={floors - 1} floorHeight={STOREY} baseHeight={0.5} cols={4} seed={seed} litColor="#fff3b0" darkColor="#5f9fc6" />
 
       <Antenna at={MAST} height={MAST_H + (upgradeDone(props, TALL_HQ) ? 1.4 : 0)} />
       {/* the line runs to the front data center, so it goes in once that is built */}
@@ -250,14 +251,14 @@ function DataCenter({ at, accent, seed, closed, upgrades }: ArchetypeProps & { a
 
 function OfficeBlock({ scale, accent, seed, closed }: ArchetypeProps & { closed: boolean }) {
   const floors = Math.round(3 + scale * 3);
-  const hgt = floors * 0.9 + 0.4;
+  const hgt = techTowerHeight(floors);
   return (
     <group>
       <Static>
         <Box size={[2.4, hgt, 3.4]} at={[OFFICE[0], 0, OFFICE[1]]} color="#f4f6f7" rounded={0.15} />
         <Box size={[2.5, 0.3, 3.5]} at={[OFFICE[0], hgt, OFFICE[1]]} color={closed ? '#a7a196' : accent} rounded={0.1} />
       </Static>
-      <ActivityWindows at={[OFFICE[0], 0, OFFICE[1]]} w={2.4} d={3.4} floors={floors - 1} floorHeight={0.9} baseHeight={0.5} cols={3} seed={seed + 3} closed={closed} darkColor="#7fb2cf" />
+      <ActivityWindows at={[OFFICE[0], 0, OFFICE[1]]} w={2.4} d={3.4} floors={floors - 1} floorHeight={STOREY} baseHeight={0.5} cols={3} seed={seed + 3} closed={closed} darkColor="#7fb2cf" />
       {closed && <ToLet at={[OFFICE[0], 0.6, OFFICE[1] + 1.76]} w={1.0} />}
     </group>
   );
