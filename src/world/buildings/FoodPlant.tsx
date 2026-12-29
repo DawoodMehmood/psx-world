@@ -806,7 +806,8 @@ function Herd() {
           <group key={i} position={[x, 0.06, z]} rotation={[0, turn, 0]}>
             <Static moving single>
               <Box size={[0.56, 0.27, 0.28]} at={[0, 0.2, 0]} color={coat} rounded={0.05} />
-              <Box size={[0.2, 0.16, 0.29]} at={[-0.1, 0.31, 0]} color={patch} />
+              {/* stands a hair proud of the back as well as the flanks: level with it, the two colours flicker */}
+              <Box size={[0.2, 0.165, 0.29]} at={[-0.1, 0.31, 0]} color={patch} />
               <Box size={[0.1, 0.12, 0.29]} at={[0.18, 0.24, 0]} color={patch} />
               <Box size={[0.13, 0.06, 0.13]} at={[-0.14, 0.15, 0]} color="#f3b3ae" />
               {[-0.2, 0.2].flatMap((lx) => [-0.09, 0.09].map((lz) => <Box key={`${lx}${lz}`} size={[0.07, 0.22, 0.07]} at={[lx, 0, lz]} color={coat} />))}
