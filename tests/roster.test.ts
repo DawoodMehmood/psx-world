@@ -112,7 +112,8 @@ describe('map editor moves', () => {
     setLayout(cells, parks);
     const lots = SECTORS.flatMap((o) => [parkRect(o.id), ...roster[o.id].flatMap((t, plot) => (t ? [lotRect(o.id, plot)] : []))]);
     setLayout(DEFAULT_CELLS, DEFAULT_PARKS);
-    lots.forEach((a, i) => lots.forEach((b, j) => i < j && expect(overlaps(a, b)).toBe(false)));
+    // one assertion for all the pairs: one each is most of a million over these tests, too slow for GitHub's machine
+    expect(lots.flatMap((a, i) => lots.slice(i + 1).filter((b) => overlaps(a, b)).map((b) => [a, b]))).toEqual([]);
   };
 
   it('moves a company to an empty lot and leaves its old one empty', () => {
