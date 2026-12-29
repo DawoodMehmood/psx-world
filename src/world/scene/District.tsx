@@ -6,6 +6,7 @@ import type { SectorDefinition, SectorId } from '../../config/sectors';
 import type { SectorMood } from '../../engine/types';
 import { useSectorVisual } from '../../store/useSimStore';
 import { useWorldStore } from '../../store/useWorldStore';
+import { CROSS_GREEN } from '../buildings/packs';
 import { WindTurbine } from '../buildings/PowerPlant';
 import { Antenna } from '../buildings/TechCampus';
 import { Ball, Blob, Box, Car, Cone, Cyl, GEO, mat, Rope, type Vec3 } from '../kit';
@@ -477,6 +478,9 @@ const HERB_MIX: [number, number, number, number, string][] = Array.from({ length
   return [i * 2.4, r, 2.5 - r * 0.1, 0.17 + (i % 3) * 0.03, ['#4fa35a', '#7cc85e', '#f3a9c4', '#3f8f56', '#f7d04a', '#8fd07a'][i % 6]];
 });
 
+/** The way to the camera, as a turn about the vertical. */
+const FACING = Math.PI / 4;
+
 /** Pharmaceuticals: a giant stone mortar on a round plinth, with herbs in it. The pestle leans over and grinds round, faster when the district is busy. */
 function MortarPestle({ color }: { color: string }) {
   const motion = useMotion();
@@ -493,21 +497,30 @@ function MortarPestle({ color }: { color: string }) {
         {/* a foot, a waist, a round bowl and a thick lip */}
         <Cyl r={0.98} h={0.2} at={[0, 0.28, 0]} color={stone} />
         <Cyl r={0.62} h={0.36} at={[0, 0.48, 0]} color="#dde2dd" />
-        <mesh geometry={GEO.dome} material={mat(stone)} position={[0, 1.72, 0]} rotation={[Math.PI, 0, 0]} scale={[1.5, 1.08, 1.5]} castShadow receiveShadow />
-        <Cyl r={1.5} h={0.7} at={[0, 1.72, 0]} color={stone} />
+        <mesh geometry={GEO.dome} material={mat(stone)} position={[0, 1.5, 0]} rotation={[Math.PI, 0, 0]} scale={[1.5, 0.92, 1.5]} castShadow receiveShadow />
+        {/* the wall has 18 flat sides; turned so that one of them faces the camera, for the cross */}
+        <Cyl r={1.5} h={0.86} at={[0, 1.5, 0]} rot={[0, FACING - Math.PI / 18, 0]} color={stone} />
         <Cyl r={1.62} h={0.2} at={[0, 2.32, 0]} color={color} />
         <Cyl r={1.36} h={0.03} at={[0, 2.51, 0]} color="#59803f" shadow={false} />
         {HERB_MIX.map(([a, r, y, size, c], i) => (
           <Blob key={i} size={[size, size * 0.55, size * 0.7]} at={[Math.cos(a) * r, y, Math.sin(a) * r]} rot={[i, a, 0.3]} color={c} shadow={false} />
         ))}
-        {/* a stripe round the bowl, like the lip and the band on the pestle */}
-        <Cyl r={1.525} h={0.13} at={[0, 1.9, 0]} color={color} shadow={false} />
-        {/* two capsules lying at its foot, side on to the camera, and a few tablets; clear of the lamp post in front */}
+        {/* one green cross, flat against the wall: its arms bend round onto the sides next to it */}
+        <group rotation={[0, FACING, 0]}>
+          <Box size={[0.25, 0.7, 0.06]} at={[0, 1.55, 1.485]} color={CROSS_GREEN} shadow={false} />
+          <Box size={[0.53, 0.25, 0.06]} at={[0, 1.775, 1.484]} color={CROSS_GREEN} shadow={false} />
+          {[-1, 1].map((side) => (
+            <group key={side} rotation={[0, (side * Math.PI) / 9, 0]}>
+              <Box size={[0.1, 0.25, 0.06]} at={[side * -0.21, 1.775, 1.484]} color={CROSS_GREEN} shadow={false} />
+            </group>
+          ))}
+        </group>
+        {/* two capsules and a few tablets, as if dropped: one capsule by the foot, one rolled off onto the paving; clear of the lamp post in front */}
         {[
-          [0.36, 1.62, 1.05, color],
-          [1.24, 1.62, 0.5, '#f0629a'],
-        ].map(([a, r, turn, c]) => (
-          <group key={a as number} position={[Math.cos(a as number) * (r as number), 0.47, Math.sin(a as number) * (r as number)]} rotation={[0, turn as number, 0]}>
+          [0.22, 2.4, 1.75, 0.2, color],
+          [1.22, 1.42, 0.35, 0.47, '#f0629a'],
+        ].map(([a, r, turn, y, c]) => (
+          <group key={a as number} position={[Math.cos(a as number) * (r as number), y as number, Math.sin(a as number) * (r as number)]} rotation={[0, turn as number, 0]}>
             <Cyl r={0.17} h={0.26} at={[0.13, 0, 0]} rot={[0, 0, Math.PI / 2]} color="#ffffff" center />
             <Ball r={0.17} at={[0.26, 0, 0]} color="#ffffff" />
             {/* the cap is a little wider and slides over the other half */}
@@ -515,7 +528,7 @@ function MortarPestle({ color }: { color: string }) {
             <Ball r={0.19} at={[-0.24, 0, 0]} color={c as string} />
           </group>
         ))}
-        {[0.02, 0.98, 1.6].map((a, i) => (
+        {[0.42, 0.98, 1.6].map((a, i) => (
           <Cyl key={a} r={0.2} h={0.1} at={[Math.cos(a) * 1.88, 0.14, Math.sin(a) * 1.88]} color={['#ffffff', '#f7d04a', '#9adbe4'][i]} />
         ))}
       </Static>
