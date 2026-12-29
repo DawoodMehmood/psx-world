@@ -16,10 +16,10 @@ import { ACTIVITY_INTENSITY, agentCount, createMotion, MotionContext, useMotion 
 import { ambient, wobble } from '../calm';
 import { Many } from '../movers';
 import { AlloyWheel } from './AlloyWheel';
-import { ChaiCup } from './ChaiCup';
 import { ElectricityMeter } from './ElectricityMeter';
 import { ConcreteMixer, SackField } from './landmarks';
 import { NoteCounter } from './NoteCounter';
+import { COMPARING, SugarLandmark } from './sugarOptions';
 import { OilGusher } from './OilGusher';
 import { LAMP_H, LAMPS } from './parkPlan';
 
@@ -74,7 +74,7 @@ export function District({ sector }: { sector: SectorDefinition }) {
         <LightPool at={[0, 0.14, 0]} w={LOT_SIZE} d={LOT_SIZE} />
         {selected && <ParkRing color={sector.color} />}
         <Landmark id={sector.id} color={sector.color} />
-        <Lamps />
+        {!(COMPARING && sector.id === 'sugar') && <Lamps />}
         <Bunting mood={state.mood} color={sector.color} />
       </group>
       </StaticScope>
@@ -126,7 +126,7 @@ function Landmark({ id, color }: { id: SectorId; color: string }) {
     case 'fuel':
       return <GiantPump color={color} />;
     case 'sugar':
-      return <ChaiCup color={color} />;
+      return <SugarLandmark color={color} />;
   }
 }
 
