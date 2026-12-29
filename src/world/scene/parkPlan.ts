@@ -7,6 +7,13 @@ export const LAMPS: [number, number][] = [
   [2.2, 2.2],
   [-2.2, 2.2],
 ];
+/** On trial in the banks' park: one lamp beside each arm of the path cross, so that none is in front of the landmark or behind it. */
+export const PATH_LAMPS: [number, number][] = [
+  [-4.6, -0.85],
+  [-0.85, -4.6],
+  [4.6, 0.85],
+  [0.85, 4.6],
+];
 export const LAMP_H = 2.2;
 
 /** Round bushes in the four corners. The one at the back stands to the side, or the back lamp's globe would sit right in front of it. */

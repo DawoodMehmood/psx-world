@@ -20,7 +20,7 @@ import { ElectricityMeter } from './ElectricityMeter';
 import { ConcreteMixer, SackField } from './landmarks';
 import { NoteCounter } from './NoteCounter';
 import { OilGusher } from './OilGusher';
-import { LAMP_H, LAMPS } from './parkPlan';
+import { LAMP_H, LAMPS, PATH_LAMPS } from './parkPlan';
 
 /*
  * A district's shared life (SPEC §11), in its park: a landmark that works
@@ -45,6 +45,7 @@ export function District({ sector }: { sector: SectorDefinition }) {
     motion.t += ambient(dt) * motion.speed;
   });
   const [px, pz] = center(parkRect(sector.id));
+  const posts = sector.id === 'banks' ? PATH_LAMPS : LAMPS;
   const selected = useWorldStore((s) => s.selectedSector === sector.id);
   const selectSector = useWorldStore((s) => s.selectSector);
   return (
@@ -73,8 +74,8 @@ export function District({ sector }: { sector: SectorDefinition }) {
         <LightPool at={[0, 0.14, 0]} w={LOT_SIZE} d={LOT_SIZE} />
         {selected && <ParkRing color={sector.color} />}
         <Landmark id={sector.id} color={sector.color} />
-        <Lamps />
-        <Bunting mood={state.mood} color={sector.color} />
+        <Lamps posts={posts} />
+        <Bunting mood={state.mood} color={sector.color} posts={posts} />
       </group>
       </StaticScope>
       <DistrictTraffic id={sector.id} />
@@ -128,7 +129,7 @@ function Landmark({ id, color }: { id: SectorId; color: string }) {
 }
 
 /** Street lamps whose globes glow bright when the district is up and dim when it is down. */
-function Lamps() {
+function Lamps({ posts }: { posts: [number, number][] }) {
   const motion = useMotion();
   const glow = useMemo(() => new MeshStandardMaterial({ color: '#ffe3a0', emissive: '#ffd36b', emissiveIntensity: 0.8, flatShading: true }), []);
   // The district's motion carries its lamp glow (0–1) in `jitter`, which a district has no other use for.
@@ -137,7 +138,7 @@ function Lamps() {
   });
   return (
     <Static>
-      {LAMPS.map(([x, z]) => (
+      {posts.map(([x, z]) => (
         <group key={`${x}${z}`} position={[x, 0, z]}>
           <Cyl r={0.12} h={0.15} color="#5f6a70" />
           <Cyl r={0.05} h={LAMP_H} color="#5f6a70" low />
@@ -149,11 +150,10 @@ function Lamps() {
 }
 
 /** Pennant strings between the lamps, only while the whole sector rallies; they sway with activity. */
-function Bunting({ mood, color }: { mood: SectorMood; color: string }) {
+function Bunting({ mood, color, posts }: { mood: SectorMood; color: string; posts: [number, number][] }) {
   const motion = useMotion();
   const group = useRef<Group>(null);
   const shown = useRef(0);
-  const posts = LAMPS;
   const colors = [color, '#ffd23f', '#ffffff', '#e8524a'];
   useFrame((_, frameDt) => {
     const g = group.current;
