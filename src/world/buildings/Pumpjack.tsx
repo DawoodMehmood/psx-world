@@ -14,7 +14,7 @@ import { Static } from '../Static';
 /** Drawn at its own size, side on, then scaled to the site: where the beam rocks, how far the head and the tail reach, and the crank. */
 const PUMP = { x: -0.1, y: 2.75, head: 1.5, tail: 1.25, crankX: -1.35, crankY: 1.0, throw: 0.36, arm: 1.75 };
 /** Where the well is, along the pumpjack. */
-export const WELL = PUMP.x + PUMP.head;
+const WELL = PUMP.x + PUMP.head;
 const SCALE = 0.6;
 /** Puts the well where the site's pipes start, 0.95 along x. */
 const OFFSET = 0.95 - WELL * SCALE;
@@ -37,12 +37,12 @@ const DARK = '#39424a';
 const CREAM = '#f4efe2';
 
 /** What stands still: the frame, the post and, unless it is still being built, the motor and the well. */
-function Stand({ bare = false, shutIn = false, giant = false }: { bare?: boolean; shutIn?: boolean; giant?: boolean }) {
+function Stand({ bare = false, shutIn = false }: { bare?: boolean; shutIn?: boolean }) {
   const post = shutIn ? '#b9b2a4' : CREAM;
   return (
     <>
-      {!giant && <Box size={[3.6, 0.1, 1.3]} at={[-0.2, 0, 0]} color="#a1978a" />}
-      <group position={[0, giant ? 0 : 0.1, 0]}>
+      <Box size={[3.6, 0.1, 1.3]} at={[-0.2, 0, 0]} color="#a1978a" />
+      <group position={[0, 0.1, 0]}>
         {[-0.42, 0.42].map((z) => (
           <Box key={z} size={[2.6, 0.14, 0.18]} at={[-0.55, 0, z]} color={STEEL} />
         ))}
@@ -61,13 +61,13 @@ function Stand({ bare = false, shutIn = false, giant = false }: { bare?: boolean
         <>
           <Cyl r={0.13} h={0.56} at={[PUMP.x, PUMP.y - 0.06, 0]} rot={[Math.PI / 2, 0, 0]} color={STEEL} low center />
           <Box size={[0.5, 0.58, 0.4]} at={[PUMP.crankX, 0.1, 0]} color={STEEL} />
-          <Box size={[0.6, 0.56, 0.42]} at={[PUMP.crankX, 0.66, 0]} color="#5f6a73" rounded={giant ? 0.08 : undefined} />
+          <Box size={[0.6, 0.56, 0.42]} at={[PUMP.crankX, 0.66, 0]} color="#5f6a73" />
           <Cyl r={0.1} h={0.76} at={[PUMP.crankX, PUMP.crankY, 0]} rot={[Math.PI / 2, 0, 0]} color={DARK} low center />
-          {/* the well; on a company's site it has a red valve */}
-          <Cyl r={0.28} h={0.1} at={[WELL, giant ? 0 : 0.1, 0]} color={STEEL} low={!giant} />
-          <Cyl r={0.15} h={1.3} at={[WELL, 0, 0]} color="#59646d" low={!giant} />
-          <Cyl r={0.2} h={0.12} at={[WELL, 1.28, 0]} color={STEEL} low={!giant} />
-          {giant ? <Cyl r={0.22} h={0.1} at={[WELL, 0.55, 0]} color={STEEL} /> : <Box size={[0.52, 0.2, 0.22]} at={[WELL, 0.72, 0]} color="#d8463b" shadow={false} />}
+          {/* the well, with its red valve */}
+          <Cyl r={0.28} h={0.1} at={[WELL, 0.1, 0]} color={STEEL} low />
+          <Cyl r={0.15} h={1.3} at={[WELL, 0, 0]} color="#59646d" low />
+          <Cyl r={0.2} h={0.12} at={[WELL, 1.28, 0]} color={STEEL} low />
+          <Box size={[0.52, 0.2, 0.22]} at={[WELL, 0.72, 0]} color="#d8463b" shadow={false} />
         </>
       )}
     </>
@@ -94,8 +94,8 @@ export function Pumpjack({ at, accent, phase, shutIn }: { at: Vec3; accent: stri
   );
 }
 
-/** The machine at its own size, standing on y = 0. `giant` is the one in the park: finer, and without the slab and the valve of a working site. `pace` is how fast its cranks turn. */
-export function PumpjackMachine({ color, pace, phase = 0, shutIn = false, giant = false }: { color: string; pace: number; phase?: number; shutIn?: boolean; giant?: boolean }) {
+/** The machine at its own size, standing on y = 0. `pace` is how fast its cranks turn. */
+function PumpjackMachine({ color, pace, phase = 0, shutIn = false }: { color: string; pace: number; phase?: number; shutIn?: boolean }) {
   const motion = useMotion();
   const beam = useRef<Group>(null);
   const crank = useRef<Group>(null);
@@ -128,7 +128,7 @@ export function PumpjackMachine({ color, pace, phase = 0, shutIn = false, giant 
   return (
     <group>
       <Static>
-        <Stand shutIn={shutIn} giant={giant} />
+        <Stand shutIn={shutIn} />
         {shutIn && (
           <group position={[-0.6, 0, 0.75]}>
             <Box size={[0.1, 1.1, 0.1]} color="#5b554d" shadow={false} />
@@ -157,7 +157,7 @@ export function PumpjackMachine({ color, pace, phase = 0, shutIn = false, giant 
           {[-0.34, 0.34].map((z) => (
             <group key={z}>
               <Box size={[0.8, 0.18, 0.09]} at={[0.24, -0.09, z]} color={DARK} />
-              <Box size={[0.36, 0.62, 0.14]} at={[0.5, -0.31, z]} color={paint} rounded={giant ? 0.06 : undefined} />
+              <Box size={[0.36, 0.62, 0.14]} at={[0.5, -0.31, z]} color={paint} />
             </group>
           ))}
         </Static>

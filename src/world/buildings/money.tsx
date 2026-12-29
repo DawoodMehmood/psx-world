@@ -21,7 +21,7 @@ function arc(y: number, deg: number): [number, number] {
 }
 
 /** A dollar sign about 2 tall, on both faces of a coin whose middle is z = 0, so it reads the right way round from either side. */
-const DOLLAR: BufferGeometry = (() => {
+export const DOLLAR: BufferGeometry = (() => {
   const half = 0.13;
   const edge = (side: 1 | -1) =>
     S_CURVE.map(([x, y], i) => {

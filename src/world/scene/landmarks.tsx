@@ -3,7 +3,6 @@ import { useFrame } from '@react-three/fiber';
 import { BufferGeometry, Color, Float32BufferAttribute, LatheGeometry, Object3D, TorusGeometry, Vector2, type Group, type InstancedMesh } from 'three';
 import { mergeBufferGeometries } from 'three-stdlib';
 import { Ball, Blob, Box, Cyl, GEO, mat, Rope } from '../kit';
-import { PumpjackMachine, WELL } from '../buildings/Pumpjack';
 import { Many } from '../movers';
 import { useMotion } from '../motion';
 import { Static } from '../Static';
@@ -397,82 +396,3 @@ const HEAP = Array.from({ length: 22 }, (_, i): [number, number, number] => {
   const r = Math.sqrt((i + 0.5) / 22) * 0.88;
   return [Math.cos(a) * r * 0.648, 2.02 + 0.302 * Math.sqrt(1 - r * r), Math.sin(a) * r * 0.432];
 });
-
-// ── oil and gas: a nodding pumpjack ──────────────────────────────────────────
-
-const BARREL = { r: 1.15, h: 2.6, wall: 0.09 };
-/** An open steel barrel, 1.15 in radius: up its outside, over the rim and down its inside. */
-const BARREL_SHELL = new LatheGeometry(
-  [
-    [0, 0],
-    [BARREL.r, 0],
-    [BARREL.r, BARREL.h],
-    [BARREL.r - BARREL.wall, BARREL.h],
-    [BARREL.r - BARREL.wall, BARREL.h - 0.45],
-  ].map(([r, y]) => new Vector2(r, y)),
-  24,
-);
-/** The painted band between the hoops, with the same facets as the shell so that nothing shows through. */
-const BARREL_BAND = new LatheGeometry([BARREL.h / 3, (BARREL.h * 2) / 3].map((y) => new Vector2(BARREL.r + 0.015, y)), 24);
-const BARREL_RIM = new TorusGeometry(BARREL.r, 0.055, 6, 24).rotateX(Math.PI / 2);
-/** The two swellings round it that a barrel rolls on. */
-const BARREL_HOOP = new TorusGeometry(BARREL.r, 0.075, 6, 24).rotateX(Math.PI / 2);
-const CRUDE = '#241c1a';
-/** A barrel's steel: its shell, rim, hoops and painted band. */
-function Barrel({ paint, band }: { paint: string; band: string }) {
-  const { h } = BARREL;
-  return (
-    <>
-      <mesh geometry={BARREL_SHELL} material={mat(paint)} castShadow receiveShadow />
-      {[0.03, h].map((y) => (
-        <mesh key={y} geometry={BARREL_RIM} material={mat('#4b4f52')} position={[0, y, 0]} castShadow />
-      ))}
-      {[h / 3, (h * 2) / 3].map((y) => (
-        <mesh key={y} geometry={BARREL_HOOP} material={mat(paint)} position={[0, y, 0]} castShadow receiveShadow />
-      ))}
-      <mesh geometry={BARREL_BAND} material={mat(band)} receiveShadow />
-    </>
-  );
-}
-
-/** Where the pipe from the well lets the oil out, over the barrel. */
-const TAP = { y: 1.2, z: 0.82, long: 0.6 };
-const PUMP_PACE = 1.3;
-
-/** Oil and gas: a giant one of the pumpjacks on the companies' sites. Each lift of the rod sends oil into a barrel. */
-export function GiantPumpjack({ color }: { color: string }) {
-  const motion = useMotion();
-  const oil = useRef<Group>(null);
-  useFrame(() => {
-    if (!oil.current) return;
-    // it runs while the rod is on its way up, which is while the pin on the crank is on its way down
-    const flow = smooth(0.05, 0.5, -Math.cos(motion.t * PUMP_PACE));
-    oil.current.visible = flow > 0.01;
-    oil.current.scale.set(0.4 + flow * 0.6, 1, 0.4 + flow * 0.6);
-  });
-  return (
-    <group>
-      <Static>
-        <Cyl r={2.25} h={0.14} color="#b8a888" />
-        <Cyl r={1.98} h={0.14} at={[0, 0.14, 0]} color="#dccfb2" />
-      </Static>
-      <group position={[0, 0.28, 0]} rotation={[0, FACING - 0.3, 0]}>
-        <PumpjackMachine color={color} pace={PUMP_PACE} giant />
-        <Static>
-          <Rope from={[WELL, TAP.y, 0]} to={[WELL, TAP.y, TAP.z]} r={0.075} color="#59646d" shadow />
-          <Ball r={0.085} at={[WELL, TAP.y, TAP.z]} color="#59646d" />
-          <Cyl r={0.085} h={0.16} at={[WELL, TAP.y - 0.16, TAP.z]} color="#59646d" />
-          <group position={[WELL, 0, TAP.z]} scale={0.31}>
-            <Barrel paint="#3f6f8f" band="#f4efe2" />
-            <Cyl r={BARREL.r - BARREL.wall} h={0.04} at={[0, BARREL.h - 0.42, 0]} color={CRUDE} shadow={false} />
-          </group>
-        </Static>
-        <group ref={oil} position={[WELL, TAP.y - TAP.long, TAP.z]}>
-          <Static moving>
-            <Cyl r={0.055} h={TAP.long - 0.14} color={CRUDE} low shadow={false} />
-          </Static>
-        </group>
-      </group>
-    </group>
-  );
-}

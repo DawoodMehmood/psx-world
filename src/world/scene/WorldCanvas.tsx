@@ -34,8 +34,8 @@ export const fitZoom = (width: number, height: number) => Math.min(width / (VIEW
 /** All the land on screen, in world units: x runs to the lower right and z to the lower left. The height has room for the tallest buildings. */
 const CITY_WIDTH = (LAND.maxX - LAND.minZ - (LAND.minX - LAND.maxZ)) / Math.SQRT2;
 const CITY_HEIGHT = (LAND.maxX + LAND.maxZ - (LAND.minX + LAND.minZ)) / Math.sqrt(6) + 13;
-/** The closest zoom, as a multiple of fitZoom: a worker is about an eighth of the screen high. */
-const CLOSEST_ZOOM = 16;
+/** The closest zoom, as a multiple of fitZoom: a worker is about a quarter of the screen high, so small print on a landmark can be read. */
+const CLOSEST_ZOOM = 30;
 
 /** The widest zoom: every block in view with a margin round it, however many there are. */
 const widestZoom = (width: number, height: number) => 0.82 * Math.min(width / CITY_WIDTH, height / CITY_HEIGHT);

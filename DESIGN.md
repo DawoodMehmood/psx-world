@@ -681,7 +681,7 @@ The user was not happy with the first bank sector (three plain towers and a plaz
 - **One tower, not three.** The head office carries the size (`bankFloors`, `bankTop`), with a lift up its near corner and a coin turning on its roof. Everything else is low enough to see past.
 - **Jokes belong in the park and the events, not on the site.** A cash machine as tall as a house and trees with coins for fruit were built and taken out again the same day: the user found them too much. The vault's rolling coins are the one oversized thing on a bank site.
 - **Money shapes** (`buildings/money.tsx`) are shared with the park and the events. Notes go by Pakistani colors: green 500s, blue 1000s, red 100s.
-- **Landmark:** a giant *gullak*, the clay pot people save coins in. A coin flips up and drops through its slot. (No piggy bank: a pig is the wrong symbol here.)
+- **Landmark:** a giant note-counting machine since 30 December 2026 (see below); a giant *gullak*, the clay pot people save coins in, before that. (No piggy bank: a pig is the wrong symbol here.)
 - **Sound:** a note-counting machine (a soft motor runs up, dry flicks of paper no two alike, then the stack tapped square), a coin dropped that bounces and settles, a handful poured into a tray, a little typing and a counter bell. The motor's note never flutters at the notes' speed, or it would be a person blowing "brrr". Asked for by the user.
 - **Coins carry a dollar sign,** the user's choice over a star. It is on both faces, so it reads the right way round from either side.
 - **Events never show a run on the bank:** these are real companies' names.
@@ -711,13 +711,27 @@ The water tower, the flare tower and the thin wheat were the oldest landmarks an
 
 - **Cement:** the tilting concrete mixer of every building site. It stands turned aside, so both its body and the wet concrete in its mouth show (facing the camera, it was only a round front); the toothed ring and the blades inside show that it turns (stripes on a drum looked like candy).
 - **Fertilizer:** a giant open sack in a round wheat field. A harvester cuts its way round and spreads white grains, and the wheat behind it grows from stubble to gold by the time it returns, so nothing ever jumps back to the start.
-- **Oil and gas:** a giant nodding pumpjack. The crank, arms, beam and rod are a true linkage, and each lift of the rod sends oil into a barrel. The user liked it enough to want it on the companies' sites too, whose pumpjacks were only a few plain shapes, so both now share one machine (`buildings/Pumpjack.tsx`). Turned down on the way: a cutaway of the ground with a rig drilling into it (a landmark stands on the surface, so showing what is under it made no sense), a giant barrel gushing oil, and an oil platform in a pool of sea (well liked, but too much for a park; it is in the git history, in the commit "Oil companies get the detailed pumpjack").
+- **Oil and gas:** first a giant nodding pumpjack, now a gusher (next section). The user liked the pumpjack's machine enough to want it on the companies' sites, whose pumpjacks were only a few plain shapes, so it lives on there (`buildings/Pumpjack.tsx`): the crank, arms, beam and rod are a true linkage. Turned down on the way: a cutaway of the ground with a rig drilling into it (a landmark stands on the surface, so showing what is under it made no sense), a giant barrel gushing oil, and an oil platform in a pool of sea (well liked, but too much for a park; it is in the git history, in the commit "Oil companies get the detailed pumpjack").
+
+### Four more park landmarks, chosen on screen (30 December 2026)
+
+The user compared several of each in the running city. The rule they follow: one giant, familiar thing, with the sector's product in action. A landmark is never the same machine as the ones on the companies' sites.
+
+- **Banks:** a note-counting machine (`scene/NoteCounter.tsx`). It draws notes from the stack, drops them on the pile and counts to a hundred; the bundle is strapped and taken away. It replaced the *gullak*, the clay pot people save coins in, which the user also liked: it is in the git history, up to the commit "The giant pumpjack is back in the oil park".
+- **Oil and gas:** an old timber derrick (`scene/OilGusher.tsx`). Its drill goes down, oil wells up and bursts through the top, and it dies down and starts again. Turned down: a giant three-coned drill bit and a pipeline with a valve.
+- **Power:** the round glass electricity meter on so many walls in Pakistan (`scene/ElectricityMeter.tsx`), in place of the wind turbine, which power companies already have. The disc spins, the numbers roll and a clear lamp blinks red. Turned down: a light bulb, a plug and socket, a dam, a battery and a square meter.
+- **Automobiles:** a sports car wheel (`scene/AlloyWheel.tsx`): a thick road tyre, forked spokes, and a brake that stays still behind them. It replaced a plainer giant wheel. Turned down: a toy car, and two cut-open engines, one straight and one V-shaped.
+
+Steel's anvil and pharma's mortar follow the rule less closely, being the tool and not the product. The user is fine with them as they are.
 
 In the parks nothing round or tall stands right behind a lamp post: the globe in front of a bush looked like a mistake (`scene/parkPlan.ts`).
 
 ## 12. Items to tune by eye, and open questions
 
 Starting numbers to tune: all band thresholds, weights (0.7/0.3 ceiling; 0.35/0.25/0.40 health; 0.7/0.3 activity), the 60-day and 5-year windows, build durations, hysteresis margins, the level at which footprint steps.
+
+To do:
+- **Round bushes in the parks** (asked for by the user, 29 December 2026): they are plain balls and look like it. Make them less spherical, so they read as bushes. Not urgent: the user wants to be asked about it again some time after the new landmarks are done, so ask before starting. They are drawn in `Park` in `src/world/scene/Scenery.tsx`; places and size are in `scene/parkPlan.ts`.
 
 Open:
 - Does the light pool read clearly enough for Direction at the zoomed-out view? Prototype on one company before committing.

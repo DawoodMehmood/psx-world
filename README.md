@@ -77,7 +77,7 @@ Oil & Gas Marketing (`fuel`), the twelfth, is the example to follow; TypeScript 
 
 1. **Land:** add the sector to `src/config/sectors.ts`, last, with a `cell`: its block in the city grid, where the Exchange is `[0, 0]`. The city has 24 blocks: the eight round the Exchange are taken, and 15 of the 16 outside them (a 2 or -2) are open ground waiting for a sector. Avenues, streets, trees, rain and the widest zoom all follow (`src/config/layout.ts`).
 2. **Companies:** the sector's own in `companies.ts`, however few; don't fill it up from another PSX sector. Plus `ARCHETYPE_OF`, `SITE_TIERS`, the default roster, `CYCLES` and `DRAWS`.
-3. **Art:** a file in `src/world/buildings/` with all ten levels and the decline, its footprints in `siteFootprints.ts` (and `FOOTPRINTS` in `effects/posts.ts`), its vehicle in `agents.tsx`, and the park landmark in `scene/landmarks.tsx` (older ones are in `scene/District.tsx`).
+3. **Art:** a file in `src/world/buildings/` with all ten levels and the decline, its footprints in `siteFootprints.ts` (and `FOOTPRINTS` in `effects/posts.ts`), its vehicle in `agents.tsx`, and the park landmark in a file of its own in `src/world/scene/`, like `OilGusher.tsx` (older ones are in `landmarks.tsx` and `District.tsx` there).
 4. **Events, sound, words:** `SECTOR_EFFECTS` in `EventEffects.tsx`, a loop in `src/sound/loops.ts`, `src/ui/explain.ts`, the legend, and a gallery entry.
 5. **Story and tests:** a part in `twoMonths.ts`, and the sector in the footprint, site-plan, sound and engine tests.
 
