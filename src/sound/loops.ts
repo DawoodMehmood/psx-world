@@ -402,7 +402,7 @@ function weaving(out: Float32Array, rate: number, seconds: number, random: Rando
  */
 function kitchen(out: Float32Array, rate: number, seconds: number, random: Random) {
   // the fire's low breath, swelling and sinking, over a trace of motor
-  const floor = noise(out.length, rate, 210, random);
+  const floor = noise(out.length, rate, 150, random);
   for (let i = 0; i < out.length; i++) {
     const t = i / rate;
     const breath = 1 + 0.25 * Math.sin((TAU * 3 * t) / seconds) + 0.18 * Math.sin((TAU * 7 * t) / seconds + 2);
@@ -420,12 +420,12 @@ function kitchen(out: Float32Array, rate: number, seconds: number, random: Rando
   // the cauldron: small bubbles all the time, crowding together and thinning out, at no steady pace
   for (let t = 0; t < seconds; ) {
     const crowd = 0.5 + 0.5 * Math.sin((TAU * 2 * t) / seconds + 1.3 * Math.sin((TAU * 3 * t) / seconds));
-    bubble(t, 210 + random() ** 2 * 260, 0.06 + random() * 0.07, 0.2 + random() * 0.2);
-    t += -Math.log(1 - random() * 0.98) * (0.19 - crowd * 0.11);
+    bubble(t, 210 + random() ** 2 * 260, 0.065 + random() * 0.075, 0.2 + random() * 0.2);
+    t += -Math.log(1 - random() * 0.98) * (0.215 - crowd * 0.12);
   }
   // and big thick ones that heave up through it, often with a small one at their heels
-  for (const at of scattered(13, seconds, random)) {
-    bubble(at, 135 + random() * 55, 0.17 + random() * 0.1, 0.62 + random() * 0.22);
+  for (const at of scattered(11, seconds, random)) {
+    bubble(at, 135 + random() * 55, 0.185 + random() * 0.11, 0.62 + random() * 0.22);
     if (random() < 0.6) bubble(at + 0.13 + random() * 0.08, 230 + random() * 90, 0.09, 0.4);
   }
   // sparks: a tiny dry tick or two, far apart
