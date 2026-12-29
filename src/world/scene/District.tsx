@@ -1,6 +1,6 @@
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { BufferGeometry, CatmullRomCurve3, CylinderGeometry, Float32BufferAttribute, MeshStandardMaterial, Object3D, TubeGeometry, Vector3, type Group, type InstancedMesh, type Mesh } from 'three';
+import { BufferGeometry, CatmullRomCurve3, CylinderGeometry, Float32BufferAttribute, MeshStandardMaterial, Object3D, TubeGeometry, Vector3, type Group, type InstancedMesh } from 'three';
 import { center, districtRect, inflate, LANES_IN, LOT_SIZE, parkRect } from '../../config/layout';
 import type { SectorDefinition, SectorId } from '../../config/sectors';
 import type { SectorMood } from '../../engine/types';
@@ -663,34 +663,32 @@ function Anvil({ color }: { color: string }) {
 
 /** The hose of the giant pump: out of its side, down in a loop beside it, and over to the nozzle, clear of the can. */
 const PUMP_HOSE = new TubeGeometry(
-  new CatmullRomCurve3([[0.3, 2.62, 0.1], [0.48, 2.5, 0.12], [0.54, 1.6, 0.16], [0.62, 0.95, 0.2], [0.76, 0.95, 0.22], [0.84, 1.7, 0.22], [0.86, 2.6, 0.22], [1.0, 2.98, 0.22], [1.2, 3.02, 0.22]].map(([x, y, z]) => new Vector3(x, y, z))),
+  new CatmullRomCurve3([[0.16, 2.63, 0.1], [0.34, 2.63, 0.1], [0.5, 2.46, 0.12], [0.54, 1.6, 0.16], [0.62, 0.95, 0.2], [0.76, 0.95, 0.22], [0.84, 1.7, 0.22], [0.86, 2.6, 0.22], [1.0, 2.98, 0.22], [1.2, 3.02, 0.22]].map(([x, y, z]) => new Vector3(x, y, z))),
   40,
   0.085,
   7,
 );
 /** Where the drops fall, and the bottom of the spout they leave. */
 const SPOUT = { x: 1.5, y: 2.5 };
+/** A drop's height as it leaves the spout, its tip just inside, and once it is wholly inside the can. */
+const DROP_FROM = SPOUT.y - 0.2;
+const DROP_TO = 0.96;
+/** The share of the time between drops that one spends falling. */
+const DROP_FALL = 0.4;
 const REELS = 3;
 
 /** Fuel: an old-fashioned petrol pump as tall as a house, with a glowing globe on top. Drops fall from its nozzle into a can and the numbers roll, faster when the district is busy. */
 function GiantPump({ color }: { color: string }) {
   const motion = useMotion();
   const drop = useRef<Group>(null);
-  const ring = useRef<Mesh>(null);
   const reels = useRef<(Group | null)[]>([]);
   useFrame(() => {
     const p = (motion.t * 0.55) % 1;
-    // it swells at the nozzle, falls, and is gone into the can
+    // full size from the start, straight down through the hole in the can, which hides it
     if (drop.current) {
-      const fall = Math.max(0, (p - 0.4) / 0.35);
-      drop.current.visible = p < 0.75;
-      drop.current.position.y = SPOUT.y - 0.18 - fall * fall * 1.15;
-      drop.current.scale.setScalar(Math.min(1, p / 0.35));
-    }
-    if (ring.current) {
-      const q = (p - 0.75) / 0.25;
-      ring.current.visible = q > 0;
-      ring.current.scale.setScalar(0.08 + Math.max(0, q) * 0.12);
+      const fall = p / DROP_FALL;
+      drop.current.visible = fall < 1;
+      drop.current.position.y = DROP_FROM - fall * fall * (DROP_FROM - DROP_TO);
     }
     reels.current.forEach((g, i) => {
       if (g) g.rotation.x = -motion.t * [2.2, 0.8, 0.25][i];
@@ -758,13 +756,12 @@ function GiantPump({ color }: { color: string }) {
             </group>
           ))}
         </group>
-        <group ref={drop} position={[SPOUT.x, 2.0, 0.22]}>
+        <group ref={drop} position={[SPOUT.x, DROP_FROM, 0.22]}>
           <Static moving single>
             <Ball r={0.11} color="#f2a71c" />
             <Cone r={0.095} h={0.2} at={[0, 0.05, 0]} color="#f2a71c" />
           </Static>
         </group>
-        <mesh ref={ring} geometry={GEO.cyl} material={mat('#f2a71c')} position={[SPOUT.x, 1.27, 0.22]} scale={0.1} />
       </group>
     </group>
   );
