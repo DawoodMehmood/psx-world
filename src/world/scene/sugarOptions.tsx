@@ -3,13 +3,15 @@ import { useFrame } from '@react-three/fiber';
 import { CatmullRomCurve3, ConeGeometry, CylinderGeometry, MeshStandardMaterial, Object3D, SphereGeometry, TorusGeometry, TubeGeometry, Vector3, type Group, type InstancedMesh, type Mesh } from 'three';
 import { Ball, Blob, Box, Cone, Cyl, GEO, mat, Rope, type Vec3 } from '../kit';
 import { Many } from '../movers';
+import { Worker } from '../agents';
+import { wobble } from '../calm';
 import { useMotion } from '../motion';
 import { Static } from '../Static';
 import { ChaiCup } from './ChaiCup';
 
 /*
  * Try-outs for the sugar park, to be compared on screen and then deleted but for the one chosen:
- * ?sugar=juice, ?sugar=heap, ?sugar=sacks, ?sugar=jalebi, or ?sugar=all (all of them and the chai cup in a row).
+ * ?sugar=juice, ?sugar=heap, ?sugar=jalebi, ?sugar=tractor, or ?sugar=all (four in a row with the chai cup, and the tractor behind them).
  * Rough on purpose. Without the parameter the park has its chai cup.
  */
 
@@ -21,10 +23,10 @@ const smooth = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 
-const OPTIONS = { chai: ChaiCup, juice: JuicePress, heap: SugarHeap, sacks: SackLoader, jalebi: Jalebi };
+const OPTIONS = { chai: ChaiCup, juice: JuicePress, heap: SugarHeap, jalebi: Jalebi, tractor: TractorTrolley };
 const chosen = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('sugar');
 
-/** The five in a row need the park's lamps out of the way. */
+/** The row needs the park's lamps out of the way. */
 export const COMPARING = chosen === 'all';
 
 export function SugarLandmark({ color }: { color: string }) {
@@ -32,7 +34,7 @@ export function SugarLandmark({ color }: { color: string }) {
     return (
       <group rotation={[0, FACING, 0]}>
         {Object.values(OPTIONS).map((Option, i) => (
-          <group key={i} position={[(i - 2) * 3.55, 0, 1.4]} rotation={[0, -FACING, 0]} scale={0.62}>
+          <group key={i} position={i === 4 ? [0, 0, -3.5] : [(i - 1.5) * 4.1, 0, 1.4]} rotation={[0, -FACING, 0]} scale={0.62}>
             <Option color={color} />
           </group>
         ))}
@@ -288,91 +290,6 @@ function SugarHeap({ color }: { color: string }) {
 }
 const LOAD = new SphereGeometry(1, 12, 8).scale(0.68, 0.36, 0.54);
 
-// ── the sacks ────────────────────────────────────────────────────────────────
-
-const RIDERS = 5;
-const BELT = { from: [2.55, 0.85, 0.55] as Vec3, to: [-0.15, 3.05, 0.55] as Vec3 };
-
-/** One full sack lying down: its tied ears, seams and a band in the sector's color. */
-function Sack({ color, at = [0, 0, 0], turn = 0 }: { color: string; at?: Vec3; turn?: number }) {
-  return (
-    <group position={at} rotation={[0, turn, 0]}>
-      <Box size={[1.12, 0.5, 0.76]} color="#f3e9cf" rounded={0.2} />
-      <Box size={[0.4, 0.52, 0.78]} at={[0, -0.01, 0]} color={color} rounded={0.18} />
-      {[-1, 1].flatMap((x) => [-1, 1].map((z) => <Cone key={`${x}${z}`} r={0.1} h={0.2} at={[x * 0.52, 0.15, z * 0.28]} rot={[0, 0, -x * 1.3]} color="#e2d3ac" />))}
-    </group>
-  );
-}
-
-/** Sacks of sugar ride up a belt and drop into a heaped wooden cart. */
-function SackLoader({ color }: { color: string }) {
-  const motion = useMotion();
-  const riders = useRef<(Group | null)[]>([]);
-  const { from, to } = BELT;
-  const slope = Math.atan2(to[1] - from[1], from[0] - to[0]);
-  const long = Math.hypot(to[1] - from[1], from[0] - to[0]);
-  useFrame(() => {
-    riders.current.forEach((g, i) => {
-      if (!g) return;
-      const p = (motion.t * 0.09 + i / RIDERS) % 1;
-      const up = Math.min(1, p / 0.84);
-      const fall = Math.max(0, (p - 0.84) / 0.16);
-      g.position.set(from[0] + (to[0] - from[0]) * up - fall * 0.75, from[1] + (to[1] - from[1]) * up + 0.12 - fall * fall * 1.1, from[2] - fall * 0.25);
-      g.rotation.set(0, 0, -slope * (1 - fall) + fall * 0.35);
-      g.scale.setScalar(Math.max(TINY, Math.min(1, p * 14)) * 0.86);
-    });
-  });
-  return (
-    <group rotation={[0, FACING, 0]}>
-      <Static>
-        <Plinth />
-        {/* the cart */}
-        <Box size={[2.7, 0.16, 1.9]} at={[-0.85, 0.95, 0]} color={WOOD_DARK} />
-        {[-0.92, 0.92].map((z) => [0, 1, 2].map((k) => <Box key={`${z}${k}`} size={[2.7, 0.22, 0.1]} at={[-0.85, 1.11 + k * 0.26, z]} color={k % 2 ? WOOD : '#b9824c'} />))}
-        {[-2.16, 0.46].map((x) => (
-          <Box key={x} size={[0.1, 0.74, 1.9]} at={[x, 1.11, 0]} color={WOOD} />
-        ))}
-        {[-1.7, 0].map((x) => (
-          <group key={x} position={[x, 0.84, 1.06]}>
-            <Cyl r={0.56} h={0.14} rot={[Math.PI / 2, 0, 0]} color={WOOD_DARK} center />
-            <Cyl r={0.42} h={0.16} rot={[Math.PI / 2, 0, 0]} color={color} center shadow={false} />
-            <Cyl r={0.14} h={0.22} rot={[Math.PI / 2, 0, 0]} color={GOLD} center shadow={false} />
-          </group>
-        ))}
-        {/* what is loaded already */}
-        {([[-1.5, 1.55, 0.42, 0.1], [-0.25, 1.55, 0.42, -0.08], [-1.5, 1.55, -0.42, 0], [-0.25, 1.55, -0.42, 0.1], [-1.35, 2.02, 0.05, 0.4], [-0.35, 2.02, -0.25, -0.15], [-1.0, 2.48, -0.3, 0.1]] as [number, number, number, number][]).map(([x, y, z, turn], i) => (
-          <Sack key={i} color={color} at={[x, y, z]} turn={turn} />
-        ))}
-        {/* the belt on its legs */}
-        <group position={[(from[0] + to[0]) / 2, (from[1] + to[1]) / 2, from[2]]} rotation={[0, 0, -slope]}>
-          <Box size={[long, 0.1, 0.8]} at={[0, 0, 0]} color="#454e56" />
-          {[-0.45, 0.45].map((z) => (
-            <Box key={z} size={[long + 0.1, 0.24, 0.1]} at={[0, -0.06, z]} color={GOLD} />
-          ))}
-        </group>
-        {[0.9, 0.12].flatMap((f) => [-0.42, 0.42].map((z) => <Box key={`${f}${z}`} size={[0.12, from[1] + (to[1] - from[1]) * (1 - f), 0.12]} at={[to[0] + (from[0] - to[0]) * f, 0.2, from[2] + z]} color={STEEL_DARK} />))}
-        {/* an open sack, so it is plain what they hold */}
-        <Cyl r={0.52} h={0.75} at={[1.05, 0.28, 1.55]} color="#f3e9cf" />
-        <Cyl r={0.55} h={0.2} at={[1.05, 0.5, 1.55]} color={color} shadow={false} />
-        <Cyl r={0.57} h={0.14} at={[1.05, 0.98, 1.55]} color="#e2d3ac" />
-        <Blob size={[0.5, 0.32, 0.5]} at={[1.05, 1.12, 1.55]} color={SUGAR} />
-      </Static>
-      {Array.from({ length: RIDERS }, (_, i) => (
-        <group
-          key={i}
-          ref={(el) => {
-            riders.current[i] = el;
-          }}
-        >
-          <Static moving>
-            <Sack color={color} />
-          </Static>
-        </group>
-      ))}
-    </group>
-  );
-}
-
 // ── the jalebi ───────────────────────────────────────────────────────────────
 
 const PAN = new CylinderGeometry(2.15, 1.35, 0.85, 30, 1, true);
@@ -483,6 +400,198 @@ function Jalebi({ color }: { color: string }) {
         </Static>
       </group>
       <Many ref={bubbles} args={[GEO.blob, mat('#ffe3a0'), FRYING]} frustumCulled={false} />
+    </group>
+  );
+}
+
+// ── the tractor and its trolley ──────────────────────────────────────────────
+
+const TRACK_R = 2.6;
+/** How far behind the tractor the trolley comes, as an angle round the track. */
+const BEHIND = 0.92;
+const CANE_COLORS = ['#9cbb4c', '#b3cb62', '#7f9f3c', '#8d6a86'];
+const LAYERS = [7, 8, 9, 9, 8, 6, 4];
+const TYRE = '#2c2c34';
+/** [along, radius, half the axle] of each pair of wheels: the tractor's, then the trolley's. */
+const AXLES: [number, number, number][][] = [
+  [
+    [-0.42, 0.56, 0.5],
+    [0.68, 0.33, 0.42],
+  ],
+  [
+    [-0.55, 0.34, 0.52],
+    [0.45, 0.34, 0.52],
+  ],
+];
+const PUFFS = 6;
+
+function Wheels({ axles, turning }: { axles: [number, number, number][]; turning: (g: Group | null, r: number, key: string) => void }) {
+  return (
+    <>
+      {axles.flatMap(([x, r, half]) =>
+        [-1, 1].map((side) => (
+          <group key={`${x}${side}`} position={[x, r, side * half]} ref={(g) => turning(g, r, `${x}${side}`)}>
+            <Static moving>
+              <Cyl r={r} h={0.24} rot={[Math.PI / 2, 0, 0]} color={TYRE} center />
+              <Cyl r={r * 0.58} h={0.27} rot={[Math.PI / 2, 0, 0]} color={GOLD} center shadow={false} />
+              <Cyl r={r * 0.2} h={0.31} rot={[Math.PI / 2, 0, 0]} color="#ffffff" center shadow={false} />
+              {/* the treads and spokes that show it rolling */}
+              {Array.from({ length: 8 }, (_, i) => (
+                <group key={i} rotation={[0, 0, (i * Math.PI) / 4]}>
+                  <Box size={[0.09, 0.07, 0.25]} at={[0, r - 0.03, 0]} color="#454550" shadow={false} />
+                </group>
+              ))}
+              {[0, 1].map((i) => (
+                <Box key={i} size={[r * 1.05, 0.07, 0.29]} rot={[0, 0, (i * Math.PI) / 2]} color="#e8463a" shadow={false} />
+              ))}
+            </Static>
+          </group>
+        )),
+      )}
+    </>
+  );
+}
+
+/** A tractor hauls a trolley of cane, loaded as high as they really are, round a dirt track with a patch of cane in the middle. */
+function TractorTrolley({ color }: { color: string }) {
+  const motion = useMotion();
+  const tractor = useRef<Group>(null);
+  const trolley = useRef<Group>(null);
+  const load = useRef<Group>(null);
+  const wheels = useRef(new Map<string, { g: Group; r: number }>());
+  const smoke = useRef<InstancedMesh>(null);
+  const keep = (who: string) => (g: Group | null, r: number, key: string) => {
+    if (g) wheels.current.set(who + key, { g, r });
+    else wheels.current.delete(who + key);
+  };
+  useFrame(() => {
+    const t = motion.t;
+    const a = t * 0.24;
+    const place = (g: Group | null, angle: number, bounce: number) => {
+      if (!g) return;
+      g.position.set(Math.cos(angle) * TRACK_R, 0.22 + Math.abs(wobble(bounce)) * 0.03, Math.sin(angle) * TRACK_R);
+      g.rotation.set(0, -angle - Math.PI / 2, 0);
+    };
+    place(tractor.current, a, Math.sin(t * 5));
+    place(trolley.current, a - BEHIND, Math.sin(t * 4 + 1));
+    // the load leans from side to side, never quite falling
+    if (load.current) load.current.rotation.x = wobble(Math.sin(t * 2.1)) * 0.045;
+    wheels.current.forEach(({ g, r }) => {
+      g.rotation.z = (-a * TRACK_R) / r;
+    });
+    const m = smoke.current;
+    if (m) {
+      for (let i = 0; i < PUFFS; i++) {
+        const q = (t * 0.45 + i / PUFFS) % 1;
+        // each puff stays where the tractor was when it left the pipe
+        const then = a - (q / 0.45) * 0.24 + 0.2;
+        dummy.position.set(Math.cos(then) * TRACK_R, 1.75 + q * 1.1, Math.sin(then) * TRACK_R);
+        dummy.rotation.set(i, q * 2, 0);
+        dummy.scale.setScalar(Math.max(TINY, (0.07 + q * 0.16) * Math.sin(Math.PI * Math.min(1, q + 0.1))));
+        dummy.updateMatrix();
+        m.setMatrixAt(i, dummy.matrix);
+      }
+      m.instanceMatrix.needsUpdate = true;
+    }
+  });
+  return (
+    <group rotation={[0, FACING, 0]}>
+      <Static>
+        <Cyl r={3.45} h={0.14} color="#b99462" />
+        <Cyl r={3.35} h={0.04} at={[0, 0.14, 0]} color="#cda873" shadow={false} />
+        {[TRACK_R + 0.5, TRACK_R - 0.5].flatMap((r) =>
+          Array.from({ length: 28 }, (_, i) => {
+            const a = (i / 28) * Math.PI * 2;
+            return <Box key={`${r}${i}`} size={[0.17, 0.015, r * 0.235]} at={[Math.cos(a) * r, 0.178, Math.sin(a) * r]} rot={[0, -a, 0]} color="#b08a5a" shadow={false} />;
+          }),
+        )}
+        {/* the patch of cane it goes round */}
+        <Cyl r={1.5} h={0.1} at={[0, 0.14, 0]} color="#8f6438" />
+        {Array.from({ length: 19 }, (_, i) => {
+          const [a, r] = [i * 2.4, 0.29 * Math.sqrt(i)];
+          const h = 0.95 + (i % 4) * 0.1;
+          return (
+            <group key={i} position={[Math.cos(a) * r, 0.22, Math.sin(a) * r]} rotation={[0, i, 0]}>
+              <Cyl r={0.06} h={h} color={CANE_COLORS[i % 4]} low />
+              {[0, 1, 2, 3].map((k) => (
+                <group key={k} position={[0, h * (k < 2 ? 0.6 : 0.95), 0]} rotation={[0, k * 1.9, 0]}>
+                  <Box size={[0.13, 0.34, 0.03]} at={[0.06, 0, 0]} rot={[0, 0, -0.42]} color={k % 2 ? '#5fa83c' : '#7cc04c'} shadow={false} />
+                  <Box size={[0.27, 0.03, 0.12]} at={[0.3, 0.26, 0]} rot={[0, 0, -0.35]} color={k % 2 ? '#5fa83c' : '#7cc04c'} />
+                </group>
+              ))}
+            </group>
+          );
+        })}
+      </Static>
+      <group ref={tractor}>
+        <Static moving>
+          <Box size={[1.15, 0.42, 0.44]} at={[0.42, 0.56, 0]} color={color} rounded={0.06} />
+          <Box size={[0.06, 0.34, 0.36]} at={[1.01, 0.58, 0]} color={TYRE} shadow={false} />
+          {[-0.15, 0.15].map((z) => (
+            <Ball key={z} r={0.07} at={[1.03, 0.86, z]} color="#fff3c4" glow={0.4} shadow={false} />
+          ))}
+          <Box size={[0.75, 0.3, 0.5]} at={[-0.42, 0.44, 0]} color="#454e56" />
+          {[-1, 1].map((z) => (
+            <Box key={z} size={[0.95, 0.08, 0.32]} at={[-0.42, 1.14, z * 0.5]} color={color} />
+          ))}
+          <Box size={[0.34, 0.1, 0.4]} at={[-0.5, 0.84, 0]} color={TYRE} />
+          <Rope from={[0.0, 0.95, 0]} to={[-0.18, 1.25, 0]} r={0.03} color={TYRE} />
+          <Cyl r={0.17} h={0.04} at={[-0.18, 1.25, 0]} rot={[0, 0, 0.55]} color={TYRE} center low />
+          <Cyl r={0.055} h={0.72} at={[0.62, 0.96, 0]} color="#454e56" low />
+          {/* the sunshade every village tractor has */}
+          {[-0.36, 0.36].map((z) => (
+            <Box key={z} size={[0.05, 0.95, 0.05]} at={[-0.82, 1.1, z]} color={TYRE} />
+          ))}
+          <Box size={[0.95, 0.07, 1.0]} at={[-0.48, 2.03, 0]} color={GOLD} />
+          <Box size={[0.97, 0.03, 0.3]} at={[-0.48, 2.09, 0]} color={color} shadow={false} />
+          {/* the drawbar */}
+          <Box size={[0.55, 0.08, 0.1]} at={[-1.05, 0.42, 0]} color="#454e56" />
+        </Static>
+        <group position={[-0.42, 0.78, 0]} rotation={[0, Math.PI / 2, 0]} scale={1.25}>
+          <Worker helmet="#ffffff" />
+        </group>
+        <Wheels axles={AXLES[0]} turning={keep('tractor')} />
+      </group>
+      <group ref={trolley}>
+        <Static moving>
+          <Box size={[1.95, 0.14, 0.92]} at={[0, 0.66, 0]} color={WOOD_DARK} />
+          {/* painted boards */}
+          {[-1, 1].map((z) => (
+            <group key={z}>
+              <Box size={[1.95, 0.36, 0.07]} at={[0, 0.8, z * 0.46]} color={color} />
+              {[-0.72, -0.24, 0.24, 0.72].map((x, i) => (
+                <group key={x} position={[x, 0.98, z * 0.5]} rotation={[0, 0, Math.PI / 4]}>
+                  <Box size={[0.2, 0.2, 0.02]} at={[0, -0.1, 0]} color={['#ffd23f', '#35b3ad', '#ffffff', '#7cc04c'][i]} shadow={false} />
+                </group>
+              ))}
+              {[-0.9, -0.3, 0.3, 0.9].map((x) => (
+                <Box key={x} size={[0.07, 1.25, 0.07]} at={[x, 0.8, z * 0.52]} color={GOLD} />
+              ))}
+            </group>
+          ))}
+          <Box size={[0.75, 0.08, 0.1]} at={[1.2, 0.42, 0]} rot={[0, 0, 0.12]} color="#454e56" />
+        </Static>
+        <group ref={load} position={[0, 0.8, 0]}>
+          <Static moving>
+            {LAYERS.flatMap((n, y) =>
+              Array.from({ length: n }, (_, i) => {
+                const k = i * 7 + y * 5;
+                return <Cyl key={`${y}${i}`} r={0.088} h={2.15 + (k % 5) * 0.12} at={[((k % 4) - 1.5) * 0.09, 0.1 + y * 0.155, (i - (n - 1) / 2) * (y < 2 ? 0.115 : 0.168)]} rot={[0, 0, Math.PI / 2]} color={CANE_COLORS[k % 4]} low center shadow={y === 6 || i === 0 || i === n - 1} />;
+              }),
+            )}
+            {[-0.55, 0.55].map((x) => (
+              <group key={x}>
+                <Rope from={[x, 1.13, -0.34]} to={[x, 1.13, 0.34]} r={0.03} color="#e6d3a2" />
+                {[-1, 1].map((z) => (
+                  <Rope key={z} from={[x, 1.13, z * 0.34]} to={[x, 0.5, z * 0.78]} r={0.03} color="#e6d3a2" />
+                ))}
+              </group>
+            ))}
+          </Static>
+        </group>
+        <Wheels axles={AXLES[1]} turning={keep('trolley')} />
+      </group>
+      <Many ref={smoke} args={[GEO.blob, mat('#8d8a86'), PUFFS]} frustumCulled={false} />
     </group>
   );
 }
