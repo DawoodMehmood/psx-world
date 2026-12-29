@@ -1,4 +1,4 @@
-import { BufferGeometry, Float32BufferAttribute, Vector3 } from 'three';
+import { BufferGeometry, CatmullRomCurve3, Float32BufferAttribute, TubeGeometry, Vector3 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Box, mat } from '../kit';
 import { Static } from '../Static';
@@ -6,7 +6,7 @@ import { Static } from '../Static';
 /*
  * The charging bull in front of the Exchange, shaped after photos of the one on
  * Wall Street: crouched on its haunches with a front leg thrust out to the
- * side, ribs showing, a deep chest, thick horns curving up, head low and swung
+ * side, a deep chest, thick horns curving up, head low and swung
  * to one side, tail whipped up over its back. Dark bronze, worn
  * lighter on the head and brightest on the horns and hooves. It stands for the market and does
  * not change with it.
@@ -80,13 +80,6 @@ const BODY = mergeGeometries([
     // shoulder and haunch
     tube([[1.02, 2.6, s * 0.42, 0.12, 0.14], [1.12, 2.25, s * 0.72, 0.24, 0.4], [1.2, 1.75, s * 0.82, 0.27, 0.47], [1.2, 1.35, s * 0.7, 0.2, 0.34]], 7),
     tube([[-1.15, 2.12, s * 0.4, 0.1, 0.14], [-1.2, 1.78, s * 0.6, 0.24, 0.44], [-1.15, 1.35, s * 0.64, 0.24, 0.46], [-1.1, 1.0, s * 0.58, 0.15, 0.28]], 7),
-    // ribs down the flank
-    ...[-0.5, -0.24, 0.02, 0.28].map((x) => {
-      const w = 0.62 + ((x + 0.5) / 0.78) * 0.16;
-      const h = 0.62 + ((x + 0.5) / 0.78) * 0.23;
-      const y = 1.58 + ((x + 0.5) / 0.78) * 0.14;
-      return tube([[x - 0.06, y + h * 0.72, s * w * 0.68, 0.03, 0.03], [x, y + h * 0.3, s * w * 0.96, 0.055, 0.055], [x + 0.06, y - h * 0.2, s * w * 0.99, 0.055, 0.055], [x + 0.14, y - h * 0.66, s * w * 0.74, 0.03, 0.03]], 5);
-    }),
   ]),
   // legs bend forward and back, so sideways is square to them all the way down
   ...LEGS.map((l) => tube(l.map(([x, y, z, wide, long]): Ring => [x, y, z, long, wide]), 8, new Vector3(0, 0, 1))),
@@ -124,6 +117,23 @@ const HOLES = mergeGeometries([-1, 1].flatMap((s) => [
   tube([[...onHead(2.86, 1.0, 0.44, s * 0.17, 0.2, 0.02), 0.05, 0.035], [...onHead(2.86, 1.0, 0.44, s * 0.175, 0.285, 0.02), 0.045, 0.03]], 5),
 ]))!;
 
+/**
+ * A gold ring through the nose: each end goes into a nostril, and it hangs down
+ * in front of the muzzle. The real one has none; the user asked for it.
+ */
+const RING = (() => {
+  // how far to the side, how far forward and how far down from between the nostrils
+  const half = [[0.15, -0.05, 0.05], [0.178, 0.05, -0.03], [0.215, 0.16, 0.04], [0.21, 0.22, 0.17], [0.13, 0.245, 0.29]];
+  const at = (side: number, forward: number, down: number) => {
+    const [x, y, z] = onHead(2.86, 1.0, 0.44, side, 0.285, 0.02);
+    return new Vector3(x + ALONG.x * 1.3 * forward, y - down, z + ALONG.z * 1.3 * forward);
+  };
+  const curve = new CatmullRomCurve3([...half.map(([x, f, d]) => at(-x, f, d)), at(0, 0.25, 0.33), ...half.map(([x, f, d]) => at(x, f, d)).reverse()]);
+  const g = new TubeGeometry(curve, 22, 0.033, 6).toNonIndexed();
+  g.computeVertexNormals();
+  return g;
+})();
+
 const SCALE = 1.35;
 const PLINTH = 0.95;
 /** Turned a little clockwise from square, plinth and all, so it faces the camera more. */
@@ -143,6 +153,7 @@ export function ChargingBull({ at: [x, y, z] }: { at: [number, number, number] }
         <mesh geometry={HEAD} material={mat(WORN)} castShadow receiveShadow />
         <mesh geometry={BRIGHT} material={mat(POLISHED)} castShadow receiveShadow />
         <mesh geometry={HOLES} material={mat(DARK)} />
+        <mesh geometry={RING} material={mat('#f5c832')} castShadow />
       </group>
     </group>
   );
