@@ -1,6 +1,6 @@
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { CatmullRomCurve3, MeshStandardMaterial, Object3D, Vector3, type Group, type InstancedMesh } from 'three';
+import { BufferGeometry, CatmullRomCurve3, CylinderGeometry, Float32BufferAttribute, MeshStandardMaterial, Object3D, Vector3, type Group, type InstancedMesh } from 'three';
 import { center, districtRect, inflate, LANES_IN, LOT_SIZE, parkRect } from '../../config/layout';
 import type { SectorDefinition, SectorId } from '../../config/sectors';
 import type { SectorMood } from '../../engine/types';
@@ -552,10 +552,47 @@ function MortarPestle({ color }: { color: string }) {
 }
 
 const STRUCK = 14;
-/** One blow of the hammer, as shares of it: up slowly, a moment at the top, down fast, a rest on the blade. */
+/** One blow of the hammer, as shares of it: up slowly, a moment at the top, down fast, a rest on the anvil. */
 const BLOW = { up: 0.5, held: 0.6, down: 0.68 };
 
-/** Steel: a giant anvil with a glowing blade across it. The hammer comes down on it and sparks fly, more often when the district is busy. */
+/** The anvil's body, from the foot up as slices: height, left end, right end, half its depth. Wide feet, a narrow waist, and a heel reaching out to the right. */
+const ANVIL_SLICES = [
+  [0, -0.86, 0.86, 0.6],
+  [0.15, -0.86, 0.86, 0.6],
+  [0.25, -0.66, 0.66, 0.48],
+  [0.42, -0.42, 0.42, 0.33],
+  [0.78, -0.34, 0.34, 0.28],
+  [0.98, -0.44, 0.48, 0.32],
+  [1.1, -0.72, 0.82, 0.38],
+  [1.2, -0.8, 1.35, 0.42],
+  [1.42, -0.8, 1.35, 0.42],
+];
+const ANVIL_BODY = (() => {
+  const rings = ANVIL_SLICES.map(([y, x1, x2, d]) => [[x1, y, d], [x2, y, d], [x2, y, -d], [x1, y, -d]]);
+  const points: number[] = [];
+  const quad = (a: number[], b: number[], c: number[], d: number[]) => points.push(...a, ...b, ...c, ...a, ...c, ...d);
+  for (let i = 1; i < rings.length; i++) for (let k = 0; k < 4; k++) quad(rings[i - 1][k], rings[i - 1][(k + 1) % 4], rings[i][(k + 1) % 4], rings[i][k]);
+  const top = rings[rings.length - 1];
+  quad(top[0], top[1], top[2], top[3]);
+  const geo = new BufferGeometry().setAttribute('position', new Float32BufferAttribute(points, 3));
+  geo.computeVertexNormals();
+  return geo;
+})();
+/** The horn: a blunt cone pointing left whose upper edge is level. Its thick end is at the origin, its upper edge at height 0. */
+const HORN = { long: 1.25, thick: 0.35, tip: 0.09 };
+const ANVIL_HORN = (() => {
+  const { long, thick, tip } = HORN;
+  const geo = new CylinderGeometry(tip, thick, long, 12, 1).rotateZ(Math.PI / 2).translate(-long / 2, 0, 0);
+  const at = geo.attributes.position;
+  for (let i = 0; i < at.count; i++) at.setY(i, at.getY(i) - (thick + ((tip - thick) * -at.getX(i)) / long));
+  geo.computeVertexNormals();
+  return geo;
+})();
+const ANVIL_Y = 1.18;
+/** Where the hammer lands: the middle of the face, and how high the face is. */
+const STRIKE = { x: 0.42, y: ANVIL_Y + 1.5 };
+
+/** Steel: a giant anvil. A hammer hangs in the air over it, comes down on the bare face and sparks fly, more often when the district is busy. */
 function Anvil({ color }: { color: string }) {
   const motion = useMotion();
   const hammer = useRef<Group>(null);
@@ -564,7 +601,10 @@ function Anvil({ color }: { color: string }) {
   useFrame(() => {
     const p = (motion.t * 0.3) % 1;
     const lift = p < BLOW.up ? Math.sin((p / BLOW.up) * (Math.PI / 2)) : p < BLOW.held ? 1 : p < BLOW.down ? 1 - ((p - BLOW.held) / (BLOW.down - BLOW.held)) ** 2 : 0;
-    if (hammer.current) hammer.current.rotation.z = -lift * 0.8;
+    if (hammer.current) {
+      hammer.current.rotation.z = -lift * 0.75;
+      hammer.current.position.y = STRIKE.y + 0.52 + lift * 0.45;
+    }
     const m = sparks.current;
     if (!m) return;
     const q = (p - BLOW.down) / (1 - BLOW.down);
@@ -573,7 +613,7 @@ function Anvil({ color }: { color: string }) {
     for (let i = 0; i < STRUCK; i++) {
       const a = i * 2.4;
       const far = 0.9 + (i % 4) * 0.45;
-      spark.position.set(0.35 + Math.cos(a) * far * q, 2.62 + q * (2.6 + (i % 3) * 0.8) - q * q * 4.6, Math.sin(a) * far * q);
+      spark.position.set(STRIKE.x + Math.cos(a) * far * q, STRIKE.y + 0.06 + q * (2.6 + (i % 3) * 0.8) - q * q * 4.6, Math.sin(a) * far * q);
       spark.rotation.set(q * 6, i, 0);
       spark.scale.setScalar(0.13 * (1 - q));
       spark.updateMatrix();
@@ -589,34 +629,28 @@ function Anvil({ color }: { color: string }) {
         <Cyl r={2.05} h={0.14} color="#b4b9b4" />
         <Cyl r={1.75} h={0.14} at={[0, 0.14, 0]} color="#dcdfdb" />
         {/* a log for a block, with two hoops */}
-        <Cyl r={1.02} h={0.9} at={[0, 0.28, 0]} color="#a37444" />
-        <Cyl r={0.9} h={0.02} at={[0, 1.175, 0]} color="#c99a63" shadow={false} />
+        <Cyl r={1.3} h={0.9} at={[0, 0.28, 0]} color="#a37444" />
+        <Cyl r={1.17} h={0.02} at={[0, 1.17, 0]} color="#c99a63" shadow={false} />
         {[0.42, 0.88].map((y) => (
-          <Cyl key={y} r={1.05} h={0.11} at={[0, y, 0]} color={color} shadow={false} />
+          <Cyl key={y} r={1.33} h={0.11} at={[0, y, 0]} color={color} shadow={false} />
         ))}
-        {/* along the screen: the foot, the waist, the face and the horn */}
-        <group rotation={[0, Math.PI / 4, 0]}>
-          <Box size={[1.5, 0.24, 1.0]} at={[0, 1.18, 0]} color={iron} />
-          <Box size={[0.8, 0.45, 0.62]} at={[0, 1.4, 0]} color={iron} />
-          <Box size={[1.9, 0.5, 0.86]} at={[0.1, 1.83, 0]} color={iron} />
-          <Box size={[1.94, 0.09, 0.9]} at={[0.1, 2.31, 0]} color={light} />
-          <Cone r={0.36} h={1.05} at={[-0.84, 2.06, 0]} rot={[0, 0, Math.PI / 2]} color={light} />
-          {/* the blade, still hot */}
-          <Box size={[1.5, 0.1, 0.24]} at={[0.45, 2.4, 0]} color="#ff7a24" glow={0.9} shadow={false} />
-          <Box size={[0.5, 0.11, 0.25]} at={[0.35, 2.4, 0]} color="#ffc04a" glow={0.9} shadow={false} />
-          {/* the post the hammer swings from */}
-          <Box size={[0.3, 2.75, 0.3]} at={[2.05, 0.14, 0]} color={color} />
-          <Box size={[0.42, 0.14, 0.62]} at={[2.05, 2.86, 0]} color={light} />
+        {/* along the screen: the body, the hard steel face on it and the horn, a step lower */}
+        <group position={[0, ANVIL_Y, 0]} rotation={[0, Math.PI / 4, 0]}>
+          <mesh geometry={ANVIL_BODY} material={mat(iron)} castShadow receiveShadow />
+          <Box size={[1.85, 0.1, 0.86]} at={[0.44, 1.4, 0]} color={light} />
+          <mesh geometry={ANVIL_HORN} material={mat(iron)} position={[-0.79, 1.39, 0]} castShadow receiveShadow />
         </group>
       </Static>
       <group rotation={[0, Math.PI / 4, 0]}>
-        <group ref={hammer} position={[2.05, 3.1, 0]}>
+        {/* it swings round the end of its handle, as if someone held it */}
+        <group ref={hammer} position={[STRIKE.x + 1.95, STRIKE.y + 0.52, 0]}>
           <Static moving>
-            <Cyl r={0.12} h={2.3} at={[-1.0, 0, 0]} rot={[0, 0, Math.PI / 2]} color="#a37444" low center />
-            <Cyl r={0.2} h={0.34} rot={[Math.PI / 2, 0, 0]} color={color} low center />
-            <Box size={[0.62, 1.0, 0.62]} at={[-1.7, -0.58, 0]} color={iron} />
-            <Box size={[0.68, 0.14, 0.68]} at={[-1.7, -0.58, 0]} color={light} />
-            <Box size={[0.66, 0.12, 0.66]} at={[-1.7, 0.12, 0]} color={color} />
+            <Cyl r={0.11} h={2.35} at={[-0.9, 0, 0]} rot={[0, 0, Math.PI / 2]} color="#a37444" low center />
+            <Cyl r={0.14} h={0.7} at={[-0.05, 0, 0]} rot={[0, 0, Math.PI / 2]} color={color} low center />
+            <Box size={[0.56, 0.62, 0.56]} at={[-1.95, -0.31, 0]} color={iron} />
+            {[-0.52, 0.3].map((y) => (
+              <Box key={y} size={[0.68, 0.22, 0.68]} at={[-1.95, y, 0]} color={light} />
+            ))}
           </Static>
         </group>
         <instancedMesh ref={sparks} args={[GEO.box, mat('#ffc04a', 0.9), STRUCK]} frustumCulled={false} />

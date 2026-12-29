@@ -263,7 +263,7 @@ Later: IPO (a new company built through the full construction lifecycle), announ
 **Sector state**, from its companies:
 - `breadth` = share of companies with direction UP or better, minus share DOWN or worse (−1…+1). Uses company states, not the average return.
 - `activity` = average activity level.
-- The district shows these through **shared props**: street lamps, a district landmark (bank plaza fountain, oil flare tower, cement water tower, tech antenna mast, power wind turbine, fertilizer wheat field, a giant turning wheel for automobiles, a giant spool with a threaded needle for textiles, a giant pot of rice over a fire for food, a giant mortar and pestle grinding herbs for pharmaceuticals, a giant anvil with a hammer striking a glowing blade for steel), and ambient traffic on the avenues around it.
+- The district shows these through **shared props**: street lamps, a district landmark (bank plaza fountain, oil flare tower, cement water tower, tech antenna mast, power wind turbine, fertilizer wheat field, a giant turning wheel for automobiles, a giant spool with a threaded needle for textiles, a giant pot of rice over a fire for food, a giant mortar and pestle grinding herbs for pharmaceuticals, a giant anvil struck by a hammer in the air for steel), and ambient traffic on the avenues around it.
 - **Sector rally / selloff** only fires when breadth ≥ +0.67 or ≤ −0.67 (shares are counted over every company in the pool). One star company can't light up the district.
 
 **Market state**, from all companies:
