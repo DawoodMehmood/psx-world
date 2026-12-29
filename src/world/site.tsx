@@ -94,8 +94,8 @@ function Grader({ at, travel, working }: { at: [number, number]; travel: number;
 const TREE_GREENS = ['#4fa83d', '#5cb84a', '#3f9a3a', '#6cc04f'];
 
 /**
- * The part of the lot the company hasn't grown into yet: a strip of grass at
- * the front with a few trees. Trees stay clear of new land being graded.
+ * The part of the lot the company hasn't grown into yet: a few trees at
+ * the front, on the district's own ground so that it matches the land around it. Trees stay clear of new land being graded.
  */
 export function ReservedLand({ depth, clearTo, seed }: { depth: number; clearTo: number; seed: number }) {
   const trees = useMemo(() => {
@@ -109,11 +109,10 @@ export function ReservedLand({ depth, clearTo, seed }: { depth: number; clearTo:
     }
     return out;
   }, [seed]);
-  const lawn = Math.max(depth, clearTo);
-  const shown = useMemo(() => trees.filter((t) => t.z > lawn + 0.8), [trees, lawn]);
+  const taken = Math.max(depth, clearTo);
+  const shown = useMemo(() => trees.filter((t) => t.z > taken + 0.8), [trees, taken]);
   return (
     <Static>
-      {lawn < LOT_SIZE && <Box size={[LOT_SIZE, 0.04, LOT_SIZE - lawn]} at={[LOT_SIZE / 2, 0, (lawn + LOT_SIZE) / 2]} color="#9fd16a" shadow={false} />}
       {/* merged with the plot rather than instanced: a dozen trees each on forty plots cost less that way */}
       {shown.map((t) => (
         <group key={`${t.x} ${t.z}`} position={[t.x, 0, t.z]} scale={t.s}>
