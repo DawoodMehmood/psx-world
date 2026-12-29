@@ -12,6 +12,7 @@ import { District } from './District';
 import { SectorSign } from './SectorSign';
 import { badForTree, BUSH_R, BUSHES } from './parkPlan';
 import { ambient } from '../calm';
+import { SHOW_BLOCK } from './sugarOptions';
 
 const TREE_GREENS = ['#4fa83d', '#5cb84a', '#3f9a3a', '#6cc04f'];
 
@@ -108,7 +109,7 @@ export function Scenery() {
   const trees = useMemo(() => {
     const blocked = blockedRects(taken.split('|'));
     const open = new Set(openBlocks().map((b) => b.join()));
-    return [[0, 0] as [number, number], ...BLOCKS].flatMap((b, i) => scatter(blockRect(b), open.has(b.join()) ? FOREST.open : FOREST.district, 42 + i, blocked));
+    return [[0, 0] as [number, number], ...BLOCKS].flatMap((b, i) => b.join() === SHOW_BLOCK?.join() ? [] : scatter(blockRect(b), open.has(b.join()) ? FOREST.open : FOREST.district, 42 + i, blocked));
   }, [taken]);
 
   return (

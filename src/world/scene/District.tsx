@@ -19,7 +19,7 @@ import { AlloyWheel } from './AlloyWheel';
 import { ElectricityMeter } from './ElectricityMeter';
 import { ConcreteMixer, SackField } from './landmarks';
 import { NoteCounter } from './NoteCounter';
-import { COMPARING, SugarLandmark } from './sugarOptions';
+import { SugarLandmark } from './sugarOptions';
 import { OilGusher } from './OilGusher';
 import { LAMP_H, LAMPS } from './parkPlan';
 
@@ -74,7 +74,7 @@ export function District({ sector }: { sector: SectorDefinition }) {
         <LightPool at={[0, 0.14, 0]} w={LOT_SIZE} d={LOT_SIZE} />
         {selected && <ParkRing color={sector.color} />}
         <Landmark id={sector.id} color={sector.color} />
-        {!(COMPARING && sector.id === 'sugar') && <Lamps />}
+        <Lamps />
         <Bunting mood={state.mood} color={sector.color} />
       </group>
       </StaticScope>
