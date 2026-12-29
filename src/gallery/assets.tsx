@@ -79,6 +79,7 @@ const SITE_NAMES: Record<Archetype, { name: string; file: string; symbol: string
   food: { name: 'Food plant', file: '/src/world/buildings/FoodPlant.tsx', symbol: 'FoodPlant' },
   pharma: { name: 'Pharmaceutical plant', file: '/src/world/buildings/PharmaPlant.tsx', symbol: 'PharmaPlant' },
   steel: { name: 'Steel mill', file: '/src/world/buildings/SteelMill.tsx', symbol: 'SteelMill' },
+  fuel: { name: 'Fuel depot', file: '/src/world/buildings/FuelDepot.tsx', symbol: 'FuelDepot' },
 };
 
 /** A company's site on its pad, as CompanyPlot draws it, centered on the origin. */
@@ -89,7 +90,7 @@ function SitePreview({ archetype, ctx }: { archetype: Archetype; ctx: StateCtx }
   const slots = useMemo<SlotState[]>(() => Array.from({ length: 6 }, () => ({ stage: ctx.slotStage, paused: ctx.paused })), [ctx.slotStage, ctx.paused]);
   const upgrades = useMemo<SlotState[]>(() => Array.from({ length: 3 }, () => ({ stage: ctx.upgradeStage, paused: ctx.paused })), [ctx.upgradeStage, ctx.paused]);
   const buildings = useMemo(
-    () => <Buildings scale={ctx.scale} accent={ctx.accent} seed={3} health={ctx.health} tier={ctx.tier} slots={slots} upgrades={upgrades} makes={COMPANY_BY_TICKER[ctx.company]?.makes} packs={COMPANY_BY_TICKER[ctx.company]?.packs} doses={COMPANY_BY_TICKER[ctx.company]?.doses} steel={COMPANY_BY_TICKER[ctx.company]?.steel} />,
+    () => <Buildings scale={ctx.scale} accent={ctx.accent} seed={3} health={ctx.health} tier={ctx.tier} slots={slots} upgrades={upgrades} makes={COMPANY_BY_TICKER[ctx.company]?.makes} packs={COMPANY_BY_TICKER[ctx.company]?.packs} doses={COMPANY_BY_TICKER[ctx.company]?.doses} steel={COMPANY_BY_TICKER[ctx.company]?.steel} fuel={COMPANY_BY_TICKER[ctx.company]?.fuel} />,
     [Buildings, ctx.scale, ctx.accent, ctx.health, ctx.tier, ctx.company, slots, upgrades],
   );
   return (
@@ -133,6 +134,7 @@ export const ASSETS: AssetDef[] = [
   siteAsset('food'),
   siteAsset('pharma'),
   siteAsset('steel'),
+  siteAsset('fuel'),
   {
     id: 'exchange',
     name: 'PSX Exchange',

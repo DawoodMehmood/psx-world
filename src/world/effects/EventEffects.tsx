@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { AdditiveBlending, BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, CylinderGeometry, MeshBasicMaterial, MeshStandardMaterial, Object3D, Quaternion, RingGeometry, TorusGeometry, TubeGeometry, Vector3, type Group, type InstancedMesh, type Material, type Mesh } from 'three';
+import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, CylinderGeometry, MeshBasicMaterial, MeshStandardMaterial, Object3D, Quaternion, RingGeometry, SphereGeometry, TorusGeometry, TubeGeometry, Vector3, type Group, type InstancedMesh, type Material, type Mesh } from 'three';
 import { mergeBufferGeometries } from 'three-stdlib';
-import type { Archetype, Doses, Makes, Packs, Steel } from '../../config/companies';
+import type { Archetype, Doses, Fuel, Makes, Packs, Steel } from '../../config/companies';
 import { createRng } from '../../engine/rng';
 import type { EventType, MarketEvent } from '../../engine/types';
 import { LOT_SIZE } from '../../config/layout';
@@ -13,12 +13,12 @@ import { blink, effectTime, isCalm, particles, useCalm, wobble } from '../calm';
 import { Fleet, paints, type ProductKind } from '../buildings/products';
 import { cloths, RIBBON } from '../buildings/TextileMill';
 import { COOKING, PACK_PAINT, packShape } from '../buildings/packs';
-import { BANK, FERT, FOOD, OIL, PHARMA, POWER, TECH, TEX, yardSpots } from '../buildings/siteFootprints';
+import { BANK, FERT, FOOD, FUEL, OIL, PHARMA, POWER, TECH, TEX, yardSpots } from '../buildings/siteFootprints';
 import { PYLON_H } from '../buildings/sitePlan';
 import { eventPosts, postOffset, POST_BASE_R } from './posts';
 
 /** Effects are placed in coordinates centered on the site; `size` is the site's side. */
-type EffectProps = { magnitude: number; top: number; accent: string; seed: number; size: number; depth: number; archetype: Archetype; makes?: Makes; packs?: Packs; doses?: Doses; steel?: Steel };
+type EffectProps = { magnitude: number; top: number; accent: string; seed: number; size: number; depth: number; archetype: Archetype; makes?: Makes; packs?: Packs; doses?: Doses; steel?: Steel; fuel?: Fuel };
 
 const EFFECTS: Partial<Record<EventType, (p: EffectProps) => React.JSX.Element>> = {
   BIG_UP: Fireworks,
@@ -45,6 +45,7 @@ const SECTOR_EFFECTS: Partial<Record<Archetype, Partial<Record<EventType, (p: Ef
   food: { BIG_UP: Popcorn, BIG_DOWN: BoilOver },
   pharma: { BIG_UP: CapsuleBurst, BIG_DOWN: PillSpill },
   steel: { BIG_UP: GirderTower, BIG_DOWN: MeltSpill },
+  fuel: { BIG_UP: Balloons, BIG_DOWN: LooseHoses },
 };
 
 /**
@@ -52,13 +53,13 @@ const SECTOR_EFFECTS: Partial<Record<Archetype, Partial<Record<EventType, (p: Ef
  * mounted while its event is active and sized by the event's magnitude.
  * HALT has no entry here: the plot draws barrier tape and freezes instead.
  */
-export function EventEffects({ events, top, accent, depth, archetype, makes, packs, doses, steel }: { events: MarketEvent[]; top: number; accent: string; depth: number; archetype?: Archetype; makes?: Makes; packs?: Packs; doses?: Doses; steel?: Steel }) {
+export function EventEffects({ events, top, accent, depth, archetype, makes, packs, doses, steel, fuel }: { events: MarketEvent[]; top: number; accent: string; depth: number; archetype?: Archetype; makes?: Makes; packs?: Packs; doses?: Doses; steel?: Steel; fuel?: Fuel }) {
   const size = Math.min(depth, LOT_SIZE);
   return (
     <>
       {events.map((e) => {
         const Effect = (archetype && SECTOR_EFFECTS[archetype]?.[e.type]) || EFFECTS[e.type];
-        return Effect ? <Effect key={e.id} magnitude={e.magnitude} top={top} accent={accent} seed={e.startIndex} size={size} depth={depth} archetype={archetype ?? 'cement'} makes={makes} packs={packs} doses={doses} steel={steel} /> : null;
+        return Effect ? <Effect key={e.id} magnitude={e.magnitude} top={top} accent={accent} seed={e.startIndex} size={size} depth={depth} archetype={archetype ?? 'cement'} makes={makes} packs={packs} doses={doses} steel={steel} fuel={fuel} /> : null;
       })}
     </>
   );
@@ -1408,6 +1409,210 @@ function MeltSpill(p: EffectProps) {
         <instancedMesh ref={core} args={[GEO.cyl, MELT_CORE, MELT.length]} frustumCulled={false} />
         <instancedMesh key={`s${n}`} ref={spits} args={[GEO.box, MELT_CORE, n]} frustumCulled={false} />
         <instancedMesh key={`w${n}`} ref={steam} args={[GEO.blob, mat('#e9e6e2'), n]} frustumCulled={false} />
+      </group>
+    </>
+  );
+}
+
+/** Hot-air balloons over a fuel company: [x, z, size, when it takes off as a share of the flight, second color]. */
+const FLEET: [number, number, number, number, string][] = [
+  [-0.6, 0.4, 1.35, 0, '#ffffff'],
+  [-4.2, -0.9, 1.0, 0.1, '#ffd23f'],
+  [3.3, -1.4, 1.1, 0.16, '#ffffff'],
+  [1.6, 2.0, 0.85, 0.27, '#ffd23f'],
+  [-2.6, 2.2, 0.8, 0.34, '#ffffff'],
+];
+const FLIGHT = 12;
+const GORES = 12;
+const FLAME = new MeshBasicMaterial({ color: '#ffb030', toneMapped: false });
+
+/** A balloon with its basket, one unit in radius, striped in two colors. */
+function balloonShape(first: string, second: string): BufferGeometry {
+  const parts: [BufferGeometry, string | null][] = [];
+  const bag = new SphereGeometry(1, GORES * 2, 12).toNonIndexed();
+  const at = bag.attributes.position;
+  // drawn in toward its mouth
+  for (let i = 0; i < at.count; i++) {
+    const y = at.getY(i);
+    const narrow = y < 0 ? 1 - 0.42 * y * y : 1;
+    at.setXYZ(i, at.getX(i) * narrow, y < 0 ? y * 1.28 : y, at.getZ(i) * narrow);
+  }
+  bag.computeVertexNormals();
+  parts.push([bag, null]);
+  parts.push([new BoxGeometry(0.34, 0.26, 0.34).translate(0, -1.78, 0).toNonIndexed(), '#a37444']);
+  parts.push([new BoxGeometry(0.4, 0.07, 0.4).translate(0, -1.64, 0).toNonIndexed(), '#7d5630']);
+  for (const x of [-0.14, 0.14]) for (const z of [-0.14, 0.14]) parts.push([new BoxGeometry(0.025, 0.5, 0.025).translate(x, -1.42, z).toNonIndexed(), '#7d5630']);
+  const c = new Color();
+  const all = parts.map(([g, paint]) => {
+    g.deleteAttribute('uv');
+    const p = g.attributes.position;
+    const colors = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++) {
+      // a face has one color, by the gore its middle is in
+      const f = i - (i % 3);
+      const a = Math.atan2(p.getZ(f) + p.getZ(f + 1) + p.getZ(f + 2), p.getX(f) + p.getX(f + 1) + p.getX(f + 2));
+      c.set(paint ?? (Math.floor(((a + Math.PI) / (Math.PI * 2)) * GORES) % 2 ? second : first));
+      c.toArray(colors, i * 3);
+    }
+    g.setAttribute('color', new BufferAttribute(colors, 3));
+    return g;
+  });
+  const shape = mergeBufferGeometries(all)!;
+  all.forEach((g) => g.dispose());
+  return shape;
+}
+
+/** Fuel, big move up: hot-air balloons in the company's color lift off from the station one after another, burners flaring, over golden confetti. */
+function Balloons(p: EffectProps) {
+  const { accent, magnitude, top } = p;
+  const bags = useRef<(Mesh | null)[]>([]);
+  const flames = useRef<InstancedMesh>(null);
+  const shapes = useMemo(() => FLEET.map(([, , , , second]) => balloonShape(accent, second)), [accent]);
+  useEffect(() => () => shapes.forEach((g) => g.dispose()), [shapes]);
+  const age = useAge();
+  useFrame(({ clock }) => {
+    const t = age(clock.elapsedTime);
+    const sway = effectTime(t);
+    FLEET.forEach(([x, z, size, start], i) => {
+      const bag = bags.current[i];
+      if (!bag) return;
+      const q = isCalm() ? 0.5 : (t / FLIGHT - start + 1) % 1;
+      const waiting = !isCalm() && t / FLIGHT < start;
+      const y = 2 + q * (top + 5 + magnitude * 2.5);
+      // it fills on the ground, and is gone small and high up
+      const shown = waiting ? 0.0001 : Math.min(1, q * 9 + 0.05) * Math.min(1, (1 - q) * 9 + 0.0001);
+      bag.position.set(x + wobble(Math.sin(sway * 0.7 + i * 2)) * 0.45, y, z + wobble(Math.cos(sway * 0.6 + i)) * 0.3);
+      bag.rotation.set(wobble(Math.sin(sway * 1.1 + i)) * 0.06, i + wobble(sway * 0.15), wobble(Math.cos(sway * 0.9 + i)) * 0.06);
+      bag.scale.setScalar(size * shown);
+      const roar = blink(Math.sin(sway * 2.3 + i * 1.9) > -0.35) ? 1 : 0.25;
+      dummy.position.set(bag.position.x, y - 1.42 * size * shown, bag.position.z);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(0.12 * size * shown, 0.42 * size * shown * roar, 0.12 * size * shown);
+      dummy.updateMatrix();
+      flames.current?.setMatrixAt(i, dummy.matrix);
+    });
+    if (flames.current) flames.current.instanceMatrix.needsUpdate = true;
+  });
+  return (
+    <>
+      {shapes.map((g, i) => (
+        <mesh
+          key={i}
+          ref={(el) => {
+            bags.current[i] = el;
+          }}
+          geometry={g}
+          material={PACK_PAINT}
+          castShadow
+        />
+      ))}
+      <instancedMesh ref={flames} args={[GEO.cone, FLAME, FLEET.length]} frustumCulled={false} />
+      <Fireworks {...p} palette={GOLD} />
+    </>
+  );
+}
+
+const JOINTS = 15;
+const JOINT = 0.17;
+const SPRAY = 54;
+/** What comes out: petrol and oil fall and make a puddle, gas spreads and drifts up. */
+const LEAK: Record<Fuel, { color: string; gas: boolean }> = {
+  petrol: { color: '#e39a1c', gas: false },
+  oils: { color: '#b9791a', gas: false },
+  gas: { color: '#dcefc0', gas: true },
+  cylinders: { color: '#dcefc0', gas: true },
+};
+const PUDDLES: [number, number, number][] = [
+  [7.3, 5.35, 0.75],
+  [8.8, 5.5, 0.6],
+  [5.7, 5.45, 0.65],
+  [6.5, 5.6, 0.5],
+  [8.1, 5.6, 0.45],
+];
+const RUBBER = new MeshStandardMaterial({ color: '#2c2c34', flatShading: true, roughness: 0.7 });
+const UP_Y = new Vector3(0, 1, 0);
+
+/** Fuel, big move down: the sirens, and the pump hoses break loose. They thrash about like snakes, spraying all over the station. */
+function LooseHoses(p: EffectProps) {
+  const { depth, magnitude, fuel = 'petrol' } = p;
+  const calm = useCalm();
+  const n = particles(Math.round(SPRAY * (0.7 + magnitude * 0.3)), calm);
+  const hose = useRef<InstancedMesh>(null);
+  const drops = useRef<InstancedMesh>(null);
+  const puddles = useRef<InstancedMesh>(null);
+  const [ox, oz] = postOffset([0, 0], depth);
+  const { color, gas } = LEAK[fuel];
+  const count = FUEL.pumps.length;
+  const [a, b, way, spray] = useMemo(() => [new Vector3(), new Vector3(), new Vector3(), new Vector3()], []);
+  const age = useAge();
+  /** Sets `b` to the end of hose `h` at time `t` and `way` to where it points; `each` sees every joint. */
+  const thrash = (h: number, t: number, each?: (k: number) => void) => {
+    const k0 = h * 2.1;
+    b.set(FUEL.pumps[h] + 0.22, 0.55, FUEL.canopy.at[1] + 0.2);
+    for (let k = 0; k < JOINTS; k++) {
+      const loose = k / JOINTS;
+      const pitch = 0.75 - loose * 0.9 + Math.sin(t * 5.3 - k * 0.5 + k0) * (0.25 + loose * 0.75);
+      const yaw = Math.sin(t * 3.4 - k * 0.38 + k0 * 1.7) * (0.3 + loose * 1.1) + (h - 1) * -0.25;
+      way.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+      a.copy(b);
+      b.addScaledVector(way, JOINT);
+      if (b.y < 0.1) b.y = 0.1;
+      each?.(k);
+    }
+  };
+  useFrame(({ clock }) => {
+    const since = age(clock.elapsedTime);
+    const t = effectTime(since);
+    const m = hose.current;
+    if (m) {
+      for (let h = 0; h < count; h++)
+        thrash(h, t, (k) => {
+          const end = k === JOINTS - 1;
+          dummy.position.addVectors(a, b).multiplyScalar(0.5);
+          dummy.quaternion.setFromUnitVectors(UP_Y, spray.subVectors(b, a).normalize());
+          dummy.scale.set(end ? 0.085 : 0.05, a.distanceTo(b) * (end ? 1.3 : 1.12), end ? 0.085 : 0.05);
+          dummy.updateMatrix();
+          m.setMatrixAt(h * JOINTS + k, dummy.matrix);
+        });
+      m.instanceMatrix.needsUpdate = true;
+    }
+    dummy.rotation.set(0, 0, 0);
+    const d = drops.current;
+    if (d) {
+      const LIFE = gas ? 1.5 : 1.05;
+      for (let i = 0; i < n; i++) {
+        const q = (t / LIFE + i / n) % 1;
+        const s = q * LIFE;
+        // each drop left the nozzle where it was at that moment
+        thrash(i % count, t - s);
+        const side = ((i * 0.618) % 1) - 0.5;
+        const speed = gas ? 1.1 : 2.6 + ((i * 0.37) % 1) * 1.2;
+        dummy.position.set(b.x + (way.x * speed + side * 0.7) * s, Math.max(0.05, b.y + (way.y * speed + 0.6) * s + (gas ? 0.5 : -4.2) * s * s), b.z + (way.z * speed + 0.3) * s);
+        dummy.scale.setScalar(gas ? 0.08 + q * 0.3 * Math.sin(Math.PI * Math.min(1, 1.15 - q * 0.8)) : 0.085 * (1.15 - q * 0.6));
+        dummy.updateMatrix();
+        d.setMatrixAt(i, dummy.matrix);
+      }
+      d.instanceMatrix.needsUpdate = true;
+    }
+    const u = puddles.current;
+    if (u) {
+      PUDDLES.forEach(([x, z, r], i) => {
+        const size = isCalm() ? r : r * Math.max(0.0001, Math.min(1, (since - 0.8 - i * 0.5) / 4));
+        dummy.position.set(x, 0.07 + i * 0.002, z);
+        dummy.scale.set(Math.max(0.0001, size), 0.02, Math.max(0.0001, size * 0.62));
+        dummy.updateMatrix();
+        u.setMatrixAt(i, dummy.matrix);
+      });
+      u.instanceMatrix.needsUpdate = true;
+    }
+  });
+  return (
+    <>
+      <Alarm {...p} smoke={false} />
+      <group position={[ox, 0, oz]}>
+        <instancedMesh ref={hose} args={[GEO.cylLow, RUBBER, count * JOINTS]} frustumCulled={false} castShadow />
+        <instancedMesh key={n} ref={drops} args={[GEO.blob, mat(color), n]} frustumCulled={false} />
+        {!gas && <instancedMesh ref={puddles} args={[GEO.cyl, mat('#a8741c'), PUDDLES.length]} frustumCulled={false} />}
       </group>
     </>
   );

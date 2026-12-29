@@ -1,7 +1,7 @@
 import { BAY_Z, PYLON_BASE } from './sitePlan';
 
 /*
- * Ground footprints of everything that can stand on a bank, oil, tech, power, fertilizer, automobile, textile, food, pharmaceutical or steel site
+ * Ground footprints of everything that can stand on a bank, oil, tech, power, fertilizer, automobile, textile, food, pharmaceutical, steel or fuel site
  * (every tier, every upgrade), as plain rectangles in site coordinates, so
  * tests can check that nothing overlaps, nothing crowds the pad's edge and the
  * corners stay free for the event poles. Keep them in step with the site code:
@@ -489,6 +489,60 @@ export function steelFootprints(): Rect[] {
     ...yards.map((p, i) => of(`yard ${i}`, p)),
     of('scrapyard', magnet),
     of('steel frame', frame),
+    ...bays(),
+  ];
+}
+
+// ── fuel ─────────────────────────────────────────────────────────────────────
+
+export const FUEL = {
+  /*
+   * Storage along the back, from left to right: the main tank, the second one,
+   * then the pump house that sends the fuel on to the trucks. The petrol
+   * station has the front row, where nothing stands before it; its cars come
+   * in from the side street through the gap after the third truck bay.
+   */
+  tank: { at: [1.95, 1.95], r: 1.6 },
+  /** Tanks in build order: slots 0, 2 and 3. */
+  tanks: [
+    { at: [5.2, 1.4], w: 2.5, d: 2.3 },
+    { at: [2.55, 8.05], w: 4.2, d: 2.2 },
+    { at: [8.7, 11.35], w: 4.2, d: 1.9 },
+  ],
+  pumpHouse: { at: [8.0, 1.2], w: 2.0, d: 1.5 },
+  /** The pipes from the tanks to the trucks. */
+  pipes: { z: 2.85, from: 3.6, to: 10.75 },
+  sign: { at: [10.4, 3.55], w: 0.9, d: 0.4 },
+  /** The station's roof and the pumps under it, right to left as cars reach them. */
+  canopy: { at: [7.1, 4.86], w: 4.7, d: 1.0 },
+  pumps: [8.55, 7.1, 5.65],
+  /** The road past the pumps: in along the front, round the left end and out again along the back. */
+  road: { front: 5.78, back: 4.15, turn: 4.2, out: 5.36 },
+  /** Yards of goods: the first from the start, then slot 5. */
+  yards: [
+    { at: [1.7, 4.44], w: 2.3, d: 1.5 },
+    { at: [8.7, 13.1], w: 4.2, d: 1.2 },
+  ],
+  /** The car wash, slot 1: cars go round and round through it. */
+  wash: { at: [8.05, 8.35], w: 5.3, d: 2.5 },
+  /** The shop with its tea garden, slot 4. */
+  shop: { at: [3.3, 12.1], w: 4.9, d: 3.2 },
+} as const;
+
+export function fuelFootprints(): Rect[] {
+  const { tank, tanks, pumpHouse, pipes, sign, canopy, road, yards, wash, shop } = FUEL;
+  const of = (name: string, p: { at: readonly [number, number]; w: number; d: number }) => rect(name, p.at[0], p.at[1], p.w, p.d);
+  return [
+    rect('main tank', tank.at[0], tank.at[1], tank.r * 2, tank.r * 2),
+    ...tanks.map((p, i) => of(`tanks ${i}`, p)),
+    of('pump house', pumpHouse),
+    { name: 'pipes', minX: pipes.from, maxX: pipes.to, minZ: pipes.z - 0.25, maxZ: pipes.z + 0.25 },
+    of('sign', sign),
+    { name: 'station', minX: road.turn - 1.05, maxX: 11.35, minZ: Math.min(road.back - 0.25, canopy.at[1] - canopy.d / 2), maxZ: road.front + 0.22 },
+    { name: 'bay road', minX: 11.4, maxX: 14, minZ: road.out - 0.2, maxZ: road.front + 0.22 },
+    ...yards.map((p, i) => of(`yard ${i}`, p)),
+    of('car wash', wash),
+    of('shop', shop),
     ...bays(),
   ];
 }

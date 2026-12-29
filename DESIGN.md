@@ -324,6 +324,21 @@ Level 1 is the core site and always exists. **Footprint** (rows of the 14×14 lo
 | 9 | B | second yard of finished steel |
 | 10 | U | control cabin over the ladle bay |
 
+### Fuel (fuel depot)
+
+| Lvl | Type | Adds |
+|---|---|---|
+| 1 | core | main tank with a floating roof, pump house and pipes, petrol station with three pumps, price sign, yard of goods |
+| 2 | B | second tank |
+| 3 | U | taller main tank |
+| 4 | B + site | car wash |
+| 5 | B | pair of tanks |
+| 6 | U | solar panels on the station roof |
+| 7 | B + site | second pair of tanks |
+| 8 | B | shop with a big cup of tea on its roof and tables under parasols |
+| 9 | B | second yard of goods |
+| 10 | U | taller price sign with a turning drop |
+
 ### Adding another sector
 
 A sector is complete when it defines: **the 10-level ladder, its closure order (§6), its activity actors, its hard-up effect, its hard-down effect, and its district landmark.** Everything else is shared. The files to touch are listed in README, *Add a sector*.
@@ -381,6 +396,7 @@ Closure applies to the newest ⌈⅓⌉ (WEAK) of built **buildings**; upgrades 
 | **Food** | newest hall shut down: grey, dark, red tag | one pot of three still cooks; unsold cartons under sheets, field bare, terrace closed, weeds |
 | **Pharmaceuticals** | newest hall shut down: grey, dark, red tag | one flask of three still bubbles; unsold cartons under sheets, herb beds bare, pharmacy shut, weeds |
 | **Steel** | newest hall shut down: grey, dark, red tag | furnace cold, ladle hanging empty, a few bars still rolled; the steel in the yard rusts, magnet crane still, nobody on the beam, weeds |
+| **Fuel** | newest tanks drained: grey, red tag | station lights off, all pumps but one under bags, main tank empty and rusting, car wash still, shop shut, weeds |
 
 All archetypes also cone off bays and reduce the crew in proportion.
 
@@ -399,6 +415,7 @@ All archetypes also cone off bays and reduce the crew in proportion.
 | **Food** | the pots barely stirred | pots steaming, packs racing down the spiral, a full terrace, trucks in every bay |
 | **Pharmaceuticals** | flasks barely bubbling, granules lying low in the capsule | granules whirling to the top, a full belt, a queue at the pharmacy, vans in every bay |
 | **Steel** | ladle barely moving, a wisp of smoke | ladle swinging and pouring in sparks, bars racing through the rolls, a full row of crew on the beam, trucks in every bay |
+| **Fuel** | a car or two at the pumps, one tanker loading | every pump taken and a queue behind, the tank level racing, cars nose to tail in the wash, tankers in every bay |
 
 ### Hard-move effects, per sector
 
@@ -415,6 +432,7 @@ All archetypes also cone off bays and reduce the crew in proportion.
 | **Food** | popcorn bursts out of the pots, bounces round the yard and lies there a moment; confetti | the pots boil over: froth climbs out and what was cooking runs across the yard |
 | **Pharmaceuticals** | giant capsules shoot out of the tower, turn over, pull apart and spill colored beads; confetti | pills pour out of the tower, bounce over the yard and lie there |
 | **Steel** | red-hot girders fly in from all around, lock into a tower over the mill and cool to the company's color; golden sparks | the melt breaks out of the caster and runs glowing across the yard, spitting and steaming |
+| **Fuel** | striped hot-air balloons in the company's color lift off one after another, burners flaring; golden confetti | the pump hoses break loose and thrash about like snakes, spraying fuel into puddles, or clouds of gas at a gas company |
 
 ## 7. Timescales and late joiners
 
@@ -559,7 +577,7 @@ Open the **Lab tab of the bottom dock** (next to Player; or press **B**, or "Ope
 
 ### More companies per sector: lots and rosters (built)
 
-- **Lots are separate from companies.** A district is a 3×3 grid of cells (eight lots plus the park in the far corner); the middle nine blocks are 180 wide and the whole city, five blocks each way, 290. `config/roster.ts` says who stands where: up to six per district by default (hand-picked for variety of size, not top-N by cap), chosen from a pool of 96 real companies (10 banks, 4 oil and gas exploration, 9 cement, 8 tech, 10 power, 5 fertilizer, 10 automobiles, 10 textiles, 10 food, 10 pharmaceuticals, 10 steel).
+- **Lots are separate from companies.** A district is a 3×3 grid of cells (eight lots plus the park in the far corner); the middle nine blocks are 180 wide and the whole city, five blocks each way, 290. `config/roster.ts` says who stands where: up to six per district by default (hand-picked for variety of size, not top-N by cap), chosen from a pool of 106 real companies (10 banks, 4 oil and gas exploration, 9 cement, 8 tech, 10 power, 5 fertilizer, 10 automobiles, 10 textiles, 10 food, 10 pharmaceuticals, 10 steel, 10 oil and gas marketing).
 - **One district is one PSX sector** (29 December 2026, the user's rule). Six is a maximum, not a minimum: oil has the four listed exploration companies and fertilizer its five, and the empty lots are open ground. Fuel marketing (PSO, SNGP, APL, SSGC), refining (ATRL) and chemicals (LCI, LOTCHEM, EPCL, GCIL, SITC) are separate PSX sectors that could get blocks of their own; their entries are in git before that date.
 - **Bigger companies stand further back** (28 December 2026), so tall buildings don't hide small ones. The default roster sorts each district's companies by market cap onto its lots, back to front, whichever block the district is in; a test checks it. It uses the starting market cap, so companies keep their lots as they grow or shrink, and a viewer's own swaps stay where they put them.
 - **Swaps are personal.** The company card has "Company on this lot": pick any company of that sector; choosing one already on another lot trades places. Saved in this browser only (`psx-world-roster`); "Back to the default city" clears it. Pure logic and tests in `config/roster.ts`. A swap changes the lot instantly: the site snaps to the new company's level, with no wind-down and rebuild yet.
@@ -640,6 +658,16 @@ Open the **Lab tab of the bottom dock** (next to Player; or press **B**, or "Ope
 - **Rust instead of dust sheets** for a struggling mill: steel left outside rusts.
 - **Block:** `[0, -2]`, past tech, in the outer ring.
 - **Sound:** the loudest site in the city, and a test keeps it so: a roaring furnace, a smith hammering on an anvil in uneven runs, loads of steel dropped with a boom, bars rattling over rollers, a pour that swells and sinks. The first version was mostly too deep for a laptop's speakers, and the user heard little and asked for hammering. Every blow has the same pitches, which don't agree with each other, and rings for a third of a second, or it would be a tune or a bell. Tested for held whines, steady beats and hiss.
+
+### A twelfth sector: oil and gas marketing (built)
+
+- **Companies:** all ten listed under PSX's *Oil & Gas Marketing Companies*, with prices and share counts from dps.psx.com.pk on 29 December 2026. Left out: SHEL, the old listing of Shell Pakistan, which trades as WAFI now, and the rights of HASCOL and OBOY. Its id in the code is `fuel`; the district with the pumpjacks is `oil`.
+- **What each one sells** (`fuel`: petrol, gas, cylinders or oils) decides the main tank, the smaller tanks, the goods in the yard and the trucks. Petrol and engine oil: a tank with a floating roof. A gas network (SNGP, SSGC): a gasholder whose bell rises and falls, and pipes. Bottled gas (BPL): a ball on legs, and cylinders.
+- **Everyone has the petrol station,** though the gas networks don't run any: it is what says "fuel" at a glance.
+- **The cars really queue** (`forecourt.ts`, plain numbers, tested): each stops at the furthest free pump, keeps its distance, fills up and leaves by the way it came. No one overtakes, so a queue forms by itself when trading is busy.
+- **The loading arms** follow the same round as the trucks (`TRIP` in `FuelDepot.tsx`), so an arm is over a tanker only while it stands still.
+- **Block:** `[-2, 0]`, past banks, in the outer ring.
+- **Sound:** a low hum, fuel glugging into a tank with the pitch climbing as it fills, the nozzle's clunk and clack, a car door, and an old station's ding-ding. No engines: synthesized ones sounded like someone blowing their lips. Quieter than the steel mill, which stays the loudest.
 
 ## 12. Items to tune by eye, and open questions
 

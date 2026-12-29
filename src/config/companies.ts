@@ -1,7 +1,7 @@
 import { logPosition } from '../engine/size';
 import { SECTOR_BY_ID, type SectorId } from './sectors';
 
-export type Archetype = 'bank' | 'oil' | 'cement' | 'tech' | 'power' | 'fertilizer' | 'auto' | 'textile' | 'food' | 'pharma' | 'steel';
+export type Archetype = 'bank' | 'oil' | 'cement' | 'tech' | 'power' | 'fertilizer' | 'auto' | 'textile' | 'food' | 'pharma' | 'steel' | 'fuel';
 
 /** What an automobile plant builds: it shows on its line, in its yard and on its transporters. */
 export type Makes = 'cars' | 'bikes' | 'tractors' | 'trucks';
@@ -14,6 +14,9 @@ export type Doses = 'pills' | 'capsules' | 'syrup' | 'vials';
 
 /** What a steel mill makes: it shows at the end of its rolling line, in its yard and on its trucks. */
 export type Steel = 'coils' | 'bars' | 'pipes' | 'beams';
+
+/** What a fuel company sells: it shows in its main tank, in its yard and on its trucks. `gas` is a pipeline network, `cylinders` bottled gas, `oils` engine oil. */
+export type Fuel = 'petrol' | 'gas' | 'cylinders' | 'oils';
 
 export interface CompanyDefinition {
   ticker: string;
@@ -35,6 +38,8 @@ export interface CompanyDefinition {
   doses?: Doses;
   /** Steel companies only: what it makes. */
   steel?: Steel;
+  /** Fuel companies only: what it sells. */
+  fuel?: Fuel;
 }
 
 type RawCompany = Omit<CompanyDefinition, 'scale' | 'accent' | 'archetype'> & { accent?: string };
@@ -47,7 +52,7 @@ export function accentFor(ticker: string): string {
   return `hsl(${hue} 62% 46%)`;
 }
 
-const ARCHETYPE_OF: Record<SectorId, Archetype> = { banks: 'bank', oil: 'oil', cement: 'cement', tech: 'tech', power: 'power', fertilizer: 'fertilizer', autos: 'auto', textiles: 'textile', food: 'food', pharma: 'pharma', steel: 'steel' };
+const ARCHETYPE_OF: Record<SectorId, Archetype> = { banks: 'bank', oil: 'oil', cement: 'cement', tech: 'tech', power: 'power', fertilizer: 'fertilizer', autos: 'auto', textiles: 'textile', food: 'food', pharma: 'pharma', steel: 'steel', fuel: 'fuel' };
 
 /**
  * Every company the city can show: the candidates for each district's lots.
@@ -172,6 +177,18 @@ const RAW_COMPANIES: RawCompany[] = [
   { ticker: 'BECO', name: 'Beco Steel', sectorId: 'steel', marketCap: 4.9, accent: '#c2557f', sharesOutstanding: 1249625100, steel: 'bars' },
   { ticker: 'AGHA', name: 'Agha Steel Industries', sectorId: 'steel', marketCap: 4.2, accent: '#2f86c9', sharesOutstanding: 721381051, steel: 'bars' },
   { ticker: 'DSL', name: 'Dost Steels', sectorId: 'steel', marketCap: 2, accent: '#8a6a3a', sharesOutstanding: 444695577, steel: 'bars' },
+
+  // fuel: every company under PSX's Oil & Gas Marketing Companies (price × shares, dps.psx.com.pk, 29 Dec 2026); Shell Pakistan is there as WAFI, its new name
+  { ticker: 'PSO', name: 'Pakistan State Oil', sectorId: 'fuel', marketCap: 160.8, accent: '#1f8a4c', sharesOutstanding: 469473300, fuel: 'petrol' },
+  { ticker: 'APL', name: 'Attock Petroleum', sectorId: 'fuel', marketCap: 70.7, accent: '#d2382e', sharesOutstanding: 124416000, fuel: 'petrol' },
+  { ticker: 'SNGP', name: 'Sui Northern Gas Pipelines', sectorId: 'fuel', marketCap: 50.7, accent: '#2d6fb7', sharesOutstanding: 634216665, fuel: 'gas' },
+  { ticker: 'WAFI', name: 'Wafi Energy Pakistan', sectorId: 'fuel', marketCap: 33.8, accent: '#e8b01c', sharesOutstanding: 214024662, fuel: 'petrol' },
+  { ticker: 'SSGC', name: 'Sui Southern Gas Company', sectorId: 'fuel', marketCap: 19.8, accent: '#e5672f', sharesOutstanding: 880916309, fuel: 'gas' },
+  { ticker: 'SPSL', name: 'Sitara Petroleum Service', sectorId: 'fuel', marketCap: 19.1, accent: '#16877a', sharesOutstanding: 1679914000, fuel: 'petrol' },
+  { ticker: 'HASCOL', name: 'Hascol Petroleum', sectorId: 'fuel', marketCap: 13.6, accent: '#5a4fcf', sharesOutstanding: 999120680, fuel: 'petrol' },
+  { ticker: 'HTL', name: 'Hi-Tech Lubricants', sectorId: 'fuel', marketCap: 4.8, accent: '#7a3fa0', sharesOutstanding: 139204800, fuel: 'oils' },
+  { ticker: 'BPL', name: 'Burshane LPG', sectorId: 'fuel', marketCap: 3, accent: '#d94f70', sharesOutstanding: 26986680, fuel: 'cylinders' },
+  { ticker: 'OBOY', name: 'Oilboy Energy', sectorId: 'fuel', marketCap: 0.6, accent: '#8a5a2b', sharesOutstanding: 50000000, fuel: 'petrol' },
 ];
 
 /** Scale is each company's place in its sector's cap range, so UBL (Rs 1,026B) reads bigger than MEBL (Rs 955B), and TRG far smaller than a placeholder would have said. */
@@ -217,6 +234,7 @@ export const SITE_TIERS: Record<Archetype, SiteTier[]> = {
   food: STANDARD_TIERS,
   pharma: STANDARD_TIERS,
   steel: STANDARD_TIERS,
+  fuel: STANDARD_TIERS,
 };
 
 export const siteTier = (c: CompanyDefinition, tier: number) => SITE_TIERS[c.archetype][Math.min(tier, SITE_TIERS[c.archetype].length) - 1];

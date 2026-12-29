@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { BufferGeometry, Float32BufferAttribute, LatheGeometry, Matrix4, Vector2, type Group, type InstancedMesh } from 'three';
-import type { Makes, Packs, Steel } from '../config/companies';
+import type { Fuel, Makes, Packs, Steel } from '../config/companies';
 import { Product } from './buildings/products';
 import { Ball, Blob, Box, Cyl, Dome, GEO, mat } from './kit';
 import { Static } from './Static';
@@ -9,6 +9,7 @@ import { agentCount, useMotion } from './motion';
 import { wobble } from './calm';
 import { useDraft } from './editDraft';
 import { CROSS_GREEN, Pack } from './buildings/packs';
+import { FuelGoods } from './buildings/fuels';
 import { SteelPile } from './buildings/steel';
 import { RollPrint, SPOOL_R } from './buildings/prints';
 
@@ -453,6 +454,53 @@ export function SteelTruck(props: { cab: string; accent: string; steel: Steel; _
         <Box size={[1.64, 0.07, 0.86]} at={[-0.33, 0.44, 0]} color={accent} />
         <Box size={[0.07, 0.5, 0.8]} at={[0.48, 0.5, 0]} color="#454e56" />
         <SteelPile kind={steel} accent={accent} at={[-0.38, 0.51, 0]} size={0.88} long={steel === 'coils' ? 1.1 : 1.7} />
+        {[-0.85, -0.4, 0.85].map((x) => (
+          <Cyl key={x} r={0.2} h={0.9} at={[x, 0.2, 0]} rot={[Math.PI / 2, 0, 0]} color="#2c2c34" low center shadow={false} />
+        ))}
+      </Static>
+    </group>
+  );
+}
+
+/** Truck of a fuel company, nose along +x: a road tanker in its colors for petrol, a flatbed with its goods for the others. */
+export function FuelTruck(props: { cab: string; accent: string; fuel: Fuel; __src?: string }) {
+  const { cab, accent, fuel, __src } = useDraft(props);
+  return (
+    <group userData={__src ? { src: __src } : undefined}>
+      <Static moving single>
+        <Box size={[2.3, 0.18, 0.8]} at={[0, 0.26, 0]} color="#454e56" />
+        <Box size={[0.58, 0.78, 0.8]} at={[0.88, 0.44, 0]} color={cab} rounded={0.08} />
+        <Box size={[0.08, 0.3, 0.6]} at={[1.18, 0.82, 0]} color="#cfe9f7" shadow={false} />
+        {fuel === 'petrol' ? (
+          <>
+            {/* a tank as wide as the truck, with a band along it and two filling lids on top */}
+            <Cyl r={0.41} h={1.6} at={[-0.35, 0.86, 0]} rot={[0, 0, Math.PI / 2]} color="#f3f1ea" center />
+            {[-0.78, 0.08].map((x) => (
+              <Cyl key={x} r={0.42} h={0.24} at={[x, 0.86, 0]} rot={[0, 0, Math.PI / 2]} color={accent} center shadow={false} />
+            ))}
+            <Cyl r={0.33} h={1.68} at={[-0.35, 0.86, 0]} rot={[0, 0, Math.PI / 2]} color="#aab2b8" center shadow={false} />
+            {[-0.62, -0.08].map((x) => (
+              <Cyl key={x} r={0.13} h={0.08} at={[x, 1.25, 0]} color="#5b656d" low shadow={false} />
+            ))}
+          </>
+        ) : (
+          <>
+            <Box size={[1.64, 0.07, 0.86]} at={[-0.33, 0.44, 0]} color={accent} />
+            <Box size={[0.07, 0.5, 0.8]} at={[0.48, 0.5, 0]} color="#454e56" />
+            {fuel === 'gas' ? (
+              <SteelPile kind="pipes" accent={accent} at={[-0.38, 0.51, 0]} size={0.88} long={1.7} />
+            ) : (
+              <>
+                {[-0.78, 0.03].map((x) => (
+                  <FuelGoods key={x} kind={fuel} accent={accent} at={[x, 0.51, 0]} />
+                ))}
+                {[-0.4, 0.4].map((z) => (
+                  <Box key={z} size={[1.64, 0.05, 0.04]} at={[-0.33, 0.76, z]} color="#5b656d" shadow={false} />
+                ))}
+              </>
+            )}
+          </>
+        )}
         {[-0.85, -0.4, 0.85].map((x) => (
           <Cyl key={x} r={0.2} h={0.9} at={[x, 0.2, 0]} rot={[Math.PI / 2, 0, 0]} color="#2c2c34" low center shadow={false} />
         ))}

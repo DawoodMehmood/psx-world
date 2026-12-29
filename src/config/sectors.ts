@@ -1,4 +1,4 @@
-export type SectorId = 'banks' | 'oil' | 'cement' | 'tech' | 'power' | 'fertilizer' | 'autos' | 'textiles' | 'food' | 'pharma' | 'steel';
+export type SectorId = 'banks' | 'oil' | 'cement' | 'tech' | 'power' | 'fertilizer' | 'autos' | 'textiles' | 'food' | 'pharma' | 'steel' | 'fuel';
 
 export interface SectorDefinition {
   id: SectorId;
@@ -40,6 +40,7 @@ export const SECTORS: SectorDefinition[] = [
   { id: 'food', name: 'Food', cell: [2, 0], ground: '#cfd283', pad: '#ddd5c3', color: '#b07c10', capRange: { low: 2, high: 330 } },
   { id: 'pharma', name: 'Pharmaceuticals', cell: [0, 2], ground: '#a6d6a8', pad: '#dde6e4', color: '#12a07a', capRange: { low: 2, high: 110 } },
   { id: 'steel', name: 'Steel & Engineering', cell: [0, -2], ground: '#b3c39b', pad: '#b7babf', color: '#52667f', capRange: { low: 0.5, high: 36 } },
+  { id: 'fuel', name: 'Oil & Gas Marketing', cell: [-2, 0], ground: '#bcc490', pad: '#bdbbb4', color: '#8f5a34', capRange: { low: 0.5, high: 161 } },
 ];
 
 export const SECTOR_BY_ID = Object.fromEntries(SECTORS.map((s) => [s.id, s])) as Record<SectorId, SectorDefinition>;

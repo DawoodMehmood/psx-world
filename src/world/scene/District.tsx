@@ -1,6 +1,6 @@
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { BufferGeometry, CatmullRomCurve3, CylinderGeometry, Float32BufferAttribute, MeshStandardMaterial, Object3D, Vector3, type Group, type InstancedMesh } from 'three';
+import { BufferGeometry, CatmullRomCurve3, CylinderGeometry, Float32BufferAttribute, MeshStandardMaterial, Object3D, TubeGeometry, Vector3, type Group, type InstancedMesh, type Mesh } from 'three';
 import { center, districtRect, inflate, LANES_IN, LOT_SIZE, parkRect } from '../../config/layout';
 import type { SectorDefinition, SectorId } from '../../config/sectors';
 import type { SectorMood } from '../../engine/types';
@@ -132,6 +132,8 @@ function Landmark({ id, color }: { id: SectorId; color: string }) {
       return <MortarPestle color={color} />;
     case 'steel':
       return <Anvil color={color} />;
+    case 'fuel':
+      return <GiantPump color={color} />;
   }
 }
 
@@ -654,6 +656,115 @@ function Anvil({ color }: { color: string }) {
           </Static>
         </group>
         <instancedMesh ref={sparks} args={[GEO.box, mat('#ffc04a', 0.9), STRUCK]} frustumCulled={false} />
+      </group>
+    </group>
+  );
+}
+
+/** The hose of the giant pump: out of its side, down in a loop beside it, and over to the nozzle, clear of the can. */
+const PUMP_HOSE = new TubeGeometry(
+  new CatmullRomCurve3([[0.3, 2.62, 0.1], [0.48, 2.5, 0.12], [0.54, 1.6, 0.16], [0.62, 0.95, 0.2], [0.76, 0.95, 0.22], [0.84, 1.7, 0.22], [0.86, 2.6, 0.22], [1.0, 2.98, 0.22], [1.2, 3.02, 0.22]].map(([x, y, z]) => new Vector3(x, y, z))),
+  40,
+  0.085,
+  7,
+);
+/** Where the drops fall, and the bottom of the spout they leave. */
+const SPOUT = { x: 1.5, y: 2.5 };
+const REELS = 3;
+
+/** Fuel: an old-fashioned petrol pump as tall as a house, with a glowing globe on top. Drops fall from its nozzle into a can and the numbers roll, faster when the district is busy. */
+function GiantPump({ color }: { color: string }) {
+  const motion = useMotion();
+  const drop = useRef<Group>(null);
+  const ring = useRef<Mesh>(null);
+  const reels = useRef<(Group | null)[]>([]);
+  useFrame(() => {
+    const p = (motion.t * 0.55) % 1;
+    // it swells at the nozzle, falls, and is gone into the can
+    if (drop.current) {
+      const fall = Math.max(0, (p - 0.4) / 0.35);
+      drop.current.visible = p < 0.75;
+      drop.current.position.y = SPOUT.y - 0.18 - fall * fall * 1.15;
+      drop.current.scale.setScalar(Math.min(1, p / 0.35));
+    }
+    if (ring.current) {
+      const q = (p - 0.75) / 0.25;
+      ring.current.visible = q > 0;
+      ring.current.scale.setScalar(0.08 + Math.max(0, q) * 0.12);
+    }
+    reels.current.forEach((g, i) => {
+      if (g) g.rotation.x = -motion.t * [2.2, 0.8, 0.25][i];
+    });
+  });
+  const cream = '#f6f1e4';
+  const red = '#cf3b30';
+  return (
+    <group>
+      <Static>
+        <Cyl r={2.05} h={0.14} color="#c2bcb0" />
+        <Cyl r={1.79} h={0.1} at={[0, 0.14, 0]} color={color} shadow={false} />
+        <Cyl r={1.75} h={0.14} at={[0, 0.14, 0]} color="#e2ded4" />
+        <group rotation={[0, Math.PI / 4, 0]}>
+          <group position={[-0.45, 0.28, 0]}>
+            <Box size={[1.6, 0.22, 1.15]} color="#5b656d" />
+            <Box size={[1.35, 1.35, 0.95]} at={[0, 0.22, 0]} color={red} rounded={0.08} />
+            <Box size={[1.2, 1.35, 0.9]} at={[0, 1.5, 0]} color={cream} rounded={0.1} />
+            <Box size={[1.42, 0.12, 1.02]} at={[0, 1.5, 0]} color="#e8b01c" />
+            <Box size={[1.3, 0.14, 1.0]} at={[0, 2.8, 0]} color={red} />
+            {/* the window the numbers roll in */}
+            <Box size={[0.96, 0.5, 0.08]} at={[0, 1.98, 0.44]} color="#5b656d" />
+            <Box size={[0.82, 0.36, 0.05]} at={[0, 2.05, 0.47]} color="#2a343a" shadow={false} />
+            <Box size={[0.62, 0.1, 0.05]} at={[0, 1.76, 0.44]} color="#e8463a" shadow={false} />
+            {/* a big drop on its front */}
+            <Ball r={0.27} at={[0, 0.72, 0.42]} color={cream} shadow={false} />
+            <mesh geometry={GEO.cone} material={mat(cream)} position={[0, 1.02, 0.42]} scale={[0.235, 0.46, 0.235]} />
+            <Cyl r={0.2} h={0.16} at={[0, 2.94, 0]} color="#5b656d" low />
+            <Ball r={0.5} at={[0, 3.5, 0]} color="#fff1b8" glow={0.55} />
+            <Cyl r={0.52} h={0.1} at={[0, 3.45, 0]} color={red} shadow={false} />
+          </group>
+          <mesh geometry={PUMP_HOSE} material={mat('#2f363c')} castShadow />
+          <Box size={[0.2, 0.3, 0.3]} at={[0.22, 2.48, 0.1]} color="#5b656d" />
+        </group>
+        {/* the nozzle, held in the air by its hose, over an open can */}
+        <group rotation={[0, Math.PI / 4, 0]}>
+          <Box size={[0.46, 0.22, 0.2]} at={[1.32, 2.9, 0.22]} color="#e8b01c" />
+          <Box size={[0.34, 0.05, 0.08]} at={[1.28, 2.76, 0.22]} color="#5b656d" shadow={false} />
+          <Cyl r={0.07} h={0.46} at={[SPOUT.x, SPOUT.y, 0.22]} color="#aab2b8" low />
+          <group position={[SPOUT.x - 0.06, 0.28, 0.22]}>
+            <Box size={[0.7, 0.86, 0.42]} color="#5f8a3a" rounded={0.06} />
+            <Box size={[0.5, 0.05, 0.03]} at={[0, 0.4, 0.21]} rot={[0, 0, 0.7]} color="#476a2a" shadow={false} />
+            <Box size={[0.5, 0.05, 0.03]} at={[0, 0.4, 0.21]} rot={[0, 0, -0.7]} color="#476a2a" shadow={false} />
+            <Cyl r={0.17} h={0.12} at={[0.06, 0.86, 0]} color="#f2c230" low />
+            <Cyl r={0.12} h={0.02} at={[0.06, 0.97, 0]} color="#3a2a16" low shadow={false} />
+          </group>
+        </group>
+      </Static>
+      <group rotation={[0, Math.PI / 4, 0]}>
+        <group position={[-0.45, 2.51, 0.43]}>
+          {Array.from({ length: REELS }, (_, i) => (
+            <group
+              key={i}
+              position={[(1 - i) * 0.25, 0, 0]}
+              ref={(el) => {
+                reels.current[i] = el;
+              }}
+            >
+              <Static moving single>
+                <Cyl r={0.155} h={0.2} rot={[0, 0, Math.PI / 2]} color="#fbfaf5" low center />
+                {[0, 1, 2, 3].map((k) => (
+                  <Box key={k} size={[0.1, 0.09, 0.02]} at={[0, Math.sin(k * 1.571) * 0.15 - 0.045, Math.cos(k * 1.571) * 0.15]} rot={[-k * 1.571, 0, 0]} color="#2a343a" shadow={false} />
+                ))}
+              </Static>
+            </group>
+          ))}
+        </group>
+        <group ref={drop} position={[SPOUT.x, 2.0, 0.22]}>
+          <Static moving single>
+            <Ball r={0.11} color="#f2a71c" />
+            <Cone r={0.095} h={0.2} at={[0, 0.05, 0]} color="#f2a71c" />
+          </Static>
+        </group>
+        <mesh ref={ring} geometry={GEO.cyl} material={mat('#f2a71c')} position={[SPOUT.x, 1.27, 0.22]} scale={0.1} />
       </group>
     </group>
   );

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { SITE_TIERS } from '../src/config/companies';
 import { LOT_SIZE } from '../src/config/layout';
+import { CAR_GAP, newCars, PUMP_AT, ROAD_LENGTH, roadAt, stepCars } from '../src/world/buildings/forecourt';
 import { packPath } from '../src/world/buildings/FoodPlant';
-import { AUTO, autoFootprints, bankFootprints, FERT, fertilizerFootprints, FOOD, foodFootprints, oilFootprints, PHARMA, pharmaFootprints, powerFootprints, STEEL, steelFootprints, techFootprints, TEX, textileFootprints, type Rect } from '../src/world/buildings/siteFootprints';
+import { AUTO, autoFootprints, bankFootprints, FERT, fertilizerFootprints, FOOD, foodFootprints, FUEL, fuelFootprints, oilFootprints, PHARMA, pharmaFootprints, powerFootprints, STEEL, steelFootprints, techFootprints, TEX, textileFootprints, type Rect } from '../src/world/buildings/siteFootprints';
 
 const sites: [string, () => Rect[]][] = [
   ['banks', bankFootprints],
@@ -15,6 +16,7 @@ const sites: [string, () => Rect[]][] = [
   ['food', foodFootprints],
   ['pharma', pharmaFootprints],
   ['steel', steelFootprints],
+  ['fuel', fuelFootprints],
 ];
 
 describe.each(sites)('%s site footprints', (_, footprints) => {
@@ -174,5 +176,43 @@ describe('steel site', () => {
     const { furnace, bay, line } = STEEL;
     const order = [furnace.at[0], bay.at[0], ...line.stands, line.end];
     expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+});
+
+describe('fuel site', () => {
+  it('builds each slot on the land its level opens', () => {
+    const end = (p: { at: readonly [number, number]; d: number }) => p.at[1] + p.d / 2;
+    const [small, middle, whole] = SITE_TIERS.fuel.map((t) => t.depth);
+    for (const p of [FUEL.tanks[0], FUEL.pumpHouse, FUEL.canopy, FUEL.yards[0]]) expect(end(p)).toBeLessThan(small);
+    expect(FUEL.road.front + 0.2).toBeLessThan(small);
+    for (const p of [FUEL.tanks[1], FUEL.wash]) expect(end(p)).toBeLessThan(middle);
+    for (const p of [FUEL.tanks[2], FUEL.shop, FUEL.yards[1]]) expect(end(p)).toBeLessThan(whole);
+  });
+
+  it('has a road without a jump, from the street past the pumps and back', () => {
+    let last = roadAt(0);
+    for (let s = 0.05; s <= ROAD_LENGTH; s += 0.05) {
+      const at = roadAt(s);
+      expect(Math.hypot(at.x - last.x, at.z - last.z), `${s}`).toBeLessThan(0.08);
+      last = at;
+    }
+    PUMP_AT.forEach((s, i) => expect(roadAt(s).x).toBeCloseTo(FUEL.pumps[i], 1));
+  });
+
+  it('never drives one car into another, fills every one of them, and empties when no one wants fuel', () => {
+    const cars = newCars(7);
+    const filled = new Set<number>();
+    const run = (want: number, seconds: number) => {
+      for (let t = 0; t < seconds; t += 0.03) {
+        stepCars(cars, 0.03, want);
+        const on = cars.filter((c) => c.state !== 'away').map((c) => c.s).sort((a, b) => a - b);
+        for (let i = 1; i < on.length; i++) expect(on[i] - on[i - 1]).toBeGreaterThan(CAR_GAP - 0.02);
+        cars.forEach((c, i) => c.state === 'fill' && filled.add(i));
+      }
+    };
+    run(7, 200);
+    expect(filled.size).toBe(7);
+    run(0, 120);
+    expect(cars.every((c) => c.state === 'away')).toBe(true);
   });
 });

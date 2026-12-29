@@ -201,6 +201,10 @@ describe('map editor moves', () => {
     for (const c of COMPANIES) expect(c.steel !== undefined, c.ticker).toBe(c.sectorId === 'steel');
   });
 
+  it('says what every fuel company sells, and nobody else', () => {
+    for (const c of COMPANIES) expect(c.fuel !== undefined, c.ticker).toBe(c.sectorId === 'fuel');
+  });
+
   it('refuses the Exchange\'s block and blocks off the map', () => {
     expect(moveSector(DEFAULT_CITY, 'oil', [0, 0])).toBe(DEFAULT_CITY);
     expect(moveSector(DEFAULT_CITY, 'oil', [3, 0])).toBe(DEFAULT_CITY);

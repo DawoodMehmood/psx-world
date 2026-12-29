@@ -175,7 +175,7 @@ describe('proximity', () => {
   });
 
   /** The loudest single tone from 400 to 2,200 Hz in half a second of a sector's loop. */
-  const loudestIn = (id: 'oil' | 'power' | 'fertilizer' | 'autos' | 'textiles' | 'food' | 'pharma' | 'steel') => {
+  const loudestIn = (id: 'oil' | 'power' | 'fertilizer' | 'autos' | 'textiles' | 'food' | 'pharma' | 'steel' | 'fuel') => {
     const rate = 8000;
     let seed = 1;
     const loop = sectorLoop(id, rate, () => (seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -254,7 +254,12 @@ describe('proximity', () => {
     for (const { id } of SECTORS) if (id !== 'steel') expect(loud(id), id).toBeLessThan(steel);
   });
 
-  it.each(['autos', 'textiles', 'food', 'pharma', 'steel'] as const)('keeps a soft background going at %s, made of low notes and not of static', (id) => {
+  it('has no whine at the petrol station', () => {
+    const loudest = loudestIn('fuel');
+    for (let from = 0; from < 19; from += 1) expect(loudest(from), `${from} s`).toBeLessThan(0.03);
+  });
+
+  it.each(['autos', 'textiles', 'food', 'pharma', 'steel', 'fuel'] as const)('keeps a soft background going at %s, made of low notes and not of static', (id) => {
     let seed = 1;
     const loop = sectorLoop(id, 8000, () => (seed = (seed * 16807) % 2147483647) / 2147483647);
     const rms = (a: Float32Array) => Math.sqrt(a.reduce((s, v) => s + v * v, 0) / a.length);
@@ -268,7 +273,7 @@ describe('proximity', () => {
   });
 
   it('has no steady beat in the sites that once sounded like a train', () => {
-    for (const id of ['banks', 'oil', 'cement', 'power', 'fertilizer', 'autos', 'textiles', 'food', 'pharma', 'steel'] as const)
+    for (const id of ['banks', 'oil', 'cement', 'power', 'fertilizer', 'autos', 'textiles', 'food', 'pharma', 'steel', 'fuel'] as const)
       for (const start of [1, 77, 4242]) {
         let seed = start;
         expect(beat(sectorLoop(id, 8000, () => (seed = (seed * 16807) % 2147483647) / 2147483647), 8000), `${id} ${start}`).toBeLessThan(0.35);

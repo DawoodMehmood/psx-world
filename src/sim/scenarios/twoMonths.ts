@@ -16,7 +16,7 @@ const without = (xs: string[], drop: string[]) => xs.filter((t) => !drop.include
 /**
  * Every company the city can show has a part in the story. The three the story
  * is about keep their own beats; the rest of their sector follows a quieter
- * leader (UBL, PPL, DGKC and TRG; the power, fertilizer, automobile, textile, food, pharmaceutical and steel followers share one each), so district moods read with a full roster.
+ * leader (UBL, PPL, DGKC and TRG; the power, fertilizer, automobile, textile, food, pharmaceutical, steel and fuel followers share one each), so district moods read with a full roster.
  */
 const OIL = inSector('oil');
 const CEMENT = inSector('cement');
@@ -37,6 +37,8 @@ const PHARMA = inSector('pharma');
 const PHARMA_FOLLOWERS = without(PHARMA, ['ABOT', 'SEARL', 'HALEON']);
 const STEEL = inSector('steel');
 const STEEL_FOLLOWERS = without(STEEL, ['ISL', 'MUGHAL']);
+const FUEL = inSector('fuel');
+const FUEL_FOLLOWERS = without(FUEL, ['PSO', 'SSGC']);
 const TECH_FOLLOWERS = without(inSector('tech'), ['SYS', 'TRG', 'AVN']);
 
 const SEGMENTS: Segment[] = [
@@ -44,6 +46,8 @@ const SEGMENTS: Segment[] = [
   ['*', 2, 2, { volume: 0.45 }],
   [['SYS'], 3, 3, { drift: 3.5, volume: 4.5 }],
   [['SYS'], 4, 8, { drift: 0.5, volume: 1.3 }],
+  // Pakistan State Oil jumps on heavy trading
+  [['PSO'], 4, 4, { drift: 4.5, volume: 4.5 }],
   // the banks gap up at the open together, so the district rallies all day
   [['MEBL'], 5, 8, { gap: 1, drift: 0.6, volume: 2 }],
   [['HBL'], 5, 8, { gap: 0.9, drift: 0.5, volume: 1.8 }],
@@ -103,6 +107,9 @@ const SEGMENTS: Segment[] = [
   // International Industries pays a dividend; the steel makers open higher together for three days
   [STEEL, 16, 25, { drift: 0.4, volume: 1.1 }],
   [['INIL'], 18, 18, { drift: 0.5, volume: 1.3, dividendTick: 3 }],
+  // the fuel companies: Attock Petroleum pays a dividend
+  [FUEL, 16, 25, { drift: 0.4, volume: 1.1 }],
+  [['APL'], 16, 16, { drift: 0.5, volume: 1.3, dividendTick: 3 }],
   // a relief rally: nearly everything jumps for a day
   ['*', 17, 17, { gap: 1.2, drift: 0.6, volume: 1.6 }],
   [['MARI'], 16, 40, { drift: 1.1, volume: 1.3 }],
@@ -165,6 +172,12 @@ const SEGMENTS: Segment[] = [
   [STEEL, 25, 27, { gap: 1, drift: 0.5, volume: 1.7 }],
   [['ISL'], 29, 29, { drift: 4.5, volume: 4.5 }],
   [['MUGHAL'], 36, 36, { drift: -5.5, volume: 4.5 }],
+  // fuel opens higher together for three days; Sui Southern slides, then drops hard
+  [FUEL_FOLLOWERS, 26, 40, { drift: 0.2 }],
+  [['PSO'], 26, 40, { drift: 0.5, volume: 1.2 }],
+  [['SSGC'], 26, 40, { drift: -0.7, volume: 0.8 }],
+  [FUEL, 31, 33, { gap: 1, drift: 0.5, volume: 1.7 }],
+  [['SSGC'], 37, 37, { drift: -5.5, volume: 4.5 }],
 ];
 
 function plan(ticker: string, day: number): DayPlan | undefined {
@@ -187,7 +200,7 @@ export const twoMonths: Scenario = {
     1: 'A normal day. Every company ticks along.',
     2: 'A quiet day: thin trading everywhere, the Exchange plaza nearly empty.',
     3: 'Tech: SYS volume spikes. Searchlights and racing data pulses on its campus; the rest of the city carries on.',
-    4: 'SYS keeps climbing; everyone else has an ordinary day.',
+    4: 'Oil marketing: PSO jumps on heavy trading, and hot-air balloons rise over its station. SYS keeps climbing.',
     5: 'Banks: they all open higher together, and the district rallies.',
     6: 'Oil: OGDC frenzy, yet its plot stays in plain daylight: busy is not up.',
     7: 'Power: K-Electric jumps on heavy trading, and arcs leap over its plant. The bank rally holds.',
@@ -199,7 +212,7 @@ export const twoMonths: Scenario = {
     13: 'Pharmaceuticals: every company has opened higher for three days, and the district rallies. In cement, FCCL has turned weak.',
     14: 'A market-wide selloff starts: shadows fall over every district and the sky clouds over.',
     15: 'The worst day: heavy selling everywhere, and rain over the city.',
-    16: 'After the selloff: cement is struggling and OGDC is weak.',
+    16: 'After the selloff: cement is struggling and OGDC is weak. APL announces a dividend.',
     17: 'A relief rally: almost everything opens higher, and the sky clears.',
     18: 'LUCK and INIL announce dividends, but cement still lags.',
     19: 'Pharmaceuticals: ABOT jumps on heavy trading, and giant capsules burst over its plant. Sizes move slowly: the selloff is still working through the sites.',
@@ -216,11 +229,11 @@ export const twoMonths: Scenario = {
     30: 'Autos: every company has opened higher for three days, and the district rallies.',
     31: "Food: every company has opened higher for three days, and the district rallies. FCCL's health is back to steady.",
     32: 'Textiles: SAPT drops hard on heavy selling, and the cloth on its tower rips. HBL and OGDC sink to new lows.',
-    33: 'Fertilizer: FATIMA drops hard on heavy selling, and gas leaks across its yard.',
+    33: 'Oil marketing: every company has opened higher for three days, and the district rallies. In fertilizer, FATIMA drops hard and gas leaks across its yard.',
     34: 'Pharmaceuticals: SEARL drops hard on heavy selling, and pills spill across its yard. In autos, INDU announces a dividend.',
     35: 'Power: HUBC keeps climbing while K-Electric slides, its newest generator shut down. HALEON announces a dividend.',
     36: 'Steel: MUGHAL drops hard on heavy selling, and molten metal runs across its yard. EFERT announces a dividend.',
-    37: 'Textiles: every company has opened higher for three days, and the district rallies.',
+    37: 'Textiles: every company has opened higher for three days, and the district rallies. SSGC drops hard on heavy selling, and its pump hoses break loose.',
     38: 'Autos: SAZEW jumps on heavy trading, and its cars race round a loop of road in the sky.',
     39: 'Autos: HCAR drops hard on heavy selling, and the cars in its yard break down. FCCL and MARI keep climbing.',
     40: 'The end of two months: growers have grown, sliders have wound down.',
