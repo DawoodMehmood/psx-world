@@ -396,7 +396,7 @@ Closure applies to the newest ⌈⅓⌉ (WEAK) of built **buildings**; upgrades 
 | **Food** | newest hall shut down: grey, dark, red tag | one pot of three still cooks; unsold cartons under sheets, field bare, terrace closed, weeds |
 | **Pharmaceuticals** | newest hall shut down: grey, dark, red tag | one flask of three still bubbles; unsold cartons under sheets, herb beds bare, pharmacy shut, weeds |
 | **Steel** | newest hall shut down: grey, dark, red tag | furnace cold, ladle hanging empty, a few bars still rolled; the steel in the yard rusts, magnet crane still, nobody on the beam, weeds |
-| **Fuel** | newest tanks drained: grey, red tag | station lights off, all pumps but one under bags, main tank empty and rusting, car wash still, shop shut, weeds |
+| **Fuel** | newest tanks drained: grey, red tag | station lights off, all pumps but one under bags, main tank empty and rusting, car wash still, shop shut, weeds. Gas networks: only the first home still cooks, the gauge at zero, ovens cold |
 
 All archetypes also cone off bays and reduce the crew in proportion.
 
@@ -415,7 +415,7 @@ All archetypes also cone off bays and reduce the crew in proportion.
 | **Food** | the pots barely stirred | pots steaming, packs racing down the spiral, a full terrace, trucks in every bay |
 | **Pharmaceuticals** | flasks barely bubbling, granules lying low in the capsule | granules whirling to the top, a full belt, a queue at the pharmacy, vans in every bay |
 | **Steel** | ladle barely moving, a wisp of smoke | ladle swinging and pouring in sparks, bars racing through the rolls, a full row of crew on the beam, trucks in every bay |
-| **Fuel** | a car or two at the pumps, one tanker loading | every pump taken and a queue behind, the tank level racing, cars nose to tail in the wash, tankers in every bay |
+| **Fuel** | a car or two at the pumps, one tanker loading | every pump taken and a queue behind, the tank level racing, cars nose to tail in the wash, tankers in every bay. Gas networks: from a few lumps of gas in the main to a steady stream, stoves flaring, the needle near red |
 
 ### Hard-move effects, per sector
 
@@ -663,7 +663,7 @@ Open the **Lab tab of the bottom dock** (next to Player; or press **B**, or "Ope
 
 - **Companies:** all ten listed under PSX's *Oil & Gas Marketing Companies*, with prices and share counts from dps.psx.com.pk on 29 December 2026. Left out: SHEL, the old listing of Shell Pakistan, which trades as WAFI now, and the rights of HASCOL and OBOY. Its id in the code is `fuel`; the district with the pumpjacks is `oil`.
 - **What each one sells** (`fuel`: petrol, gas, cylinders or oils) decides the main tank, the smaller tanks, the goods in the yard and the trucks. Petrol and engine oil: a tank with a floating roof. A gas network (SNGP, SSGC): a gasholder whose bell rises and falls, and pipes. Bottled gas (BPL): a ball on legs, and cylinders.
-- **Everyone has the petrol station,** though the gas networks don't run any: it is what says "fuel" at a glance.
+- **A gas network has homes, not a petrol station** (`GasNetwork.tsx`), because SNGP and SSGC sell to homes and not to drivers. Lumps of gas squeeze along a yellow main past four open-fronted homes, turn off at one, and its stove flares up. A pressure gauge with a flame on top stands in for the price sign, a tandoor bakery (level 4) for the car wash, and the level-6 solar panels go on the homes' roofs. At a struggling one only the first home still has gas and the needle is at zero; in a big move down the main itself breaks open. Its first version had a petrol station like the others; the user asked for the real thing.
 - **The cars really queue** (`forecourt.ts`, plain numbers, tested): each stops at the furthest free pump, keeps its distance, fills up and leaves by the way it came. No one overtakes, so a queue forms by itself when trading is busy.
 - **The loading arms** follow the same round as the trucks (`TRIP` in `FuelDepot.tsx`), so an arm is over a tanker only while it stands still.
 - **Block:** `[-2, 0]`, past banks, in the outer ring.

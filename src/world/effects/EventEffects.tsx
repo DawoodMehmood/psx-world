@@ -1532,7 +1532,7 @@ const PUDDLES: [number, number, number][] = [
 const RUBBER = new MeshStandardMaterial({ color: '#2c2c34', flatShading: true, roughness: 0.7 });
 const UP_Y = new Vector3(0, 1, 0);
 
-/** Fuel, big move down: the sirens, and the pump hoses break loose. They thrash about like snakes, spraying all over the station. */
+/** Fuel, big move down: the sirens, and the pump hoses break loose. They thrash about like snakes, spraying all over the station. A gas network has no pumps: its yellow main breaks open before the homes instead. */
 function LooseHoses(p: EffectProps) {
   const { depth, magnitude, fuel = 'petrol' } = p;
   const calm = useCalm();
@@ -1542,13 +1542,15 @@ function LooseHoses(p: EffectProps) {
   const puddles = useRef<InstancedMesh>(null);
   const [ox, oz] = postOffset([0, 0], depth);
   const { color, gas } = LEAK[fuel];
+  const network = fuel === 'gas';
   const count = FUEL.pumps.length;
   const [a, b, way, spray] = useMemo(() => [new Vector3(), new Vector3(), new Vector3(), new Vector3()], []);
   const age = useAge();
   /** Sets `b` to the end of hose `h` at time `t` and `way` to where it points; `each` sees every joint. */
   const thrash = (h: number, t: number, each?: (k: number) => void) => {
     const k0 = h * 2.1;
-    b.set(FUEL.pumps[h] + 0.22, 0.55, FUEL.canopy.at[1] + 0.2);
+    if (network) b.set(FUEL.pumps[h] + 0.22, 0.3, FUEL.gas.z);
+    else b.set(FUEL.pumps[h] + 0.22, 0.55, FUEL.canopy.at[1] + 0.2);
     for (let k = 0; k < JOINTS; k++) {
       const loose = k / JOINTS;
       const pitch = 0.75 - loose * 0.9 + Math.sin(t * 5.3 - k * 0.5 + k0) * (0.25 + loose * 0.75);
@@ -1610,7 +1612,7 @@ function LooseHoses(p: EffectProps) {
     <>
       <Alarm {...p} smoke={false} />
       <group position={[ox, 0, oz]}>
-        <instancedMesh ref={hose} args={[GEO.cylLow, RUBBER, count * JOINTS]} frustumCulled={false} castShadow />
+        <instancedMesh ref={hose} args={[GEO.cylLow, network ? mat('#e3b52e') : RUBBER, count * JOINTS]} frustumCulled={false} castShadow />
         <instancedMesh key={n} ref={drops} args={[GEO.blob, mat(color), n]} frustumCulled={false} />
         {!gas && <instancedMesh ref={puddles} args={[GEO.cyl, mat('#a8741c'), PUDDLES.length]} frustumCulled={false} />}
       </group>

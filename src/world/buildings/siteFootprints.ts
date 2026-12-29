@@ -518,6 +518,8 @@ export const FUEL = {
   pumps: [8.55, 7.1, 5.65],
   /** The road past the pumps: in along the front, round the left end and out again along the back. */
   road: { front: 5.78, back: 4.15, turn: 4.2, out: 5.36 },
+  /** A gas network has a street of homes in the station's place, and a main at `x` from the pipes at the back to `z`, along their fronts. */
+  gas: { x: 3.68, z: 5.7, homes: [5.3, 6.5, 7.7, 8.9], homeZ: 4.72 },
   /** Yards of goods: the first from the start, then slot 5. */
   yards: [
     { at: [1.7, 4.44], w: 2.3, d: 1.5 },
@@ -530,13 +532,14 @@ export const FUEL = {
 } as const;
 
 export function fuelFootprints(): Rect[] {
-  const { tank, tanks, pumpHouse, pipes, sign, canopy, road, yards, wash, shop } = FUEL;
+  const { tank, tanks, pumpHouse, pipes, gas, sign, canopy, road, yards, wash, shop } = FUEL;
   const of = (name: string, p: { at: readonly [number, number]; w: number; d: number }) => rect(name, p.at[0], p.at[1], p.w, p.d);
   return [
     rect('main tank', tank.at[0], tank.at[1], tank.r * 2, tank.r * 2),
     ...tanks.map((p, i) => of(`tanks ${i}`, p)),
     of('pump house', pumpHouse),
     { name: 'pipes', minX: pipes.from, maxX: pipes.to, minZ: pipes.z - 0.25, maxZ: pipes.z + 0.25 },
+    { name: 'gas main', minX: gas.x - 0.12, maxX: gas.x + 0.12, minZ: pipes.z + 0.26, maxZ: road.back - 0.26 },
     of('sign', sign),
     { name: 'station', minX: road.turn - 1.05, maxX: 11.35, minZ: Math.min(road.back - 0.25, canopy.at[1] - canopy.d / 2), maxZ: road.front + 0.22 },
     { name: 'bay road', minX: 11.4, maxX: 14, minZ: road.out - 0.2, maxZ: road.front + 0.22 },

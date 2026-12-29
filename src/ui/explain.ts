@@ -140,15 +140,30 @@ const DECLINE_LOOK: Record<Archetype, Partial<Record<Health, string>>> = {
   },
 };
 
+/** A gas network has homes where the other fuel companies have a petrol station. */
+const GAS_LOOK: { activity: Record<Activity, string>; decline: Partial<Record<Health, string>> } = {
+  activity: {
+    QUIET: 'little gas in the main, the stoves on a low flame',
+    NORMAL: 'gas flowing along the main to the stoves in the homes',
+    BUSY: 'gas streaming to the homes, stoves flaring, more trucks',
+    FRENZY: 'the main full, the pressure gauge near red, trucks in every bay',
+  },
+  decline: {
+    WEAK: 'the newest tanks are drained and grey, a truck bay is closed and the crew is cut back',
+    STRUGGLING: 'only the first home still has gas, the gauge is at zero, the gasholder rusts and weeds grow round it',
+  },
+};
+
 const pct = (n: number) => `${n >= 0 ? '+' : ''}${n.toFixed(1)}%`;
 
 /** Plain-language reasons for what the plot looks like right now (SPEC §15). */
 export function explain(c: CompanyState, forced: boolean): string[] {
   if (c.halted) return ['Trading is halted, so the whole plot is frozen behind barrier tape.'];
-  const archetype = COMPANY_BY_TICKER[c.ticker].archetype;
+  const { archetype, fuel } = COMPANY_BY_TICKER[c.ticker];
+  const look = fuel === 'gas' ? GAS_LOOK : { activity: ACTIVITY_LOOK[archetype], decline: DECLINE_LOOK[archetype] };
   const why: string[] = [];
   const vol = forced ? '' : ` (volume ${c.volumeRatio.toFixed(1)}× a normal day)`;
-  why.push(`${{ QUIET: 'Quiet', NORMAL: 'Normal activity', BUSY: 'Busy', FRENZY: 'Frenzy' }[c.activity]}: ${ACTIVITY_LOOK[archetype][c.activity]}${vol}.`);
+  why.push(`${{ QUIET: 'Quiet', NORMAL: 'Normal activity', BUSY: 'Busy', FRENZY: 'Frenzy' }[c.activity]}: ${look.activity[c.activity]}${vol}.`);
   const today = forced ? '' : ` (${pct(c.dayChangePct)} today)`;
   why.push(
     {
@@ -163,7 +178,7 @@ export function explain(c: CompanyState, forced: boolean): string[] {
     why.push(c.volatility === 'WILD' ? 'People and vehicles run: the price is swinging wildly.' : 'People and vehicles hurry a little: the price is choppy.');
   }
   const r20 = forced ? '' : ` (${pct(c.return20Pct)} over 20 days)`;
-  const decline = DECLINE_LOOK[archetype][c.health];
+  const decline = look.decline[c.health];
   why.push(`Health ${c.health.toLowerCase()}${r20}${decline ? `: ${decline}` : ''}.`);
   const project = c.expansion ? { what: 'Enlarging the site', ...c.expansion } : c.slots.find((s) => s.stage !== 'EMPTY' && s.stage !== 'COMPLETE');
   const sizeLine = `Size: level ${c.level} of 10 (most it can reach: ${c.ceiling})${c.levelTarget !== c.level ? `, working towards level ${c.levelTarget}` : ''}.`;

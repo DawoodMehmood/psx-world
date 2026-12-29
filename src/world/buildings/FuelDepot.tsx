@@ -11,6 +11,7 @@ import { agentCount, useMotion } from '../motion';
 import { Static } from '../Static';
 import { newCars, roadAt, stepCars } from './forecourt';
 import { FuelGoods } from './fuels';
+import { GasGauge, GasHomes, Tandoor } from './GasNetwork';
 import { Fleet, paints, Product } from './products';
 import { BAY_Z, BayLines, BayVehicles, ClosedBay, DOCK_X, isBuilt, openBays, runningCount, Slots, TIER_BAYS, upgradeDone, Weeds, type SlotDesign } from './shared';
 import { FUEL } from './siteFootprints';
@@ -31,7 +32,9 @@ import type { ArchetypeProps } from './types';
  * garden, more tanks and a second yard (tier 3).
  *
  * What the company sells changes the tanks, the goods in the yard and the
- * trucks. Everyone has the station: it is what says "fuel" at a glance.
+ * trucks. A gas network sells to homes and not to drivers, so it has a street
+ * of kitchens, a pressure gauge and a tandoor bakery in place of the station,
+ * the price sign and the car wash (GasNetwork.tsx).
  *
  * Activity sets the cars at the pumps, how fast the main tank empties and
  * fills, the car wash and how many trucks load. Decline drains the newest tanks
@@ -129,6 +132,10 @@ const SLOTS: SlotDesign[] = [
   },
 ];
 
+const GAS_SLOTS: SlotDesign[] = SLOTS.map((s, i) =>
+  i === 1 ? { ...s, built: (p) => <Tandoor {...p} />, partial: () => pad(FUEL.wash, [-1.65, -0.1, 1.45].map((x) => <Cyl key={x} r={0.52} h={0.3} at={[x, 0.06, -0.45]} color="#c97b4b" />)) } : s,
+);
+
 export function FuelDepot(props: ArchetypeProps) {
   const { scale, accent, seed, health, tier, fuel = 'petrol' } = props;
   const h = HEALTH.indexOf(health);
@@ -136,18 +143,30 @@ export function FuelDepot(props: ArchetypeProps) {
   const open = openBays(h, bays);
   const working = h > 0;
   const top = fuelTankHeight(scale, upgradeDone(props, TALL_TANK));
-  const { tank, canopy, sign } = FUEL;
+  const { tank, canopy, sign, gas } = FUEL;
+  const network = fuel === 'gas';
+  const solar = upgradeDone(props, SOLAR_ROOF);
+  const big = upgradeDone(props, BIG_SIGN);
   return (
     <group>
       <MainTank top={top} accent={accent} fuel={fuel} working={working} />
       <PumpHouse accent={accent} working={working} />
-      <Station accent={accent} working={working} solar={upgradeDone(props, SOLAR_ROOF)} />
-      <Cars accent={accent} seed={seed} working={working} />
-      <Sign accent={accent} working={working} big={upgradeDone(props, BIG_SIGN)} />
+      {network ? (
+        <>
+          <GasHomes accent={accent} working={working} solar={solar} />
+          <GasGauge accent={accent} working={working} big={big} />
+        </>
+      ) : (
+        <>
+          <Station accent={accent} working={working} solar={solar} />
+          <Cars accent={accent} seed={seed} working={working} />
+          <Sign accent={accent} working={working} big={big} />
+        </>
+      )}
       <Yard index={0} {...props} />
 
       <UpgradeSite state={props.upgrades[TALL_TANK]} at={[tank.at[0], tank.at[1]]} w={3.2} d={3.2} h={fuelTankHeight(scale, true)} />
-      <UpgradeSite state={props.upgrades[SOLAR_ROOF]} at={[canopy.at[0], canopy.at[1]]} w={canopy.w} d={canopy.d} h={1.6} />
+      <UpgradeSite state={props.upgrades[SOLAR_ROOF]} at={[canopy.at[0], network ? gas.homeZ : canopy.at[1]]} w={canopy.w} d={network ? 1.2 : canopy.d} h={1.6} />
       <UpgradeSite state={props.upgrades[BIG_SIGN]} at={[sign.at[0], sign.at[1]]} w={1.0} d={0.7} h={3.4} />
 
       {bays.map((z) => (
@@ -159,7 +178,7 @@ export function FuelDepot(props: ArchetypeProps) {
       {fuel === 'petrol' && <LoadingArms bays={bays} open={open.length} />}
       <BayVehicles bays={open} speed={TRIP.speed} stagger={TRIP.stagger} arriveEnd={TRIP.arrive} departStart={TRIP.depart} vehicle={(i) => <FuelTruck cab={i % 2 === 0 ? accent : '#f3f1ea'} accent={accent} fuel={fuel} />} />
 
-      <Slots designs={SLOTS} props={props} />
+      <Slots designs={network ? GAS_SLOTS : SLOTS} props={props} />
 
       <Workers lanes={LANES.slice(0, tier).flat()} max={crewMax(3 + tier * 2, h)} />
       {h <= 0 && <Weeds depth={SITE_TIERS.fuel[tier - 1].depth} seed={seed} />}
