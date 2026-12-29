@@ -705,6 +705,14 @@ The first campus was black sheds with blinking cubes, offices that looked like f
 - **Every pipe goes somewhere** (`OIL_PIPES` in `siteFootprints.ts`): each well to a tank, the tanks to the loading arms, gas to the flare and the processing unit. The old main pipe stopped short of the tank and no pump was joined to anything. A test checks that both ends of each pipe meet something that is already built. Pumpjacks have a rod that goes down into the well.
 - **Preheaters are open frames** with a cyclone on each floor, in the company's color, and gas pipes between them. The middle floors are only beams: with full floors the funnels were hidden. The level-6 upgrade adds a floor instead of a second cyclone at the back. A mothballed line's cyclones are grey.
 
+### Three park landmarks, redone (29 December 2026)
+
+The water tower, the flare tower and the thin wheat were the oldest landmarks and said little about their sectors. The later ones share one idea, a giant everyday thing that tells the sector's story and moves, so these now do too (`scene/landmarks.tsx`):
+
+- **Cement:** the tilting concrete mixer of every building site. Its mouth faces the camera, so the wet concrete shows; the toothed ring and the blades inside show that it turns (stripes on a drum looked like candy).
+- **Fertilizer:** a giant open sack in a round wheat field. A harvester cuts its way round and spreads white grains, and the wheat behind it grows from stubble to gold by the time it returns, so nothing ever jumps back to the start.
+- **Oil and gas:** a slice of the ground, its rock layers bent up in the middle, which is what traps oil in reality. The rig drills down a slot to the oil, it gushes, and the well starts again.
+
 ## 12. Items to tune by eye, and open questions
 
 Starting numbers to tune: all band thresholds, weights (0.7/0.3 ceiling; 0.35/0.25/0.40 health; 0.7/0.3 activity), the 60-day and 5-year windows, build durations, hysteresis margins, the level at which footprint steps.

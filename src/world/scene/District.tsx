@@ -17,6 +17,7 @@ import { LightPool } from '../effects/LightPool';
 import { ACTIVITY_INTENSITY, agentCount, createMotion, MotionContext, useMotion } from '../motion';
 import { ambient, wobble } from '../calm';
 import { Many } from '../movers';
+import { ConcreteMixer, DrilledGround, SackField } from './landmarks';
 
 /*
  * A district's shared life (SPEC §11), in its park: a landmark that works
@@ -108,15 +109,15 @@ function Landmark({ id, color }: { id: SectorId; color: string }) {
     case 'banks':
       return <MoneyPot color={color} />;
     case 'oil':
-      return <FlareTower color={color} />;
+      return <DrilledGround color={color} />;
     case 'cement':
-      return <WaterTower color={color} />;
+      return <ConcreteMixer color={color} />;
     case 'tech':
       return <BigComputer color={color} />;
     case 'power':
       return <WindTurbine at={[0, 0]} height={6.4} blade={2.6} accent={color} />;
     case 'fertilizer':
-      return <Harvest color={color} />;
+      return <SackField color={color} />;
     case 'autos':
       return <BigWheel color={color} />;
     case 'textiles':
@@ -201,94 +202,6 @@ export function Fountain() {
         <Cyl r={0.6} h={0.05} at={[0, 1.02, 0]} color="#7cc8f0" shadow={false} />
       </Static>
       <FountainWater from={1.05} to={0.43} reach={1.25} streams={8} size={0.065} rise={[0.4, 1.3]} />
-    </group>
-  );
-}
-
-/** Oil: a flare tower. The flame grows with district activity. */
-function FlareTower({ color }: { color: string }) {
-  const motion = useMotion();
-  const flame = useRef<Group>(null);
-  const glow = useMemo(() => new MeshStandardMaterial({ color: '#ffb340', emissive: '#ff7a1a', emissiveIntensity: 1.3, flatShading: true }), []);
-  useFrame(({ clock }) => {
-    if (!flame.current) return;
-    const size = (0.4 + motion.intensity * 1.1) * (1 + wobble(Math.sin(clock.elapsedTime * 9)) * 0.08);
-    flame.current.scale.set(size, size * 1.7, size);
-  });
-  return (
-    <group>
-      <Static>
-        <Box size={[1.4, 0.3, 1.4]} color="#7b7368" />
-        {[
-          [0.45, 0.45],
-          [-0.45, 0.45],
-          [-0.45, -0.45],
-          [0.45, -0.45],
-        ].map(([x, z]) => (
-          <Rope key={`${x}${z}`} from={[x, 0.3, z]} to={[x * 0.25, 5.6, z * 0.25]} color="#d8463b" r={0.06} />
-        ))}
-        {[1.6, 3.2, 4.6].map((y) => {
-          const a = 0.45 - (0.45 - 0.11) * ((y - 0.3) / 5.3);
-          return <Box key={y} size={[a * 2 + 0.1, 0.1, a * 2 + 0.1]} at={[0, y, 0]} color="#f4f1ea" shadow={false} />;
-        })}
-        <Cyl r={0.2} h={0.6} at={[0, 5.5, 0]} color="#5f584f" />
-        <Cyl r={0.22} h={0.1} at={[0, 5.9, 0]} color={color} shadow={false} />
-      </Static>
-      <group ref={flame} position={[0, 6.1, 0]}>
-        <mesh material={glow} position={[0, 0.4, 0]}>
-          <coneGeometry args={[0.35, 0.8, 6]} />
-        </mesh>
-      </group>
-    </group>
-  );
-}
-
-/** Fertilizer: giant ears of wheat in a round field, and a tractor driving round it, faster with district activity. */
-function Harvest({ color }: { color: string }) {
-  const motion = useMotion();
-  const tractor = useRef<Group>(null);
-  useFrame(() => {
-    if (tractor.current) tractor.current.rotation.y = -motion.t * 0.35;
-  });
-  const ears = [
-    { x: 0, z: 0, h: 4.4, lean: 0 },
-    { x: 0.55, z: -0.35, h: 3.6, lean: -0.13 },
-    { x: -0.4, z: 0.5, h: 3.4, lean: 0.13 },
-  ];
-  return (
-    <group>
-      <Static>
-        <Cyl r={1.75} h={0.16} color="#8a6238" />
-        {Array.from({ length: 14 }, (_, i) => {
-          const a = (i / 14) * Math.PI * 2;
-          return <Cone key={i} r={0.2} h={0.6} at={[Math.cos(a) * 1.35, 0.14, Math.sin(a) * 1.35]} color={i % 2 ? '#e3bd3c' : '#4fa83d'} />;
-        })}
-        {ears.map(({ x, z, h, lean }) => (
-          <group key={h} position={[x, 0.1, z]} rotation={[-lean, 0, lean]}>
-            <Cyl r={0.07} h={h} color="#8fae3a" low />
-            {[0, 1, 2, 3].map((k) =>
-              [0, 1, 2, 3].map((q) => {
-                const a = (q / 4) * Math.PI * 2 + k * 0.6;
-                return <Blob key={`${k}${q}`} size={[0.17, 0.3, 0.17]} at={[Math.cos(a) * 0.2, h - 1.3 + k * 0.36, Math.sin(a) * 0.2]} color={k % 2 ? '#e9b93a' : '#f2cb55'} />;
-              }),
-            )}
-            <Cone r={0.15} h={0.6} at={[0, h, 0]} color="#f2cb55" />
-          </group>
-        ))}
-      </Static>
-      <group ref={tractor}>
-        <group position={[2.3, 0.02, 0]} rotation={[0, Math.PI / 2, 0]} scale={0.85}>
-          <Static moving single>
-            <Box size={[0.8, 0.34, 0.36]} at={[-0.25, 0.28, 0]} color={color} />
-            <Box size={[0.44, 0.62, 0.5]} at={[0.34, 0.34, 0]} color="#cfe9f7" />
-            <Box size={[0.52, 0.08, 0.58]} at={[0.34, 0.96, 0]} color={color} />
-            <Cyl r={0.04} h={0.4} at={[-0.4, 0.6, 0]} color="#4c4a47" low />
-            <Cyl r={0.34} h={0.72} at={[0.36, 0.34, 0]} rot={[Math.PI / 2, 0, 0]} color="#2c2c34" center />
-            <Cyl r={0.15} h={0.74} at={[0.36, 0.34, 0]} rot={[Math.PI / 2, 0, 0]} color="#f2b632" center shadow={false} />
-            <Cyl r={0.2} h={0.56} at={[-0.46, 0.2, 0]} rot={[Math.PI / 2, 0, 0]} color="#2c2c34" center />
-          </Static>
-        </group>
-      </group>
     </group>
   );
 }
@@ -926,38 +839,6 @@ function GiantPump({ color }: { color: string }) {
             <Cone r={0.095} h={0.2} at={[0, 0.05, 0]} color="#f2a71c" />
           </Static>
         </group>
-      </group>
-    </group>
-  );
-}
-
-/** Cement: a water tower on legs, with a lamp on top that turns faster when the district is busy. */
-function WaterTower({ color }: { color: string }) {
-  const motion = useMotion();
-  const lamp = useRef<Group>(null);
-  useFrame(() => {
-    if (lamp.current) lamp.current.rotation.y = wobble(motion.t * 3);
-  });
-  return (
-    <group>
-      <Static>
-        {[
-          [0.8, 0.8],
-          [-0.8, 0.8],
-          [-0.8, -0.8],
-          [0.8, -0.8],
-        ].map(([x, z]) => (
-          <Rope key={`${x}${z}`} from={[x, 0, z]} to={[x * 0.7, 3.4, z * 0.7]} color="#8a8174" r={0.08} />
-        ))}
-        <Box size={[1.3, 0.08, 0.08]} at={[0, 1.6, 0.68]} color="#8a8174" shadow={false} />
-        <Box size={[0.08, 0.08, 1.3]} at={[0.68, 1.6, 0]} color="#8a8174" shadow={false} />
-        <Cyl r={1.1} h={1.6} at={[0, 3.4, 0]} color="#e6e1d6" />
-        <Cyl r={1.12} h={0.3} at={[0, 4.0, 0]} color={color} />
-        <Cone r={1.2} h={0.7} at={[0, 5.0, 0]} color="#bdb39f" />
-      </Static>
-      <group ref={lamp} position={[0, 5.7, 0]}>
-        <Cyl r={0.12} h={0.2} color="#5f584f" />
-        <Box size={[0.4, 0.14, 0.08]} at={[0.2, 0.1, 0]} color="#ffb340" glow={1.2} shadow={false} />
       </group>
     </group>
   );
