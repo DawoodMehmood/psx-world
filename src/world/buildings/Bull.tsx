@@ -21,13 +21,13 @@ const WORN = '#a56e37';
 const POLISHED = '#c08d4b';
 const DARK = '#33200f';
 
-/** A flat-shaded tube through the rings, closed at both ends. */
-function tube(rings: Ring[], sides = 8): BufferGeometry {
+/** A flat-shaded tube through the rings, closed at both ends. One that bends from upright to level needs its own `across`, square to the bend, or it twists and pinches there. */
+function tube(rings: Ring[], sides = 8, across?: Vector3): BufferGeometry {
   const at = rings.map((r) => new Vector3(r[0], r[1], r[2]));
   const loops = rings.map(([, , , wide, tall], i) => {
     const along = at[Math.min(i + 1, at.length - 1)].clone().sub(at[Math.max(i - 1, 0)]).normalize();
     // an upright part has no "up" of its own, so it takes the way the bull faces
-    const up = Math.abs(along.y) > 0.8 ? new Vector3(1, 0, 0) : new Vector3(0, 1, 0);
+    const up = across ?? (Math.abs(along.y) > 0.8 ? new Vector3(1, 0, 0) : new Vector3(0, 1, 0));
     const side = new Vector3().crossVectors(along, up).normalize();
     const top = new Vector3().crossVectors(side, along).normalize();
     return Array.from({ length: sides }, (_, k) => {
@@ -88,9 +88,10 @@ const BODY = mergeGeometries([
       return tube([[x - 0.06, y + h * 0.72, s * w * 0.68, 0.03, 0.03], [x, y + h * 0.3, s * w * 0.96, 0.055, 0.055], [x + 0.06, y - h * 0.2, s * w * 0.99, 0.055, 0.055], [x + 0.14, y - h * 0.66, s * w * 0.74, 0.03, 0.03]], 5);
     }),
   ]),
-  ...LEGS.map((l) => tube(l)),
+  // legs bend forward and back, so sideways is square to them all the way down
+  ...LEGS.map((l) => tube(l.map(([x, y, z, wide, long]): Ring => [x, y, z, long, wide]), 8, new Vector3(0, 0, 1))),
   // the tail, up and whipped across over the back
-  tube([[-1.85, 1.85, 0, 0.12, 0.12], [-2.12, 2.35, 0.03, 0.085, 0.085], [-1.98, 2.8, -0.08, 0.075, 0.075], [-1.66, 3.02, -0.4, 0.075, 0.075], [-1.3, 2.95, -0.82, 0.085, 0.085], [-1.05, 2.98, -1.15, 0.15, 0.14], [-0.8, 3.16, -1.5, 0.025, 0.025]], 6),
+  tube([[-1.8, 1.8, 0, 0.12, 0.12], [-2.08, 2.3, 0, 0.09, 0.09], [-2.05, 2.7, -0.08, 0.085, 0.085], [-1.88, 2.94, -0.28, 0.085, 0.085], [-1.6, 3.02, -0.56, 0.085, 0.085], [-1.3, 2.97, -0.86, 0.095, 0.095], [-1.05, 2.98, -1.13, 0.145, 0.145], [-0.78, 3.14, -1.46, 0.03, 0.03]], 7, new Vector3(0.75, 0, 0.66)),
 ])!;
 
 /** The head, worn lighter than the body. */
