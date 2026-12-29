@@ -933,7 +933,12 @@ function Field({ health }: ArchetypeProps) {
 
 // ── the juice stall ──────────────────────────────────────────────────────────
 
-const QUEUE = 4;
+/** Customers, [x, z]: off the cart's left end as the camera sees it, side by side. Anyone in front of the cart hides it. */
+const QUEUE: [number, number][] = [
+  [-0.88, -0.46],
+  [-1.2, -0.28],
+  [-1.42, 0.02],
+];
 const SITTERS: { at: Vec3; turn: number }[] = [
   { at: [0.6, 0.04, 1.13], turn: 0 },
   { at: [-0.62, 0.04, 1.13], turn: 0 },
@@ -1066,7 +1071,7 @@ function JuiceStall({ accent, health }: ArchetypeProps) {
         chips.current.instanceMatrix.needsUpdate = true;
       }
     }
-    const n = on ? agentCount(motion, QUEUE, 1) : 0;
+    const n = on ? agentCount(motion, QUEUE.length, 1) : 0;
     queue.current.forEach((g, i) => {
       if (g) g.visible = i < n;
     });
@@ -1204,15 +1209,15 @@ function JuiceStall({ accent, health }: ArchetypeProps) {
         </Static>
       </group>
       {on && (
-        <group position={[cart[0] + 0.62, cart[1], cart[2] + 0.56]} rotation={[0, -1.1, 0]}>
+        <group position={[1.22, cart[1], cart[2] - 0.2]} rotation={[0, -Math.PI / 2, 0]}>
           <OfficeWorker shirt="#ffffff" hair="#ffffff" />
         </group>
       )}
-      {Array.from({ length: QUEUE }, (_, i) => (
+      {QUEUE.map(([x, z], i) => (
         <group
           key={i}
-          position={[0.1 - i * 0.34, 0.06, -0.36 + (i % 2) * 0.28]}
-          rotation={[0, Math.PI, 0]}
+          position={[x, 0.06, z]}
+          rotation={[0, 2.5, 0]}
           ref={(el) => {
             queue.current[i] = el;
           }}
