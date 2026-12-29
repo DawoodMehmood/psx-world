@@ -1,12 +1,10 @@
-import { useMemo, useRef } from 'react';
+import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { BufferGeometry, Color, Float32BufferAttribute, LatheGeometry, Object3D, TorusGeometry, Vector2, type Group, type InstancedMesh } from 'three';
+import { BufferGeometry, Color, ExtrudeGeometry, Float32BufferAttribute, LatheGeometry, Object3D, Shape, TorusGeometry, Vector2, type Group, type InstancedMesh } from 'three';
 import { mergeBufferGeometries } from 'three-stdlib';
-import { createRng } from '../../engine/rng';
-import { Ball, Blob, Box, Cone, Cyl, GEO, mat, Rope } from '../kit';
+import { Ball, Blob, Box, Cyl, GEO, mat, Rope } from '../kit';
 import { Many } from '../movers';
 import { useMotion } from '../motion';
-import { wobble } from '../calm';
 import { Static } from '../Static';
 
 /* Park landmarks with a story of their own (SPEC §11). Each works faster when its district is busy. */
@@ -36,9 +34,11 @@ const DRUM_OUTSIDE = new LatheGeometry(DRUM.map(([r, y]) => new Vector2(r, y)), 
 const DRUM_INSIDE = new LatheGeometry(DRUM.map(([r, y]) => new Vector2(Math.max(0, r - WALL), y === -1 ? y + WALL : y)).reverse(), 20);
 const DRUM_LIP = new TorusGeometry(0.67, 0.06, 6, 20).rotateX(Math.PI / 2).translate(0, 1, 0);
 /** How far the drum leans over from upright, mouth to the front. */
-const LEAN = 1.0;
+const LEAN = 0.78;
+/** How far it is turned from facing the camera, so its side shows as well as its mouth. */
+const ASIDE = 0.85;
 /** How high the concrete stands, from the drum's middle: just under the lowest point of its mouth. */
-const LEVEL = -0.08;
+const LEVEL = 0.18;
 
 const insideRadius = (s: number) => {
   for (let i = 2; i < DRUM.length; i++) {
@@ -53,8 +53,11 @@ const levelAt = (s: number) => (s * Math.cos(LEAN) - LEVEL) / Math.sin(LEAN);
 const CONCRETE = (() => {
   const pos: number[] = [];
   const steps = 14;
+  // only as far along the drum as the level surface is inside it
+  const along = Array.from({ length: 200 }, (_, i) => -1 + WALL + ((2 - WALL) * i) / 199).filter((s) => Math.abs(levelAt(s)) < insideRadius(s));
+  const [from, to] = [along[0], along[along.length - 1]];
   const cut = (i: number) => {
-    const s = -1 + WALL + ((2 - WALL) * i) / steps;
+    const s = from + ((to - from) * i) / steps;
     const w = levelAt(s);
     return { s, w, u: Math.sqrt(Math.max(0, insideRadius(s) ** 2 - w * w)) };
   };
@@ -87,7 +90,7 @@ export function ConcreteMixer({ color }: { color: string }) {
       const s = -0.62 + (i % 4) * 0.2;
       const r = insideRadius(s) - 0.12;
       const up = Math.min(1, p / 0.7);
-      const a = 0.7 + up * 1.5;
+      const a = 0.9 + up * 1.8;
       const fall = Math.max(0, (p - 0.7) / 0.3);
       const from = Math.cos(a) * r;
       dummy.position.set(-Math.sin(a) * r * (1 - fall * 0.7), s, from + (levelAt(s) - from) * fall * fall);
@@ -106,7 +109,7 @@ export function ConcreteMixer({ color }: { color: string }) {
         <Cyl r={2.25} h={0.14} color="#b0aba1" />
         <Cyl r={1.98} h={0.14} at={[0, 0.14, 0]} color="#d6d1c6" />
       </Static>
-      <group position={[0, 0.28, 0]} rotation={[0, FACING - 0.5, 0]}>
+      <group position={[0, 0.28, 0]} rotation={[0, FACING - ASIDE, 0]}>
         <Static>
           {/* the stand: a post on a long foot at each side, tied together behind */}
           {[-1.36, 1.36].map((x) => (
@@ -119,7 +122,7 @@ export function ConcreteMixer({ color }: { color: string }) {
           ))}
           <Box size={[2.72, 0.12, 0.14]} at={[0, 0.01, -0.62]} color={steel} />
           {/* the wheel that tips the drum */}
-          <group position={[1.52, 1.72, 0]} rotation={[0, Math.PI / 2, 0]}>
+          <group position={[-1.52, 1.72, 0]} rotation={[0, Math.PI / 2, 0]}>
             <mesh geometry={HAND_WHEEL} material={mat(color)} castShadow />
             {[0, 1, 2].map((i) => (
               <Box key={i} size={[0.96, 0.06, 0.06]} at={[0, -0.03, 0]} rot={[0, 0, (i * Math.PI) / 3]} color={color} shadow={false} />
@@ -128,9 +131,9 @@ export function ConcreteMixer({ color }: { color: string }) {
           {/* the cradle: arms from the posts round to the bearing under the drum */}
           <group position={[0, 1.72, 0]} rotation={[LEAN, 0, 0]}>
             {[-1.25, 1.25].map((x) => (
-              <Box key={x} size={[0.09, 1.24, 0.2]} at={[x, -1.2, 0]} color="#39424a" />
+              <Rope key={x} from={[x * 1.04, 0, 0]} to={[x * 0.66, -1.17, 0]} r={0.07} color="#39424a" shadow />
             ))}
-            <Box size={[2.59, 0.12, 0.24]} at={[0, -1.22, 0]} color="#39424a" />
+            <Box size={[1.76, 0.12, 0.24]} at={[0, -1.24, 0]} color="#39424a" />
             <Cyl r={0.24} h={0.2} at={[0, -1.14, 0]} color={steel} />
             <mesh geometry={CONCRETE} material={mat('#8d8f8c')} receiveShadow />
           </group>
@@ -161,18 +164,18 @@ export function ConcreteMixer({ color }: { color: string }) {
         <group rotation={[0, FACING, 0]}>
           {/* two bags of cement, and a heap of sand with a shovel stuck in it */}
           {[
-            [-1.14, 0.28, 1.12, 0.25],
-            [-1.1, 0.56, 1.08, -0.1],
+            [-1.3, 0.28, 0.72, 0.5],
+            [-1.27, 0.56, 0.7, 0.2],
           ].map(([x, y, z, turn]) => (
             <group key={y} position={[x, y, z]} rotation={[0, turn, 0]}>
               <Box size={[0.92, 0.27, 0.56]} color="#cdb58c" rounded={0.1} />
               <Box size={[0.36, 0.28, 0.57]} at={[0, -0.002, 0]} color={color} rounded={0.1} shadow={false} />
             </group>
           ))}
-          <Blob size={[0.56, 0.34, 0.46]} at={[0.06, 0.32, 1.44]} color="#d9b56c" />
-          <Blob size={[0.36, 0.22, 0.32]} at={[-0.32, 0.3, 1.56]} rot={[0, 0.8, 0]} color="#cfa95f" />
-          <Rope from={[0.2, 0.5, 1.44]} to={[0.42, 1.36, 1.6]} r={0.035} color="#a37444" shadow />
-          <Box size={[0.24, 0.05, 0.06]} at={[0.42, 1.34, 1.6]} color="#a37444" />
+          <Blob size={[0.56, 0.34, 0.46]} at={[-0.42, 0.32, 1.42]} color="#d9b56c" />
+          <Blob size={[0.36, 0.22, 0.32]} at={[-0.8, 0.3, 1.36]} rot={[0, 0.8, 0]} color="#cfa95f" />
+          <Rope from={[-0.4, 0.5, 1.42]} to={[-0.62, 1.3, 1.58]} r={0.035} color="#a37444" shadow />
+          <Box size={[0.24, 0.05, 0.06]} at={[-0.62, 1.28, 1.58]} color="#a37444" />
         </group>
       </Static>
     </group>
@@ -290,7 +293,7 @@ export function SackField({ color }: { color: string }) {
     PLANTS.forEach(([angle, r, size], i) => {
       // 0 when just cut, 1 when about to be
       const age = ((((at + CUTTER - angle) / (Math.PI * 2)) % 1) + 1) % 1;
-      const h = (0.07 + smooth(0.17, 0.72, age) * 1.18) * size;
+      const h = (0.07 + smooth(0.17, 0.72, age) * 0.72) * size;
       const sway = Math.sin(motion.t * 1.6 + i) * 0.03 * h;
       dummy.position.set(Math.cos(angle) * r, 0.16, Math.sin(angle) * r);
       dummy.rotation.set(sway, i * 1.9, sway);
@@ -300,7 +303,7 @@ export function SackField({ color }: { color: string }) {
       const ripe = smooth(0.62, 0.86, age);
       a.setColorAt(i, tint.lerpColors(GREEN, RIPE, ripe * 0.7));
       dummy.translateY(h);
-      dummy.scale.setScalar(Math.max(0.001, smooth(0.45, 0.75, age) * size));
+      dummy.scale.setScalar(Math.max(0.001, smooth(0.45, 0.75, age) * size * 0.85));
       dummy.updateMatrix();
       b.setMatrixAt(i, dummy.matrix);
       b.setColorAt(i, tint.lerpColors(YOUNG_EAR, RIPE, ripe));
@@ -394,190 +397,192 @@ const HEAP = Array.from({ length: 22 }, (_, i): [number, number, number] => {
   return [Math.cos(a) * r * 0.648, 2.02 + 0.302 * Math.sqrt(1 - r * r), Math.sin(a) * r * 0.432];
 });
 
-// ── oil and gas: a slice of the ground, drilled ──────────────────────────────
+// ── oil and gas: a nodding pumpjack ──────────────────────────────────────────
 
-/** The slice: how wide, how deep from front to back, and the slot cut in its front that shows the drill. */
-const SLICE = { w: 3.5, d: 1.1, top: 2.5, slot: 0.24, back: -0.16 };
-/** The rock is bent up in the middle, which is what traps the oil. */
-const bend = (x: number) => Math.cos((Math.PI * x) / SLICE.w) ** 2;
-type Line = (x: number) => number;
-const LINES: Line[] = [() => 0, (x) => 0.32 + 0.34 * bend(x), (x) => 0.86 + 0.62 * bend(x), (x) => 1.2 + 0.56 * bend(x), (x) => 1.68 + 0.34 * bend(x), (x) => 2.18 + 0.12 * bend(x), () => SLICE.top];
-/** From the bottom up. The third line is the top of the rock that holds the oil, under a dark one that nothing gets through. */
-const ROCKS = ['#77706b', '#d9b98a', '#5c4c45', '#b9694a', '#d99a55', '#ecd29a'];
-const OIL_LEVEL = 1.2;
-const OIL_BOTTOM = 0.92;
+const BARREL = { r: 1.15, h: 2.6, wall: 0.09 };
+/** An open steel barrel, 1.15 in radius: up its outside, over the rim and down its inside. */
+const BARREL_SHELL = new LatheGeometry(
+  [
+    [0, 0],
+    [BARREL.r, 0],
+    [BARREL.r, BARREL.h],
+    [BARREL.r - BARREL.wall, BARREL.h],
+    [BARREL.r - BARREL.wall, BARREL.h - 0.45],
+  ].map(([r, y]) => new Vector2(r, y)),
+  24,
+);
+/** The painted band between the hoops, with the same facets as the shell so that nothing shows through. */
+const BARREL_BAND = new LatheGeometry([BARREL.h / 3, (BARREL.h * 2) / 3].map((y) => new Vector2(BARREL.r + 0.015, y)), 24);
+const BARREL_RIM = new TorusGeometry(BARREL.r, 0.055, 6, 24).rotateX(Math.PI / 2);
+/** The two swellings round it that a barrel rolls on. */
+const BARREL_HOOP = new TorusGeometry(BARREL.r, 0.075, 6, 24).rotateX(Math.PI / 2);
+const CRUDE = '#241c1a';
+/** A barrel's steel: its shell, rim, hoops and painted band. `lid` closes it. */
+function Barrel({ paint, band, lid = false }: { paint: string; band: string; lid?: boolean }) {
+  const { r, h } = BARREL;
+  return (
+    <>
+      <mesh geometry={BARREL_SHELL} material={mat(paint)} castShadow receiveShadow />
+      {[0.03, h].map((y) => (
+        <mesh key={y} geometry={BARREL_RIM} material={mat('#4b4f52')} position={[0, y, 0]} castShadow />
+      ))}
+      {[h / 3, (h * 2) / 3].map((y) => (
+        <mesh key={y} geometry={BARREL_HOOP} material={mat(paint)} position={[0, y, 0]} castShadow receiveShadow />
+      ))}
+      <mesh geometry={BARREL_BAND} material={mat(band)} receiveShadow />
+      {lid && (
+        <>
+          <Cyl r={r - 0.04} h={0.06} at={[0, h - 0.1, 0]} color={paint} />
+          <Cyl r={0.15} h={0.07} at={[0.6, h - 0.05, 0.2]} color="#4b4f52" low />
+        </>
+      )}
+    </>
+  );
+}
 
-/** A layer between two lines, from x1 to x2 and z1 to z2: its front, back, ends and top. */
-function layer(low: Line, high: Line, x1: number, x2: number, z1: number, z2: number) {
-  const pos: number[] = [];
-  const quad = (...p: [number, number, number][]) => pos.push(...p[0], ...p[1], ...p[2], ...p[0], ...p[2], ...p[3]);
-  const steps = Math.max(2, Math.round((x2 - x1) * 5));
-  for (let i = 0; i < steps; i++) {
-    const a = x1 + ((x2 - x1) * i) / steps;
-    const b = x1 + ((x2 - x1) * (i + 1)) / steps;
-    const [la, lb] = [low(a), low(b)];
-    const [ha, hb] = [Math.max(la, high(a)), Math.max(lb, high(b))];
-    quad([a, la, z2], [b, lb, z2], [b, hb, z2], [a, ha, z2]);
-    quad([b, lb, z1], [a, la, z1], [a, ha, z1], [b, hb, z1]);
-    quad([a, ha, z2], [b, hb, z2], [b, hb, z1], [a, ha, z1]);
+/** The pumpjack, seen from its side: where its beam rocks, how far the head and the tail reach, and the crank that drives it. */
+const PUMP = { x: -0.1, y: 2.75, head: 1.5, tail: 1.25, crankX: -1.35, crankY: 1.0, throw: 0.36, arm: 1.75 };
+/** The head: its front is an arc round the pivot, so the cable over it always hangs straight down into the well. */
+const HORSE_HEAD = (() => {
+  const shape = new Shape();
+  shape.moveTo(1.0, 0.15);
+  shape.lineTo(1.12, 0.6);
+  for (let i = 0; i <= 10; i++) {
+    const a = 0.46 - (i / 10) * 1.0;
+    shape.lineTo(Math.cos(a) * PUMP.head, Math.sin(a) * PUMP.head);
   }
-  quad([x1, low(x1), z1], [x1, low(x1), z2], [x1, high(x1), z2], [x1, high(x1), z1]);
-  quad([x2, low(x2), z2], [x2, low(x2), z1], [x2, high(x2), z1], [x2, high(x2), z2]);
-  const geo = new BufferGeometry().setAttribute('position', new Float32BufferAttribute(pos, 3));
-  geo.computeVertexNormals();
-  return geo;
-}
-/** A layer right across the slice: whole behind, and in two halves in front with the slot between them. `out` makes it stand out a little. */
-function across(low: Line, high: Line, out = 0) {
-  const { w, d, slot, back } = SLICE;
-  return mergeBufferGeometries([
-    layer(low, high, -w / 2, w / 2, -d / 2, back + out),
-    layer(low, high, -w / 2, -slot + out, back, d / 2 + out),
-    layer(low, high, slot - out, w / 2, back, d / 2 + out),
-  ])!;
-}
-const under = (y: number): Line => (x) => Math.min(y, LINES[2](x));
-/** The slot ends in the oil, so the rock below that is in one piece. */
-const solid = (low: Line, high: Line) => layer(low, high, -SLICE.w / 2, SLICE.w / 2, -SLICE.d / 2, SLICE.d / 2);
-const LAYERS = [solid(LINES[0], LINES[1]), mergeBufferGeometries([solid(LINES[1], under(OIL_BOTTOM)), across(under(OIL_BOTTOM), LINES[2])])!, ...ROCKS.slice(2).map((_, i) => across(LINES[i + 2], LINES[i + 3]))];
-const OIL = across(under(OIL_BOTTOM), under(OIL_LEVEL), 0.02);
-const GAS = across(under(OIL_LEVEL), LINES[2], 0.02);
+  shape.lineTo(1.0, -0.15);
+  return new ExtrudeGeometry(shape, { depth: 0.36, bevelEnabled: false }).translate(0, 0, -0.18);
+})();
+/** Where the pipe from the well lets the oil out, over the barrel. */
+const TAP = { y: 1.2, z: 0.82, long: 0.6 };
 
-/** The drill: how long its pipe is, and how high its lower end is before drilling and in the oil. */
-const DRILL = { long: 1.95, up: 2.2, down: 0.98 };
-const MAST = 1.95;
-const GUSH = 44;
-/** One well, as shares of the time it takes: drilling down, oil coming up, gushing until, sinking back, and the pipe pulled up. */
-const WELL = { pace: 0.075, struck: 0.46, up: 0.52, until: 0.82, sunk: 0.88 };
-
-/** Oil and gas: a slice of the ground on a stand, with the oil lying in its bent layers. A rig drills down to it, the oil shoots out of the top, and it starts again. */
-export function DrilledGround({ color }: { color: string }) {
+/** Oil and gas: a giant nodding pumpjack. Its crank turns, its beam rocks, and each lift of the rod sends oil into a barrel. */
+export function Pumpjack({ color }: { color: string }) {
   const motion = useMotion();
-  const pipe = useRef<Group>(null);
-  const turning = useRef<Group>(null);
-  const column = useRef<Group>(null);
-  const jet = useRef<Group>(null);
-  const gush = useRef<InstancedMesh>(null);
-  const paths = useMemo(() => {
-    const rng = createRng(11);
-    return Array.from({ length: GUSH }, () => ({ x: (rng() - 0.5) * 2.7, z: (rng() - 0.5) * 0.9, size: 0.055 + rng() * 0.06 }));
-  }, []);
+  const beam = useRef<Group>(null);
+  const crank = useRef<Group>(null);
+  const arms = useRef<Group>(null);
+  const rod = useRef<Group>(null);
+  const cable = useRef<Group>(null);
+  const oil = useRef<Group>(null);
   useFrame(() => {
-    const p = (motion.t * WELL.pace) % 1;
-    const depth = p < WELL.struck ? smooth(0.02, WELL.struck, p) : 1 - smooth(WELL.sunk, 1, p);
-    if (pipe.current) pipe.current.position.y = DRILL.up + (DRILL.down - DRILL.up) * depth;
-    if (turning.current && p < WELL.struck) turning.current.rotation.y = motion.t * 5;
-    const risen = p < WELL.until ? smooth(WELL.struck, WELL.up, p) : 1 - smooth(WELL.until, WELL.sunk, p);
-    if (column.current) {
-      column.current.visible = risen > 0.01;
-      column.current.scale.y = Math.max(0.01, risen);
+    const turn = motion.t * 1.3;
+    // the crank pushes the arms, the arms push the tail
+    const px = PUMP.crankX + Math.cos(turn) * PUMP.throw;
+    const py = PUMP.crankY + Math.sin(turn) * PUMP.throw;
+    const dx = PUMP.x - PUMP.tail - px;
+    const dy = Math.sqrt(PUMP.arm ** 2 - dx * dx);
+    const rock = Math.asin((PUMP.y - py - dy) / PUMP.tail);
+    const lift = rock * PUMP.head;
+    if (beam.current) beam.current.rotation.z = rock;
+    if (crank.current) crank.current.rotation.z = turn;
+    if (arms.current) {
+      arms.current.position.set(px, py, 0);
+      arms.current.rotation.z = -Math.atan2(dx, dy);
     }
-    // the jet out of the top, once the oil has come all the way up
-    if (jet.current) {
-      const high = Math.max(0, risen - 0.8) * 5;
-      jet.current.visible = high > 0.01;
-      jet.current.scale.y = Math.max(0.01, high * (1 + wobble(Math.sin(motion.t * 9)) * 0.08));
+    if (rod.current) rod.current.position.y = 1.86 + lift;
+    if (cable.current) {
+      cable.current.position.y = 1.86 + lift;
+      cable.current.scale.y = PUMP.y - 1.86 - lift;
     }
-    const m = gush.current;
-    if (!m) return;
-    const from = SLICE.top + 0.1 + MAST;
-    let n = 0;
-    paths.forEach(({ x, z, size }, i) => {
-      // each drop's own share of its flight; only those that set off while the well was gushing are drawn
-      const q = (motion.t * 0.75 + i / GUSH) % 1;
-      const left = p - (q * WELL.pace) / 0.75;
-      if (left < WELL.up || left > WELL.until) return;
-      dummy.position.set(x * q * 1.15, from + q * 2.6 - q * q * (2.6 + MAST), z * q);
-      // drawn out along its way, like a drop
-      dummy.rotation.set(0, 0, Math.atan2(-x * 1.15, 2.6 - 2 * q * (2.6 + MAST)));
-      const s = size * smooth(0, 0.08, q) * (1 - smooth(0.93, 1, q)) + 0.001;
-      dummy.scale.set(s, s * 1.5, s);
-      dummy.updateMatrix();
-      m.setMatrixAt(n++, dummy.matrix);
-    });
-    m.count = n;
-    m.instanceMatrix.needsUpdate = true;
+    if (oil.current) {
+      // it runs while the rod is on its way up, which is while the pin is on its way down
+      const flow = smooth(0.05, 0.5, -Math.cos(turn));
+      oil.current.visible = flow > 0.01;
+      oil.current.scale.set(0.4 + flow * 0.6, 1, 0.4 + flow * 0.6);
+    }
   });
-  const legs: [number, number][] = [
-    [1, 1],
-    [-1, 1],
-    [-1, -1],
-    [1, -1],
-  ];
-  /** Half the mast's width at a height. */
-  const half = (y: number) => 0.42 - 0.29 * (y / MAST);
+  const steel = '#4b555d';
+  const cream = '#f4efe2';
+  const well = PUMP.x + PUMP.head;
   return (
     <group>
       <Static>
         <Cyl r={2.25} h={0.14} color="#b8a888" />
         <Cyl r={1.98} h={0.14} at={[0, 0.14, 0]} color="#dccfb2" />
       </Static>
-      <group position={[0, 0.28, 0]} rotation={[0, FACING, 0]}>
+      <group position={[0, 0.28, 0]} rotation={[0, FACING - 0.3, 0]}>
         <Static>
-          {LAYERS.map((geo, i) => (
-            <mesh key={i} geometry={geo} material={mat(ROCKS[i])} castShadow receiveShadow />
+          {/* the frame it stands on, and the post that carries the beam */}
+          {[-0.42, 0.42].map((z) => (
+            <Box key={z} size={[2.7, 0.16, 0.18]} at={[-0.55, 0, z]} color={steel} />
           ))}
-          <mesh geometry={OIL} material={mat('#231c1a')} />
-          <mesh geometry={GAS} material={mat('#f6e58c')} />
-          {/* the pool the slot ends in */}
-          <Box size={[SLICE.slot * 2, 0.03, SLICE.d / 2 - SLICE.back + 0.02]} at={[0, OIL_BOTTOM - 0.01, (SLICE.d / 2 + SLICE.back + 0.02) / 2]} color="#231c1a" shadow={false} />
-          {/* a frame round the foot of it, in the sector's color */}
-          <Box size={[SLICE.w + 0.16, 0.16, SLICE.d + 0.16]} color={color} />
-          {/* the rig: a floor over the slot, four legs with cross-bars, and a crown */}
-          <group position={[0, SLICE.top, 0]}>
-            <Box size={[1.02, 0.1, 1.02]} color="#5f584f" />
-            {legs.map(([x, z]) => (
-              <Rope key={`${x}${z}`} from={[x * half(0), 0.1, z * half(0)]} to={[x * half(MAST), 0.1 + MAST, z * half(MAST)]} color="#d8463b" r={0.045} shadow />
-            ))}
-            {[0.55, 1.05, 1.5].map((y) => {
-              const r = half(y);
-              return legs.map(([x, z], i) => {
-                const [x2, z2] = legs[(i + 1) % 4];
-                return <Rope key={`${y}${i}`} from={[x * r, 0.1 + y, z * r]} to={[x2 * r, 0.1 + y, z2 * r]} color="#f4f1ea" r={0.028} />;
-              });
-            })}
-            {[-1, 1].map((s) => (
-              <Rope key={s} from={[s * half(0), 0.1, half(0)]} to={[-s * half(0.55), 0.65, half(0.55)]} color="#f4f1ea" r={0.022} />
-            ))}
-            <Box size={[0.36, 0.1, 0.36]} at={[0, 0.06 + MAST, 0]} color="#5f584f" />
-            {/* a hut, and pipes laid ready */}
-            <Box size={[0.52, 0.34, 0.5]} at={[-1.2, 0, 0]} color="#f4f1ea" />
-            <Box size={[0.6, 0.07, 0.58]} at={[-1.2, 0.34, 0]} color={color} />
-            {[-0.18, -0.06, 0.06, 0.18].map((z) => (
-              <Cyl key={z} r={0.055} h={0.85} at={[1.18, 0.055, z]} rot={[0, 0, Math.PI / 2]} color="#8f979c" low center />
-            ))}
+          {[-1.8, -0.55, 0.65].map((x) => (
+            <Box key={x} size={[0.16, 0.13, 0.9]} at={[x, 0, 0]} color={steel} />
+          ))}
+          {[-1, 1].map((s) => (
+            <group key={s}>
+              <Rope from={[PUMP.x - 0.5, 0.14, s * 0.42]} to={[PUMP.x, PUMP.y - 0.12, s * 0.2]} r={0.075} color={cream} shadow />
+              <Rope from={[PUMP.x + 0.6, 0.14, s * 0.42]} to={[PUMP.x, PUMP.y - 0.12, s * 0.2]} r={0.075} color={cream} shadow />
+              <Rope from={[PUMP.x - 0.27, 1.25, s * 0.32]} to={[PUMP.x + 0.33, 1.25, s * 0.32]} r={0.045} color={cream} />
+            </group>
+          ))}
+          <Cyl r={0.13} h={0.56} at={[PUMP.x, PUMP.y - 0.06, 0]} rot={[Math.PI / 2, 0, 0]} color={steel} center />
+          {/* the gearbox that turns the cranks */}
+          <Box size={[0.5, 0.5, 0.4]} at={[PUMP.crankX, 0.13, 0]} color={steel} />
+          <Box size={[0.62, 0.56, 0.42]} at={[PUMP.crankX, 0.62, 0]} color="#5f6a73" rounded={0.08} />
+          <Cyl r={0.1} h={0.76} at={[PUMP.crankX, PUMP.crankY, 0]} rot={[Math.PI / 2, 0, 0]} color="#39424a" low center />
+          {/* the well, and its pipe to the barrel */}
+          <Cyl r={0.3} h={0.1} at={[well, 0, 0]} color={steel} />
+          <Cyl r={0.15} h={1.24} at={[well, 0.1, 0]} color="#59646d" />
+          <Cyl r={0.22} h={0.1} at={[well, 0.55, 0]} color={steel} />
+          <Cyl r={0.2} h={0.12} at={[well, 1.28, 0]} color={steel} />
+          <Rope from={[well, TAP.y, 0]} to={[well, TAP.y, TAP.z]} r={0.075} color="#59646d" shadow />
+          <Ball r={0.085} at={[well, TAP.y, TAP.z]} color="#59646d" />
+          <Cyl r={0.085} h={0.16} at={[well, TAP.y - 0.16, TAP.z]} color="#59646d" />
+          <group position={[well, 0, TAP.z]} scale={0.31}>
+            <Barrel paint="#3f6f8f" band={cream} />
+            <Cyl r={BARREL.r - BARREL.wall} h={0.04} at={[0, BARREL.h - 0.42, 0]} color={CRUDE} shadow={false} />
           </group>
         </Static>
-        <group ref={column} position={[0, OIL_BOTTOM + 0.1, 0]}>
+        <group ref={beam} position={[PUMP.x, PUMP.y, 0]}>
           <Static moving>
-            <Cyl r={0.15} h={SLICE.top - OIL_BOTTOM - 0.1} color="#231c1a" shadow={false} />
+            <Box size={[2.45, 0.3, 0.26]} at={[-0.13, -0.05, 0]} color={color} />
+            <mesh geometry={HORSE_HEAD} material={mat(color)} castShadow receiveShadow />
+            <Box size={[0.16, 0.31, 0.27]} at={[0.72, -0.055, 0]} color={cream} shadow={false} />
+            <Cyl r={0.08} h={1.0} at={[-PUMP.tail, 0, 0]} rot={[Math.PI / 2, 0, 0]} color="#39424a" low center />
           </Static>
         </group>
-        <group ref={jet} position={[0, SLICE.top + 0.1 + MAST, 0]}>
+        <group ref={arms}>
           <Static moving>
-            <Cone r={0.13} h={0.75} color="#231c1a" />
+            {[-0.46, 0.46].map((z) => (
+              <group key={z}>
+                <Box size={[0.09, PUMP.arm, 0.07]} at={[0, 0, z]} color={cream} />
+                <Cyl r={0.09} h={0.12} at={[0, 0, z]} rot={[Math.PI / 2, 0, 0]} color="#39424a" low center />
+              </group>
+            ))}
           </Static>
         </group>
-        <group ref={pipe} position={[0, DRILL.up, 0]}>
+        <group ref={crank} position={[PUMP.crankX, PUMP.crankY, 0]}>
           <Static moving>
-            <Box size={[0.26, 0.2, 0.24]} at={[0, DRILL.long - 0.05, 0]} color="#f2b632" />
+            {[-0.34, 0.34].map((z) => (
+              <group key={z}>
+                <Box size={[0.8, 0.18, 0.09]} at={[0.24, -0.09, z]} color="#39424a" />
+                {/* the heavy weights that balance the rod */}
+                <Box size={[0.36, 0.62, 0.14]} at={[0.5, -0.31, z]} color={color} rounded={0.06} />
+              </group>
+            ))}
           </Static>
-          <group ref={turning}>
-            <Static moving>
-              {/* square, with collars, so you can see it turn */}
-              <Box size={[0.1, DRILL.long - 0.14, 0.1]} at={[0, 0.14, 0]} color="#dfe4e6" />
-              {[0.5, 0.98, 1.46].map((y) => (
-                <Box key={y} size={[0.16, 0.09, 0.16]} at={[0, y, 0]} color="#7b868d" shadow={false} />
-              ))}
-              {/* the bit, point down */}
-              <mesh geometry={GEO.cone} material={mat('#f2b632')} position={[0, 0.08, 0]} rotation={[Math.PI, 0, 0]} scale={[0.15, 0.22, 0.15]} />
-              {[0, 1, 2].map((i) => (
-                <Box key={i} size={[0.05, 0.1, 0.3]} at={[0, 0.13, 0]} rot={[0, (i * Math.PI) / 3, 0]} color="#c98e1f" shadow={false} />
-              ))}
-            </Static>
-          </group>
         </group>
-        <Many ref={gush} args={[GEO.ball, mat('#231c1a'), GUSH]} count={0} frustumCulled={false} />
+        <group ref={cable} position={[well, 1.86, 0]}>
+          <Static moving>
+            {[-0.09, 0.09].map((z) => (
+              <Cyl key={z} r={0.025} h={1} at={[0.01, 0, z]} color="#2c2c34" low shadow={false} />
+            ))}
+          </Static>
+        </group>
+        <group ref={rod} position={[well, 1.86, 0]}>
+          <Static moving>
+            <Box size={[0.16, 0.1, 0.36]} at={[0, -0.05, 0]} color="#f2b632" />
+            <Cyl r={0.04} h={1.1} at={[0, -1.1, 0]} color="#dfe4e6" low />
+          </Static>
+        </group>
+        <group ref={oil} position={[well, TAP.y - 0.14 - TAP.long + 0.14, TAP.z]}>
+          <Static moving>
+            <Cyl r={0.055} h={TAP.long - 0.14} color={CRUDE} low shadow={false} />
+          </Static>
+        </group>
       </group>
     </group>
   );

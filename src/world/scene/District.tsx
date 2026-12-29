@@ -17,7 +17,7 @@ import { LightPool } from '../effects/LightPool';
 import { ACTIVITY_INTENSITY, agentCount, createMotion, MotionContext, useMotion } from '../motion';
 import { ambient, wobble } from '../calm';
 import { Many } from '../movers';
-import { ConcreteMixer, DrilledGround, SackField } from './landmarks';
+import { ConcreteMixer, Pumpjack, SackField } from './landmarks';
 
 /*
  * A district's shared life (SPEC §11), in its park: a landmark that works
@@ -109,7 +109,7 @@ function Landmark({ id, color }: { id: SectorId; color: string }) {
     case 'banks':
       return <MoneyPot color={color} />;
     case 'oil':
-      return <DrilledGround color={color} />;
+      return <Pumpjack color={color} />;
     case 'cement':
       return <ConcreteMixer color={color} />;
     case 'tech':

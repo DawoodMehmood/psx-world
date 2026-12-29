@@ -709,9 +709,9 @@ The first campus was black sheds with blinking cubes, offices that looked like f
 
 The water tower, the flare tower and the thin wheat were the oldest landmarks and said little about their sectors. The later ones share one idea, a giant everyday thing that tells the sector's story and moves, so these now do too (`scene/landmarks.tsx`):
 
-- **Cement:** the tilting concrete mixer of every building site. Its mouth faces the camera, so the wet concrete shows; the toothed ring and the blades inside show that it turns (stripes on a drum looked like candy).
+- **Cement:** the tilting concrete mixer of every building site. It stands turned aside, so both its body and the wet concrete in its mouth show (facing the camera, it was only a round front); the toothed ring and the blades inside show that it turns (stripes on a drum looked like candy).
 - **Fertilizer:** a giant open sack in a round wheat field. A harvester cuts its way round and spreads white grains, and the wheat behind it grows from stubble to gold by the time it returns, so nothing ever jumps back to the start.
-- **Oil and gas:** a slice of the ground, its rock layers bent up in the middle, which is what traps oil in reality. The rig drills down a slot to the oil, it gushes, and the well starts again.
+- **Oil and gas:** a giant nodding pumpjack. The crank, arms, beam and rod are a true linkage, and each lift of the rod sends oil into a barrel. Two others were built first and turned down by the user: a cutaway of the ground with a rig drilling into it (a landmark stands on the surface, so showing what is under it made no sense) and a giant barrel gushing oil.
 
 ## 12. Items to tune by eye, and open questions
 
