@@ -112,31 +112,43 @@ export function oilFootprints(): Rect[] {
 // ── tech ─────────────────────────────────────────────────────────────────────
 
 export const TECH = {
-  hq: { at: [2.2, 2.2] },
-  office: { at: [1.6, 7.8] },
-  dc: [
-    [6.6, 4.8],
-    [6.6, 8.4],
-    [6.6, 12.4],
+  hq: { at: [2.1, 2.1], w: 3.6, d: 3.6 },
+  /** Data centers: slots 0 and 3. */
+  dataCenters: [
+    [6.8, 1.5],
+    [7.3, 12.5],
   ],
-  cafe: { at: [10.0, 6.8] },
-  /** Rooftop cooling units the level-6 upgrade puts on every data center. */
-  /** Where the delivery-drone light show forms: above the HQ. */
-  show: [2.2, 2.2],
+  dataCenter: { w: 4.6, d: 2.0, h: 1.6 },
+  mast: { at: [10.3, 1.1], w: 1.4, d: 1.4 },
+  /** The coding studio, there from the start. */
+  studio: { at: [6.7, 4.6], w: 5.1, d: 2.0 },
+  /** The second office, slot 1. */
+  office: { at: [1.8, 8.0], w: 2.8, d: 3.2 },
+  /** The phone shop, or a software company's second studio: slot 2. */
+  shop: { at: [7.0, 8.2], w: 5.0, d: 2.2 },
+  cafe: { at: [10.45, 6.95] },
+  /** Satellite dishes, slot 4. */
+  dishes: { at: [10.6, 12.4], w: 1.5, d: 2.4 },
+  /** The cricket pitch, slot 5. */
+  cricket: { at: [2.6, 12.0], w: 4.3, d: 3.0 },
+  /** Where the drone light show forms: above the head office. */
+  show: [2.1, 2.1],
 } as const;
 
 export function techFootprints(): Rect[] {
+  const of = (name: string, p: { at: readonly [number, number]; w: number; d: number }) => rect(name, p.at[0], p.at[1], p.w, p.d);
   return [
-    rect('HQ', TECH.hq.at[0], TECH.hq.at[1], 4.0, 4.0),
-    rect('mast', 9.4, 1.0, 1.4, 1.4),
-    rect('office block', TECH.office.at[0], TECH.office.at[1], 2.6, 3.6),
-    ...TECH.dc.map((p, i) => rect(`data center ${i}`, p[0], p[1], 4.6, i ? 2.1 : 1.9)),
-    rect('lab dome', 2.1, 12.0, 2.9, 2.9),
-    rect('dish farm', 10.2, 12.8, 2.4, 2.4),
-    rect('cafe and parasols', TECH.cafe.at[0], TECH.cafe.at[1] + 0.85, 2.1, 2.3),
-    rect('tree a', 3.6, 9.9, 0.8, 0.8),
-    rect('tree b', 4.4, 10.6, 0.8, 0.8),
-    rect('tree c', 9.2, 10.6, 0.8, 0.8),
+    of('head office', TECH.hq),
+    of('phone tower', TECH.mast),
+    ...TECH.dataCenters.map((at, i) => of(`data center ${i}`, { at, w: TECH.dataCenter.w + 0.1, d: TECH.dataCenter.d + 0.1 })),
+    of('coding studio', TECH.studio),
+    of('second office', TECH.office),
+    of('shop', TECH.shop),
+    rect('cafe and parasols', TECH.cafe.at[0], TECH.cafe.at[1] + 0.7, 1.7, 2.7),
+    of('dishes', TECH.dishes),
+    of('cricket pitch', TECH.cricket),
+    rect('tree a', 0.85, 5.1, 0.8, 0.8),
+    rect('tree b', 3.75, 8.6, 0.8, 0.8),
     ...bays(),
   ];
 }

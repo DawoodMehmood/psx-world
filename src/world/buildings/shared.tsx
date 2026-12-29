@@ -280,16 +280,19 @@ export function ActivityWindows(props: {
   closed?: boolean;
   litColor?: string;
   darkColor?: string;
+  /** How much of its share of the wall each window takes, across and up. */
+  fill?: number;
+  tall?: number;
   /** Dev only: where this element is written, put there by the asset editor's Vite plugin. */
   __src?: string;
 }) {
-  const { at, w, d, floors, floorHeight = 1, baseHeight = 0.6, cols = 3, seed = 1, closed = false, litColor = WIN_LIT, darkColor = WIN_DARK, __src } = useDraft(props);
+  const { at, w, d, floors, floorHeight = 1, baseHeight = 0.6, cols = 3, seed = 1, closed = false, litColor = WIN_LIT, darkColor = WIN_DARK, fill = 0.55, tall = 0.5, __src } = useDraft(props);
   const motion = useMotion();
   const litMesh = useRef<InstancedMesh>(null);
   const darkMesh = useRef<InstancedMesh>(null);
   const windows = useMemo(() => {
     const out: { pos: Vec3; size: Vec3; threshold: number }[] = [];
-    const winH = floorHeight * 0.5;
+    const winH = floorHeight * tall;
     for (const face of ['x', 'z'] as const) {
       const span = face === 'x' ? d : w;
       const step = span / cols;
@@ -299,14 +302,14 @@ export function ActivityWindows(props: {
           const y = at[1] + baseHeight + f * floorHeight + winH / 2;
           const threshold = fract(Math.sin((f * 31 + c * 7 + seed * 13 + (face === 'x' ? 0 : 101)) * 12.9898) * 43758.5453);
           const pos: Vec3 = face === 'x' ? [at[0] + w / 2 + 0.01, y, at[2] + offset] : [at[0] + offset, y, at[2] + d / 2 + 0.01];
-          const size: Vec3 = face === 'x' ? [0.06, winH, step * 0.55] : [step * 0.55, winH, 0.06];
+          const size: Vec3 = face === 'x' ? [0.06, winH, step * fill] : [step * fill, winH, 0.06];
           out.push({ pos, size, threshold });
         }
       }
     }
     // sorted by threshold: the lit windows are always a prefix of this order
     return out.sort((a, b) => a.threshold - b.threshold);
-  }, [at, w, d, floors, floorHeight, baseHeight, cols, seed]);
+  }, [at, w, d, floors, floorHeight, baseHeight, cols, seed, fill, tall]);
   const lit = mat(litColor, 0.6);
   const dark = mat(darkColor);
   // The lit mesh holds the windows in threshold order and the dark mesh holds them in reverse, so showing the first k of

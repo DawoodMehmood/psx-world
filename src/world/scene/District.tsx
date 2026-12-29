@@ -1,6 +1,6 @@
-import { useMemo, useRef } from 'react';
+import { useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { BufferGeometry, CatmullRomCurve3, CylinderGeometry, Float32BufferAttribute, LatheGeometry, MeshStandardMaterial, Object3D, TubeGeometry, Vector2, Vector3, type Group, type InstancedMesh } from 'three';
+import { BufferGeometry, CatmullRomCurve3, Color, CylinderGeometry, Float32BufferAttribute, LatheGeometry, MeshBasicMaterial, MeshStandardMaterial, Object3D, TubeGeometry, Vector2, Vector3, type Group, type InstancedMesh } from 'three';
 import { center, districtRect, inflate, LANES_IN, LOT_SIZE, parkRect } from '../../config/layout';
 import type { SectorDefinition, SectorId } from '../../config/sectors';
 import type { SectorMood } from '../../engine/types';
@@ -9,7 +9,6 @@ import { useWorldStore } from '../../store/useWorldStore';
 import { COIN, COIN_PAINT, CoinStack, GOLD } from '../buildings/money';
 import { CROSS_GREEN } from '../buildings/packs';
 import { WindTurbine } from '../buildings/PowerPlant';
-import { Antenna } from '../buildings/TechCampus';
 import { Ball, Blob, Box, Car, Cone, Cyl, GEO, mat, Rope, type Vec3 } from '../kit';
 import { FountainWater } from '../FountainWater';
 import { Static, StaticScope } from '../Static';
@@ -114,11 +113,7 @@ function Landmark({ id, color }: { id: SectorId; color: string }) {
     case 'cement':
       return <WaterTower color={color} />;
     case 'tech':
-      return (
-        <group scale={1.25}>
-          <Antenna at={[0, 0]} />
-        </group>
-      );
+      return <BigComputer color={color} />;
     case 'power':
       return <WindTurbine at={[0, 0]} height={6.4} blade={2.6} accent={color} />;
     case 'fertilizer':
@@ -565,6 +560,92 @@ function MoneyPot({ color }: { color: string }) {
             <mesh geometry={COIN} material={COIN_PAINT} scale={FLIP.r} castShadow />
           </group>
         </group>
+      </group>
+    </group>
+  );
+}
+
+const CODE_LINES = [0.62, 0.9, 0.5, 0.76, 0.34, 0.84];
+const CODE_INDENT = [0, 0.12, 0.24, 0.24, 0.12, 0];
+const KEY_ROWS = 3;
+const KEY_COLS = 9;
+const CODE_INKS = ['#7ef0a8', '#ffd76a', '#8fd0ff', '#ff9ec4', '#ffffff', '#7ef0a8'];
+const CODE_PAINT = new MeshBasicMaterial({ color: '#ffffff', toneMapped: false });
+const at3 = new Object3D();
+
+/** Tech: a giant old desktop computer writing its own program. The keys go down one after another and the code grows on the screen, faster when the district is busy. */
+function BigComputer({ color }: { color: string }) {
+  const motion = useMotion();
+  const code = useRef<InstancedMesh>(null);
+  const keys = useRef<InstancedMesh>(null);
+  useLayoutEffect(() => {
+    const c = new Color();
+    CODE_INKS.forEach((ink, i) => code.current?.setColorAt(i, c.set(ink)));
+    code.current?.setColorAt(CODE_LINES.length, c.set('#ffffff'));
+    if (code.current?.instanceColor) code.current.instanceColor.needsUpdate = true;
+  }, []);
+  useFrame(() => {
+    if (!code.current || !keys.current) return;
+    // six lines, a moment to read them, then a clean screen
+    const typed = ((motion.t * 0.1) % 1) * (CODE_LINES.length + 1.5);
+    const line = Math.min(CODE_LINES.length - 1, Math.floor(typed));
+    const place = (m: InstancedMesh, i: number) => {
+      at3.updateMatrix();
+      m.setMatrixAt(i, at3.matrix);
+    };
+    at3.rotation.set(0, 0, 0);
+    let end = 0;
+    CODE_LINES.forEach((len, i) => {
+      // letters come one at a time, so the line grows in steps
+      const f = Math.floor(Math.min(1, Math.max(0, typed - i)) * 12) / 12;
+      const w = len * 1.35 * f;
+      if (i === line) end = w;
+      at3.position.set(-0.82 + CODE_INDENT[i] * 1.2 + w / 2, 2.74 - i * 0.2, 0.93);
+      at3.scale.set(Math.max(w, 0.0001), 0.09, 0.02);
+      place(code.current!, i);
+    });
+    at3.position.set(-0.82 + CODE_INDENT[line] * 1.2 + end + 0.08, 2.74 - line * 0.2, 0.93);
+    at3.scale.set(0.06, 0.13, 0.02);
+    place(code.current, CODE_LINES.length);
+    code.current.instanceMatrix.needsUpdate = true;
+    const letter = Math.floor(typed * 12);
+    const typing = typed < CODE_LINES.length;
+    for (let i = 0; i < KEY_ROWS * KEY_COLS; i++) {
+      const down = typing && i === (letter * 11) % (KEY_ROWS * KEY_COLS);
+      at3.position.set(-0.88 + (i % KEY_COLS) * 0.22, (down ? 0.4 : 0.46) + (KEY_ROWS - 1 - Math.floor(i / KEY_COLS)) * 0.03, 1.12 + Math.floor(i / KEY_COLS) * 0.21);
+      at3.scale.set(0.18, 0.08, 0.17);
+      place(keys.current, i);
+    }
+    keys.current.instanceMatrix.needsUpdate = true;
+  });
+  const beige = '#eee3c9';
+  const shade = '#d3c5a5';
+  return (
+    <group>
+      <Static>
+        <Cyl r={2.05} h={0.14} color="#c9bda4" />
+        <Cyl r={1.95} h={0.14} at={[0, 0.14, 0]} color="#eee5d2" />
+      </Static>
+      <group rotation={[0, FACING, 0]}>
+        <Static>
+          {/* the box it stands on, with its disk drive and power light */}
+          <Box size={[2.5, 0.62, 1.5]} at={[0, 0.28, -0.1]} color={beige} rounded={0.06} />
+          <Box size={[0.9, 0.07, 0.03]} at={[0.6, 0.62, 0.66]} color="#3a3f44" shadow={false} />
+          <Box size={[0.9, 0.05, 0.03]} at={[0.6, 0.46, 0.66]} color={shade} shadow={false} />
+          <Box size={[0.12, 0.07, 0.03]} at={[-1.0, 0.6, 0.66]} color="#5cf2a0" glow={0.9} shadow={false} />
+          <Box size={[2.52, 0.09, 1.52]} at={[0, 0.8, -0.1]} color={color} shadow={false} />
+          {/* the screen */}
+          <Box size={[0.9, 0.22, 0.8]} at={[0, 0.88, -0.05]} color={shade} />
+          <Box size={[2.3, 2.0, 1.0]} at={[0, 1.1, 0.3]} color={beige} rounded={0.08} />
+          <Box size={[1.7, 1.5, 0.8]} at={[0, 1.3, -0.5]} color={shade} rounded={0.08} />
+          <Box size={[1.96, 1.48, 0.06]} at={[0, 1.44, 0.8]} color="#4a4f52" shadow={false} />
+          <Box size={[1.8, 1.32, 0.06]} at={[0, 1.52, 0.86]} color="#14283a" glow={0.3} shadow={false} />
+          <Cyl r={0.06} h={0.06} at={[0.9, 1.25, 0.82]} rot={[Math.PI / 2, 0, 0]} color={color} low center shadow={false} />
+          {/* the keyboard's tray */}
+          <Box size={[2.1, 0.16, 0.8]} at={[0, 0.28, 1.33]} color={shade} rounded={0.04} />
+        </Static>
+        <instancedMesh ref={code} args={[GEO.box, CODE_PAINT, CODE_LINES.length + 1]} frustumCulled={false} />
+        <instancedMesh ref={keys} args={[GEO.box, mat('#fbf5e4'), KEY_ROWS * KEY_COLS]} frustumCulled={false} />
       </group>
     </group>
   );

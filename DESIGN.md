@@ -208,16 +208,16 @@ Level 1 is the core site and always exists. **Footprint** (rows of the 14×14 lo
 
 | Lvl | Type | Adds |
 |---|---|---|
-| 1 | core | glass HQ, antenna, network line |
-| 2 | B | data centre |
-| 3 | U | HQ gains floors; antenna taller |
-| 4 | B + site | office block |
-| 5 | B | second data centre |
-| 6 | U | network line gains pulse nodes; cooling units on data centres |
-| 7 | B + site | lab dome |
-| 8 | B | third data centre |
-| 9 | B | dish farm |
-| 10 | U | sky bridge from HQ to office block; rooftop crown |
+| 1 | core | glass head office with a sign on its roof, coding studio, phone tower |
+| 2 | B | data center |
+| 3 | U | HQ gains 2 floors, taller phone tower |
+| 4 | B + site | second office, café |
+| 5 | B | phone shop (telecom, phones) or second coding studio (software) |
+| 6 | U | cooling units with turning fans on the data centers |
+| 7 | B + site | second data center |
+| 8 | B | satellite dishes |
+| 9 | B | staff cricket pitch |
+| 10 | U | glass bridge between the two offices |
 
 ### Power (power station)
 
@@ -388,7 +388,7 @@ Closure applies to the newest ⌈⅓⌉ (WEAK) of built **buildings**; upgrades 
 | **Banks** | front-most building closed: TO LET board, roof greyed | only the head office open; vault shut, cash machines out, garden dried out, pallets nearly empty, weeds |
 | **Oil & Gas** | newest pumpjack shut in: still, grey, red tag | only the first pumpjack runs; flare out, tanks rusting, dry scrub |
 | **Cement** | newest kiln line mothballed under tarp, no smoke; about a third of bays coned off | only the first kiln line; most bays closed; windows boarded, silos patched, weeds |
-| **Tech** | front-most building closed: servers dark, TO LET board | only the HQ open; café shut, lawn overgrown |
+| **Tech** | front-most building closed: servers dark, TO LET board | only the HQ and the first coding studio open; café shut, lawn overgrown |
 | **Power** | newest generator hall shut down: grey, dark, red tag; newest cooling tower cold | only the first hall and cooling tower run; weeds |
 | **Fertilizer** | newest bagging hall shut down: grey, dark, red tag; newest ammonia sphere rusting | only the first hall runs; spheres rusted, crop withered, weeds |
 | **Automobiles** | newest hall shut down: grey, dark, red tag; fewer vehicles on the line | only the first hall runs; unsold vehicles under dust sheets, showroom dark, track empty, weeds |
@@ -407,7 +407,7 @@ All archetypes also cone off bays and reduce the crew in proportion.
 | **Banks** | the vault opens rarely, few people, a cash van parked | the vault opens again and again, queues at the hall and cash machines, vans and cars in every bay, nearly all windows lit |
 | **Oil & Gas** | pumpjacks nodding slowly, small flare | pumpjacks fast, big flare, tankers in every bay |
 | **Cement** | slow conveyor, one truck parked | fast conveyor, trucks in every bay, kiln glow, thick smoke |
-| **Tech** | rare data pulses on the network line | rapid pulses, lit server windows, delivery drones over the HQ |
+| **Tech** | a couple of people coding, few server lights | every desk taken, code filling the screens, servers blinking fast, shoppers in the phone shop |
 | **Power** | thin steam, a rare spark on the lines | thick steam, fast generator fans, sparks racing on the lines, coal trucks in every bay |
 | **Fertilizer** | a trickle of pellets, few sacks on the belts | pellets streaming, full belts, sack trucks in every bay |
 | **Automobiles** | a couple of vehicles on a slow line | a full line, fast robots and lift, test drivers out, transporters in every bay |
@@ -424,7 +424,7 @@ All archetypes also cone off bays and reduce the crew in proportion.
 | **Banks** | a fountain of gold coins from the head office's roof, banknotes fluttering down | a gust blowing banknotes off across the site |
 | **Oil & Gas** | a gusher shooting up from the wellhead | black smoke column |
 | **Cement** | confetti and bright kiln glow | dust cloud over the yard |
-| **Tech** | drone light show | rain cloud; partial window blackout |
+| **Tech** | drone light show | error windows popping open; partial blackout |
 | **Power** | arcs of electricity from the pylon to the transformer | power cut: windows dark, steam and sparks stop |
 | **Fertilizer** | a beanstalk up the prilling tower, green and gold confetti | a cloud of yellow-green gas over the yard |
 | **Automobiles** | the new vehicles race round a loop of road in the sky, chequered-flag confetti | the vehicles in the yard break down: steam, hazard lights |
@@ -568,7 +568,7 @@ Each step ends with tests and a build.
 - **Event poles** (`effects/posts.ts`): each site now picks its pole spots from its own footprints: the true corner when free, otherwise the nearest free spot on the pad's edge. Only the front-left and back-right corners are free on banks and oil; tech's front-left is blocked at tiers 2 and 3. A test checks all four sectors at every depth.
 - **Banks** (rebuilt since, see below): level 3 = HQ +2 floors and a plaza fountain; level 6 = second tower +2 floors and planters along the plaza; level 10 = glass sky bridge HQ to second tower and a gold crown on the HQ. Hard moves: gold confetti up; sirens and a rain cloud over the plaza down.
 - **Oil:** the derrick shows size with bands (like cement). Level 3 = taller derrick; level 6 = taller flare with a bigger burner and flame; level 10 = the control hut becomes a two-storey control centre with a radio mast, plus floodlights round the yard. Hard moves: a gusher up; sirens and a tall black smoke column down.
-- **Tech:** level 3 = HQ +2 floors and a taller mast; level 6 = relay nodes on the network line and turning cooling fans on every data center roof; level 10 = glass bridge HQ to office block and a lit crown ring on the HQ roof. Hard moves: a drone light show up; sirens, a rain cloud and part of the windows going dark (`motion.blackout`) down. The network line's pulses are now evenly spaced like cement's belt.
+- **Tech** (since rebuilt, see "Tech, rebuilt"): level 3 = HQ +2 floors and a taller mast; level 6 = relay nodes on the network line and turning cooling fans on every data center roof; level 10 = glass bridge HQ to office block and a lit crown ring on the HQ roof. Hard moves: a drone light show up; sirens, a rain cloud and part of the windows going dark (`motion.blackout`) down. The network line's pulses are now evenly spaced like cement's belt.
 - Not yet checked by eye: how the sky bridges, planters and bridge/crown details read at the normal zoom; the demo scenarios never take oil or tech to level 10, so I forced that state to look at it.
 
 ### The lab (built)
@@ -685,6 +685,18 @@ The user was not happy with the first bank sector (three plain towers and a plaz
 - **Sound:** a note-counting machine (a soft motor runs up, dry flicks of paper no two alike, then the stack tapped square), a coin dropped that bounces and settles, a handful poured into a tray, a little typing and a counter bell. The motor's note never flutters at the notes' speed, or it would be a person blowing "brrr". Asked for by the user.
 - **Coins carry a dollar sign,** the user's choice over a star. It is on both faces, so it reads the right way round from either side.
 - **Events never show a run on the bank:** these are real companies' names.
+
+### Tech, rebuilt (29 December 2026)
+
+The first campus was black sheds with blinking cubes, offices that looked like flats and a line of glowing balls nobody could name. It was designed again after the banks.
+
+- **You can see the work.** The coding studio (`CodingStudio` in `buildings/glassRooms.tsx`) has glass walls and a glass roof, because the camera looks down into it. People sit with their backs to the camera, so their screens face it; code grows on the screens line by line. More desks fill the busier the company is.
+- **What a company does** (`tech`: software, telecom or phones) shows on its roof sign (`</>`, signal bars, a phone) and at level 5: telecom and phone companies open a phone shop, a software company a second studio, since it has nothing to sell over a counter.
+- **The data center** is a plain white hall with one long window onto racks of servers. The phone tower sends out rings of signal.
+- **One playful thing:** the staff's cricket pitch at level 9. The ball follows a full round: run-up, bounce, hit, catch, throw back.
+- **Landmark:** a giant old desktop computer whose keys go down one by one while code types itself on the screen.
+- **Hard moves:** the drone show stays. Down, error windows pop open over the campus instead of the rain cloud, which other sectors had too.
+- Dropped: the network line, the lab dome, the crown on the roof and the everyday drones.
 
 ## 12. Items to tune by eye, and open questions
 

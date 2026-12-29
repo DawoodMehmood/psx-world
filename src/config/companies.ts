@@ -15,6 +15,9 @@ export type Doses = 'pills' | 'capsules' | 'syrup' | 'vials';
 /** What a steel mill makes: it shows at the end of its rolling line, in its yard and on its trucks. */
 export type Steel = 'coils' | 'bars' | 'pipes' | 'beams';
 
+/** What a tech company does: it shows on its roof sign, and whether it has a phone shop or a second studio of coders. */
+export type Tech = 'software' | 'telecom' | 'phones';
+
 /** What a fuel company sells: it shows in its main tank, in its yard and on its trucks. `gas` is a pipeline network, `cylinders` bottled gas, `oils` engine oil. */
 export type Fuel = 'petrol' | 'gas' | 'cylinders' | 'oils';
 
@@ -40,6 +43,8 @@ export interface CompanyDefinition {
   steel?: Steel;
   /** Fuel companies only: what it sells. */
   fuel?: Fuel;
+  /** Tech companies only: what it does. */
+  tech?: Tech;
 }
 
 type RawCompany = Omit<CompanyDefinition, 'scale' | 'accent' | 'archetype'> & { accent?: string };
@@ -94,11 +99,11 @@ const RAW_COMPANIES: RawCompany[] = [
   { ticker: 'SYS', name: 'Systems Limited', sectorId: 'tech', marketCap: 167, accent: '#6a4fd8', sharesOutstanding: 1530982855 },
   { ticker: 'TRG', name: 'TRG Pakistan', sectorId: 'tech', marketCap: 28, accent: '#e0508f', sharesOutstanding: 545390665 },
   { ticker: 'AVN', name: 'Avanceon', sectorId: 'tech', marketCap: 10.4, accent: '#24a7c9', sharesOutstanding: 429667346 },
-  { ticker: 'PTC', name: 'Pakistan Telecom (PTCL)', sectorId: 'tech', marketCap: 168.5, sharesOutstanding: 3774000000 },
-  { ticker: 'AIRLINK', name: 'Air Link Communication', sectorId: 'tech', marketCap: 43.5, sharesOutstanding: 395269231 },
+  { ticker: 'PTC', name: 'Pakistan Telecom (PTCL)', sectorId: 'tech', marketCap: 168.5, tech: 'telecom', sharesOutstanding: 3774000000 },
+  { ticker: 'AIRLINK', name: 'Air Link Communication', sectorId: 'tech', marketCap: 43.5, tech: 'phones', sharesOutstanding: 395269231 },
   { ticker: 'NETSOL', name: 'NetSol Technologies', sectorId: 'tech', marketCap: 10.4, sharesOutstanding: 89836923 },
-  { ticker: 'WTL', name: 'Worldcall Telecom', sectorId: 'tech', marketCap: 6.7, sharesOutstanding: 4982289186 },
-  { ticker: 'TELE', name: 'Telecard', sectorId: 'tech', marketCap: 2.5, sharesOutstanding: 338625000 },
+  { ticker: 'WTL', name: 'Worldcall Telecom', sectorId: 'tech', marketCap: 6.7, tech: 'telecom', sharesOutstanding: 4982289186 },
+  { ticker: 'TELE', name: 'Telecard', sectorId: 'tech', marketCap: 2.5, tech: 'telecom', sharesOutstanding: 338625000 },
 
   // power generation and distribution (price × shares, dps.psx.com.pk, 28 Dec 2026)
   { ticker: 'HUBC', name: 'Hub Power Company', sectorId: 'power', marketCap: 271.2, accent: '#e2552f', sharesOutstanding: 1297154400 },

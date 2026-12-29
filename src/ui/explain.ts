@@ -33,10 +33,10 @@ const ACTIVITY_LOOK: Record<Archetype, Record<Activity, string>> = {
     FRENZY: 'everything pumping flat out, a big flare, tankers in every bay',
   },
   tech: {
-    QUIET: 'rare data pulses, few lit windows',
-    NORMAL: 'steady data pulses and server lights',
-    BUSY: 'rapid pulses, blinking servers, drones out',
-    FRENZY: 'pulses racing, every window lit, a swarm of drones',
+    QUIET: 'a couple of people coding, few server lights and lit windows',
+    NORMAL: 'people coding at their desks, server lights blinking',
+    BUSY: 'most desks taken, code filling the screens, servers blinking fast',
+    FRENZY: 'every desk taken, servers flashing, nearly every window lit',
   },
   power: {
     QUIET: 'thin steam, few lit windows, a rare spark on the lines',
@@ -103,8 +103,8 @@ const DECLINE_LOOK: Record<Archetype, Partial<Record<Health, string>>> = {
     STRUGGLING: 'only the first pumpjack runs, the flare is out, the tanks are rusting and scrub grows in the yard',
   },
   tech: {
-    WEAK: 'the front-most building has gone dark with a TO LET board, a courier bay is coned off and fewer people are around',
-    STRUGGLING: 'only the HQ stays open, the data centers are dark, the café is shut and the lawn is overgrown',
+    WEAK: 'the front-most building has gone dark with a TO LET board, a van bay is coned off and fewer people are around',
+    STRUGGLING: 'only the head office and the first coding studio stay open, the servers are dark, the café is shut and the lawn is overgrown',
   },
   power: {
     WEAK: 'the newest generator hall is shut down, a cooling tower has gone cold, a truck bay is closed and the crew is cut back',

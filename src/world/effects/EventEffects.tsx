@@ -12,6 +12,7 @@ import { useMotion } from '../motion';
 import { blink, effectTime, isCalm, particles, useCalm, wobble } from '../calm';
 import { Fleet, paints, type ProductKind } from '../buildings/products';
 import { cloths, RIBBON } from '../buildings/TextileMill';
+import { painted } from '../buildings/glassRooms';
 import { COIN, COIN_PAINT, NOTES } from '../buildings/money';
 import { COOKING, PACK_PAINT, packShape } from '../buildings/packs';
 import { BANK, FERT, FOOD, FUEL, OIL, PHARMA, POWER, TECH, TEX, yardSpots } from '../buildings/siteFootprints';
@@ -38,7 +39,7 @@ const SECTOR_EFFECTS: Partial<Record<Archetype, Partial<Record<EventType, (p: Ef
   cement: { BIG_UP: KilnCheer, BIG_DOWN: DustStorm },
   bank: { BIG_UP: MoneyFountain, BIG_DOWN: NotesBlownAway },
   oil: { BIG_UP: Gusher, BIG_DOWN: SmokeColumn },
-  tech: { BIG_UP: DroneShow, BIG_DOWN: CampusStorm },
+  tech: { BIG_UP: DroneShow, BIG_DOWN: ErrorWindows },
   power: { BIG_UP: Surge, BIG_DOWN: PowerCut },
   fertilizer: { BIG_UP: Beanstalk, BIG_DOWN: GasLeak },
   auto: { BIG_UP: SkyLoop, BIG_DOWN: Breakdown },
@@ -600,13 +601,50 @@ function useBlackout() {
   );
 }
 
-/** Tech, big move down: the sirens, a rain cloud over the campus, and part of the windows go dark while it lasts. */
-function CampusStorm(p: EffectProps) {
+/** An error message as a window on a screen, 1.5 wide and standing on y = 0: a red bar, a cross, and lines nobody reads. */
+const ERROR_WINDOW = painted([
+  [GEO.box, [1.56, 1.06, 0.05], [0, 0.5, -0.01], '#3a4148'],
+  [GEO.box, [1.5, 1.0, 0.06], [0, 0.5, 0], '#f4f5f3'],
+  [GEO.box, [1.5, 0.22, 0.07], [0, 0.89, 0], '#e0443a'],
+  [GEO.box, [0.12, 0.12, 0.08], [0.64, 0.89, 0], '#ffffff'],
+  [GEO.cylLow, [0.17, 0.08, 0.17], [-0.5, 0.52, 0], '#f4f5f3'],
+  [GEO.box, [0.09, 0.4, 0.08], [-0.48, 0.52, 0], '#e0443a'],
+  [GEO.box, [0.09, 0.09, 0.08], [-0.48, 0.23, 0], '#e0443a'],
+  [GEO.box, [0.75, 0.07, 0.08], [0.18, 0.62, 0], '#9aa3a8'],
+  [GEO.box, [0.55, 0.07, 0.08], [0.08, 0.48, 0], '#9aa3a8'],
+  [GEO.box, [0.42, 0.17, 0.08], [0.4, 0.19, 0], '#c3cacd'],
+]);
+
+/** Tech, big move down: the sirens, part of the lights go dark, and error windows open over the campus one after another. */
+function ErrorWindows(p: EffectProps) {
   useBlackout();
+  const { magnitude, seed, size, depth } = p;
+  const mesh = useRef<InstancedMesh>(null);
+  const n = particles(Math.round(6 + magnitude * 6), useCalm());
+  const spots = useMemo(() => {
+    const rng = createRng(seed + 71);
+    return Array.from({ length: n }, (_, i) => ({ x: (((i * 0.618 + rng() * 0.15) % 1) - 0.5) * (size - 3), z: (((i * 0.755 + rng() * 0.15) % 1) - 0.5) * (depth - 2), y: 2.2 + rng() * 2.4 }));
+  }, [n, seed, size, depth]);
+  useFrame(({ clock }) => {
+    const m = mesh.current;
+    if (!m) return;
+    const t = effectTime(clock.elapsedTime);
+    spots.forEach(({ x, y, z }, i) => {
+      const f = isCalm() ? 0.5 : (t * 0.16 + i / n) % 1;
+      // it snaps open, stays, and snaps shut
+      const open = Math.min(1, f * 14, (1 - f) * 14);
+      dummy.position.set(x, y, z);
+      dummy.rotation.set(0, Math.PI / 4, 0);
+      dummy.scale.set(Math.max(open, 0.0001), Math.max(open, 0.0001), 1);
+      dummy.updateMatrix();
+      m.setMatrixAt(i, dummy.matrix);
+    });
+    m.instanceMatrix.needsUpdate = true;
+  });
   return (
     <>
       <Alarm {...p} smoke={false} />
-      <RainCloud {...p} />
+      <instancedMesh ref={mesh} args={[ERROR_WINDOW, PACK_PAINT, n]} frustumCulled={false} />
     </>
   );
 }

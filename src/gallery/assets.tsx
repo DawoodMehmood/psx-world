@@ -90,7 +90,7 @@ function SitePreview({ archetype, ctx }: { archetype: Archetype; ctx: StateCtx }
   const slots = useMemo<SlotState[]>(() => Array.from({ length: 6 }, () => ({ stage: ctx.slotStage, paused: ctx.paused })), [ctx.slotStage, ctx.paused]);
   const upgrades = useMemo<SlotState[]>(() => Array.from({ length: 3 }, () => ({ stage: ctx.upgradeStage, paused: ctx.paused })), [ctx.upgradeStage, ctx.paused]);
   const buildings = useMemo(
-    () => <Buildings scale={ctx.scale} accent={ctx.accent} seed={3} health={ctx.health} tier={ctx.tier} slots={slots} upgrades={upgrades} makes={COMPANY_BY_TICKER[ctx.company]?.makes} packs={COMPANY_BY_TICKER[ctx.company]?.packs} doses={COMPANY_BY_TICKER[ctx.company]?.doses} steel={COMPANY_BY_TICKER[ctx.company]?.steel} fuel={COMPANY_BY_TICKER[ctx.company]?.fuel} />,
+    () => <Buildings scale={ctx.scale} accent={ctx.accent} seed={3} health={ctx.health} tier={ctx.tier} slots={slots} upgrades={upgrades} makes={COMPANY_BY_TICKER[ctx.company]?.makes} packs={COMPANY_BY_TICKER[ctx.company]?.packs} doses={COMPANY_BY_TICKER[ctx.company]?.doses} steel={COMPANY_BY_TICKER[ctx.company]?.steel} fuel={COMPANY_BY_TICKER[ctx.company]?.fuel} tech={COMPANY_BY_TICKER[ctx.company]?.tech} />,
     [Buildings, ctx.scale, ctx.accent, ctx.health, ctx.tier, ctx.company, slots, upgrades],
   );
   return (

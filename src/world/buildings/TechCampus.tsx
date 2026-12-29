@@ -1,17 +1,18 @@
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { CatmullRomCurve3, DoubleSide, Vector3, type Group, type Mesh } from 'three';
+import { DoubleSide, MeshBasicMaterial, MeshStandardMaterial, TorusGeometry, type Group, type Mesh } from 'three';
 import { SITE_TIERS } from '../../config/companies';
 import { HEALTH } from '../../engine/types';
-import { Van, Workers, type Lane } from '../agents';
-import { Box, Cone, Cyl, GEO, mat, Rope, Tree, type Vec3 } from '../kit';
-import { Static } from '../Static';
-import { agentCount, useMotion } from '../motion';
-import { ActivityWindows, BAY_Z, BayLines, BayVehicles, BUILD_W, ClosedBay, closedByDecline, isBuilt, openBays, Slots, TIER_BAYS, ToLet, upgradeDone, Weeds, type SlotDesign } from './shared';
-import { UpgradeSite } from '../construction/UpgradeSite';
-import { flowPhase } from '../flow';
 import { crewMax } from '../../engine/visual';
+import { OfficeWorker, Van, Workers, type Lane } from '../agents';
 import { blink, wobble } from '../calm';
+import { UpgradeSite } from '../construction/UpgradeSite';
+import { Ball, Box, Car, Cone, Cyl, GEO, mat, Rope, Tree, type Vec3 } from '../kit';
+import { useMotion } from '../motion';
+import { Static } from '../Static';
+import { CodingStudio, Pane, PhoneShop, RoofSign, ServerRacks } from './glassRooms';
+import { ActivityWindows, BAY_Z, BayLines, BayVehicles, BUILD_W, ClosedBay, closedByDecline, isBuilt, openBays, Slots, TIER_BAYS, ToLet, upgradeDone, Weeds, type SlotDesign } from './shared';
+import { TECH } from './siteFootprints';
 import { STOREY, techFloors, techTowerHeight } from './sitePlan';
 import type { ArchetypeProps } from './types';
 
@@ -19,120 +20,158 @@ import type { ArchetypeProps } from './types';
  * Tech campus on the shared plan (see shared.tsx): origin at the lot's back
  * corner, rows growing toward the camera, all on a lawn.
  *
- *   back corner     the glass HQ tower (tallest)
- *   back edge       the telecom mast, its network line running to the first data center
- *   row 1 front     pad: a data center, server lights facing the camera
- *   back-left edge  an office block (tier 2) and a glass lab dome (tier 3)
- *   rows 2 and 3    a data center each; a café (tier 2) and a dish farm (tier 3) by the courier bays
+ *   back edge   the glass head office with a sign on its roof saying what the
+ *               company does; a data center (level 2); the phone tower
+ *   row 1       the coding studio: people at their screens behind glass
+ *   row 2       a second office (level 4), and a phone shop, or a second studio
+ *               for a software company (level 5); a café by the bays
+ *   row 3       a second data center (7), satellite dishes (8) and a cricket
+ *               pitch for the staff (9)
  *
- * Activity drives the data pulses along the network line, the server lights,
- * lit windows and, when busy, delivery drones. Decline closes the front-most
- * buildings first: servers go dark and a TO LET board goes up. The HQ never closes.
+ * Activity drives the coders and what they type, the servers' lights, the rings
+ * of signal from the phone tower, shoppers and lit windows. Decline closes the
+ * front-most buildings first. The head office and the first studio never close.
  */
 
 /** The upgrades, in ladder order (levels 3, 6 and 10), as they show on a tech campus. */
 const TALL_HQ = 0;
-const RELAYS = 1;
+const COOLING = 1;
 const SKY_BRIDGE = 2;
 
 const LAWN = '#9ed98a';
-const HQ: [number, number] = [2.2, 2.2];
-const MAST: [number, number] = [9.4, 1.0];
-const DC1: [number, number] = [6.6, 4.8];
-const DC2: [number, number] = [6.6, 8.4];
-const DC3: [number, number] = [6.6, 12.4];
-const OFFICE: [number, number] = [1.6, 7.8];
-const DOME: [number, number] = [2.1, 12.0];
-const DISHES: [number, number] = [10.2, 12.8];
+const PATH = '#e9e6da';
+const GLASS_WALL = '#86cdee';
+const PANE_DARK = '#5fa9cf';
+const WHITE = '#f3f6f7';
+const SHUT = '#a7a196';
+const STEEL = '#aab4bc';
+const DARK = '#2c3742';
+
+const CARS = ['#e9e9ef', '#d65a5a', '#3a3f4a', '#f0c94a'];
 
 const LANES: Lane[][] = [
   [
-    [4.2, 0.6, 4.2, 3.6],
-    [10.9, 0.5, 10.9, 5.6],
+    [4.1, 3.1, 9.3, 3.1],
+    [2.1, 4.1, 2.1, 5.8],
+    [10.3, 2.3, 10.3, 5.8],
   ],
   [
-    [3.4, 6.2, 10.6, 6.2],
-    [10.9, 6.4, 10.9, 9.6],
+    [4.0, 6.4, 9.3, 6.4],
+    [3.8, 6.4, 3.8, 9.7],
   ],
   [
-    [3.6, 10.3, 10.6, 10.3],
-    [10.9, 10.4, 10.9, 13.6],
+    [5.0, 10.6, 11.1, 10.6],
+    [0.6, 10.0, 11.1, 10.0],
   ],
 ];
 
-const SLOTS: SlotDesign[] = [
-  {
-    at: DC1,
-    w: 4.6,
-    d: 1.9,
-    h: 1.8,
-    crane: [10.4, 4.8],
-    built: (p) => <DataCenter at={DC1} {...p} closed={closedFrom(p, 1)} />,
-    partial: () => <Box size={[4.4, 0.8, 1.7]} at={[DC1[0], 0, DC1[1]]} color="#9aa3ab" />,
-  },
-  {
-    at: OFFICE,
-    w: 2.6,
-    d: 3.6,
-    h: 4,
-    crane: [3.6, 6.4],
-    built: (p) => <OfficeBlock {...p} closed={closedFrom(p, 2)} />,
-    partial: () => <Box size={[1.4, 2.4, 2.2]} at={[OFFICE[0], 0, OFFICE[1]]} color="#c8c2b6" />,
-  },
-  {
-    at: DC2,
-    w: 4.6,
-    d: 2.1,
-    h: 1.8,
-    crane: [3.6, 9.6],
-    built: (p) => <DataCenter at={DC2} {...p} seed={p.seed + 4} closed={closedFrom(p, 3)} />,
-    partial: () => <Box size={[4.4, 0.8, 1.9]} at={[DC2[0], 0, DC2[1]]} color="#9aa3ab" />,
-  },
-  {
-    at: DOME,
-    w: 3.0,
-    d: 3.0,
-    h: 2.8,
-    crane: [4.0, 13.8],
-    built: (p) => <LabDome {...p} closed={closedFrom(p, 4)} />,
-    partial: () => <Cyl r={1.3} h={0.6} at={[DOME[0], 0, DOME[1]]} color="#c8c2b6" />,
-  },
-  {
-    at: DC3,
-    w: 4.6,
-    d: 2.1,
-    h: 1.8,
-    crane: [6.6, 10.6],
-    built: (p) => <DataCenter at={DC3} {...p} seed={p.seed + 8} closed={closedFrom(p, 5)} />,
-    partial: () => <Box size={[4.4, 0.8, 1.9]} at={[DC3[0], 0, DC3[1]]} color="#9aa3ab" />,
-  },
-  {
-    at: DISHES,
-    w: 2.4,
-    d: 2.4,
-    h: 2.2,
-    crane: [10.6, 10.8],
-    built: (p) => <DishFarm {...p} closed={closedFrom(p, 6)} />,
+/** Slot buildings in the order they close when health falls: front-most first. */
+const CLOSE_ORDER = [4, 3, 2, 1, 0];
+const closed = (p: ArchetypeProps, slot: number) => closedByDecline(p, slot, CLOSE_ORDER);
+
+const dataCenterSlot = (index: 0 | 1, slot: number, crane: [number, number]): SlotDesign => {
+  const at = TECH.dataCenters[index];
+  const { w, d, h } = TECH.dataCenter;
+  return {
+    at: [at[0], at[1]],
+    w,
+    d,
+    h,
+    crane,
+    built: (p) => <DataCenter at={at} {...p} seed={p.seed + index * 5} closed={closed(p, slot)} />,
     partial: () => (
-      <group position={[DISHES[0], 0, DISHES[1]]}>
-        {[
-          [-0.6, -0.5],
-          [0.5, 0.6],
-        ].map(([x, z]) => (
-          <Box key={x} size={[0.8, 0.3, 0.8]} at={[x, 0, z]} color="#8e9a9f" />
-        ))}
+      <group position={[at[0], 0, at[1]]}>
+        <Static>
+          <Box size={[w, 0.12, d]} color="#c3cbd0" />
+          <Box size={[w, 1.0, 0.14]} at={[0, 0.12, -d / 2 + 0.07]} color={WHITE} />
+          {[-0.45, -0.15, 0.15, 0.45].map((f) => (
+            <Box key={f} size={[0.12, 1.35, d - 0.2]} at={[f * w, 0.12, 0]} color={STEEL} />
+          ))}
+        </Static>
+      </group>
+    ),
+  };
+};
+
+const SLOTS: SlotDesign[] = [
+  dataCenterSlot(0, 0, [4.15, 3.1]),
+  {
+    at: [TECH.office.at[0], TECH.office.at[1]],
+    w: TECH.office.w,
+    d: TECH.office.d,
+    h: 4,
+    crane: [3.9, 6.3],
+    built: (p) => <SecondOffice {...p} closed={closed(p, 1)} />,
+    partial: () => (
+      <group position={[TECH.office.at[0], 0, TECH.office.at[1]]}>
+        <Static>
+          {[0, 1, 2].map((f) => (
+            <Box key={f} size={[2.6, 0.12, 3.0]} at={[0, 0.4 + f * STOREY, 0]} color="#d5dadd" />
+          ))}
+          {[-1.15, 1.15].flatMap((x) => [-1.35, 0, 1.35].map((z) => <Box key={`${x}${z}`} size={[0.14, 2.5, 0.14]} at={[x, 0, z]} color="#b9c2c8" />))}
+        </Static>
+      </group>
+    ),
+  },
+  {
+    at: [TECH.shop.at[0], TECH.shop.at[1]],
+    w: TECH.shop.w,
+    d: TECH.shop.d,
+    h: 1.4,
+    crane: [4.1, 9.7],
+    built: (p) => (
+      <>
+        {p.tech === 'telecom' || p.tech === 'phones' ? (
+          <PhoneShop at={TECH.shop.at} accent={p.accent} dull={closed(p, 2)} />
+        ) : (
+          <CodingStudio at={[TECH.shop.at[0], TECH.shop.at[1]]} accent={p.accent} seed={p.seed + 4} dull={closed(p, 2)} />
+        )}
+        {closed(p, 2) && <ToLet at={[TECH.shop.at[0] - 1.2, 0.35, TECH.shop.at[1] + TECH.shop.d / 2 + 0.04]} w={1.2} />}
+      </>
+    ),
+    partial: () => (
+      <group position={[TECH.shop.at[0], 0, TECH.shop.at[1]]}>
+        <Static>
+          <Box size={[TECH.shop.w, 0.08, TECH.shop.d]} color="#c3cbd0" />
+          {[-2.3, -1.15, 0, 1.15, 2.3].flatMap((x) => [-1, 1].map((s) => <Box key={`${x}${s}`} size={[0.09, 1.2, 0.09]} at={[x, 0, s * 0.95]} color={WHITE} />))}
+        </Static>
+      </group>
+    ),
+  },
+  dataCenterSlot(1, 3, [4.6, 10.4]),
+  {
+    at: [TECH.dishes.at[0], TECH.dishes.at[1]],
+    w: TECH.dishes.w,
+    d: TECH.dishes.d,
+    h: 1.8,
+    crane: [10.4, 10.6],
+    built: (p) => <Dishes {...p} closed={closed(p, 4)} />,
+    partial: () => (
+      <group position={[TECH.dishes.at[0], 0, TECH.dishes.at[1]]}>
+        <Static>
+          {[-0.6, 0.6].map((z) => (
+            <Cyl key={z} r={0.4} h={0.25} at={[0, 0, z]} color="#b9c2c8" />
+          ))}
+        </Static>
+      </group>
+    ),
+  },
+  {
+    at: [TECH.cricket.at[0], TECH.cricket.at[1]],
+    w: TECH.cricket.w,
+    d: TECH.cricket.d,
+    h: 0.5,
+    crane: [4.9, 13.5],
+    built: (p) => <CricketPitch playing={HEALTH.indexOf(p.health) > 0} />,
+    partial: () => (
+      <group position={[TECH.cricket.at[0], 0, TECH.cricket.at[1]]}>
+        <Static>
+          <Box size={[3.0, 0.06, 0.6]} color="#d8c08a" shadow={false} />
+        </Static>
       </group>
     ),
   },
 ];
-
-/** Slots in the order they close when health falls: front-most first, the office block and first data center last. */
-const CLOSE_ORDER = [4, 3, 5, 2, 1, 0];
-
-/** Whether the building at this position in build order (1 = slot 0) is closed by decline. The HQ (0) never closes. */
-function closedFrom(p: ArchetypeProps, order: number): boolean {
-  return closedByDecline(p, order - 1, CLOSE_ORDER);
-}
 
 export function TechCampus(props: ArchetypeProps) {
   const { scale, accent, seed, health, tier, slots } = props;
@@ -142,42 +181,32 @@ export function TechCampus(props: ArchetypeProps) {
   const towerH = techTowerHeight(floors);
   const bays = BAY_Z.slice(0, TIER_BAYS[tier - 1]);
   const open = openBays(h, bays);
-  const serversBuilt = isBuilt(slots, 0);
-  const serversUp = serversBuilt && !closedFrom(props, 1);
-  const [hx, hz] = HQ;
+  const { hq, mast, office, cafe } = TECH;
   return (
     <group>
-      {/* lawn over the build area, and a path from the HQ door */}
+      {/* lawn over the build area, with paths between the buildings */}
       <Static>
         <Box size={[BUILD_W - 0.2, 0.04, depth - 0.2]} at={[BUILD_W / 2, 0, depth / 2]} color={LAWN} shadow={false} />
-        <Box size={[0.8, 0.06, 2.0]} at={[hx, 0, hz + 2.7]} color="#eef1ee" shadow={false} />
-
-        {/* HQ tower at the back corner */}
-        <Box size={[3.4, towerH, 3.4]} at={[hx, 0, hz]} color="#9fd3ee" rounded={0.2} />
-        <Cyl r={1.95} h={0.3} at={[hx, towerH, hz]} color={accent} />
-        <Cyl r={1.1} h={0.5} at={[hx, towerH + 0.3, hz]} color="#e9f4f8" />
-        <Cyl r={0.05} h={0.8} at={[hx, towerH + 0.8, hz]} color="#cfd8dc" low />
-        {upgradeDone(props, SKY_BRIDGE) && (
-          <>
-            <Cyl r={2.1} h={0.12} at={[hx, towerH + 0.3, hz]} color="#fff3b0" glow={0.8} shadow={false} />
-            {Array.from({ length: 8 }, (_, i) => {
-              const a = (i / 8) * Math.PI * 2;
-              return <Box key={i} size={[0.2, 0.4, 0.2]} at={[hx + Math.cos(a) * 2.1, towerH + 0.42, hz + Math.sin(a) * 2.1]} color="#fff3b0" glow={0.8} shadow={false} />;
-            })}
-          </>
-        )}
+        <Box size={[7.3, 0.06, 0.7]} at={[7.6, 0, 3.1]} color={PATH} shadow={false} />
+        <Box size={[0.9, 0.06, 2.0]} at={[hq.at[0], 0, 4.85]} color={PATH} shadow={false} />
+        {tier >= 2 && <Box size={[BUILD_W - 0.4, 0.06, 0.6]} at={[BUILD_W / 2, 0, 6.05]} color={PATH} shadow={false} />}
+        {tier >= 3 && <Box size={[BUILD_W - 0.4, 0.06, 0.6]} at={[BUILD_W / 2, 0, 10.05]} color={PATH} shadow={false} />}
       </Static>
-      <ActivityWindows at={[hx, 0, hz]} w={3.4} d={3.4} floors={floors - 1} floorHeight={STOREY} baseHeight={0.5} cols={4} seed={seed} litColor="#fff3b0" darkColor="#5f9fc6" />
 
-      <Antenna at={MAST} height={MAST_H + (upgradeDone(props, TALL_HQ) ? 1.4 : 0)} />
-      {/* the line runs to the front data center, so it goes in once that is built */}
-      {serversBuilt && <NetworkLine on={serversUp} accent={accent} nodes={upgradeDone(props, RELAYS)} />}
-      {/* level 10: a glass bridge from the HQ to the office block, and a lit crown on the HQ roof */}
-      {upgradeDone(props, SKY_BRIDGE) && isBuilt(slots, 1) && <SkyBridge height={Math.min(3.4, towerH * 0.45)} />}
-      <UpgradeSite state={props.upgrades[TALL_HQ]} at={[hx, hz]} w={3.8} d={3.8} h={Math.max(3, towerH - 1)} />
-      <UpgradeSite state={props.upgrades[RELAYS]} at={[8.4, 3.2]} w={3.0} d={2.2} h={1.6} />
-      <UpgradeSite state={props.upgrades[SKY_BRIDGE]} at={[hx, (hz + 1.7 + OFFICE[1] - 1.7) / 2]} w={1.4} d={2.4} h={3} />
-      <Drones center={HQ} y={towerH + 1.6} />
+      <GlassTower at={hq.at} w={3.4} d={3.4} floors={floors} accent={accent} seed={seed} cols={4}>
+        <group position={[0.75, towerH + 0.2, 0.75]} rotation={[0, Math.PI / 4, 0]}>
+          <RoofSign kind={props.tech ?? 'software'} accent={accent} off={h <= 0} />
+        </group>
+      </GlassTower>
+      <CodingStudio at={TECH.studio.at} accent={accent} seed={seed} />
+
+      <Antenna at={[mast.at[0], mast.at[1]]} height={mastHeight(props)} />
+      <Signal at={[mast.at[0], mastHeight(props) - 0.3, mast.at[1]]} accent={accent} on={h > 0} />
+      {upgradeDone(props, SKY_BRIDGE) && isBuilt(slots, 1) && <SkyBridge accent={accent} />}
+
+      <UpgradeSite state={props.upgrades[TALL_HQ]} at={[hq.at[0], hq.at[1]]} w={3.7} d={3.7} h={Math.max(3, towerH - 1)} />
+      <UpgradeSite state={props.upgrades[COOLING]} at={[TECH.dataCenters[0][0], TECH.dataCenters[0][1]]} w={TECH.dataCenter.w} d={TECH.dataCenter.d} h={2.1} />
+      <UpgradeSite state={props.upgrades[SKY_BRIDGE]} at={[office.at[0], (BRIDGE.from + BRIDGE.to) / 2]} w={1.3} d={2.2} h={2.7} />
 
       {bays.map((z) => (
         <Static key={z}>
@@ -185,18 +214,13 @@ export function TechCampus(props: ArchetypeProps) {
           {!open.includes(z) && <ClosedBay z={z} />}
         </Static>
       ))}
-      <BayVehicles bays={open} vehicle={(i) => <Van color={i % 2 === 0 ? accent : '#f2b632'} />} />
+      <BayVehicles bays={open} vehicle={(i) => (i % 2 === 0 ? <Van color={accent} /> : <Car color={CARS[(i + seed) % CARS.length]} />)} />
 
+      <Tree at={[0.85, 0, 5.1]} size={0.62} color="#3fa66b" />
       {tier >= 2 && (
         <>
-          <Cafe at={[10.0, 6.8]} accent={accent} closed={h <= 0} />
-          <Tree at={[3.6, 0, 9.9]} size={0.75} color="#3fa66b" />
-        </>
-      )}
-      {tier >= 3 && (
-        <>
-          <Tree at={[4.4, 0, 10.6]} size={0.7} color="#3fa66b" />
-          <Tree at={[9.2, 0, 10.6]} size={0.65} color="#3fa66b" />
+          <Cafe at={[cafe.at[0], cafe.at[1]]} accent={accent} closed={h <= 0} />
+          <Tree at={[3.75, 0, 8.6]} size={0.6} color="#3fa66b" />
         </>
       )}
 
@@ -208,104 +232,338 @@ export function TechCampus(props: ArchetypeProps) {
   );
 }
 
-/** Low data center, server lights blinking on its front face; dark when closed. */
-function DataCenter({ at, accent, seed, closed, upgrades }: ArchetypeProps & { at: [number, number]; closed: boolean }) {
+const mastHeight = (p: ArchetypeProps) => MAST_H + (upgradeDone(p, TALL_HQ) ? 1.4 : 0);
+
+// ── offices ──────────────────────────────────────────────────────────────────
+
+/** An office of glass floors between thin white slabs, over a lobby you can see into. Children stand on it, from its middle on the ground. */
+function GlassTower({ at, w, d, floors, accent, seed, cols, shut = false, children }: { at: readonly [number, number]; w: number; d: number; floors: number; accent: string; seed: number; cols: number; shut?: boolean; children?: ReactNode }) {
+  const top = techTowerHeight(floors);
+  const lobby = 0.4 + STOREY;
+  return (
+    <>
+      <group position={[at[0], 0, at[1]]}>
+        <Static>
+          <Box size={[w + 0.1, 0.08, d + 0.1]} color={PATH} shadow={false} />
+          <Box size={[w - 0.5, lobby, d - 0.5]} color={shut ? '#8b9aa3' : '#ffeebb'} glow={shut ? 0 : 0.25} />
+          {/* the lobby's columns and door */}
+          {[-1, 0, 1].flatMap((i) => [
+            <Box key={`z${i}`} size={[0.14, lobby, 0.14]} at={[i * (w / 2 - 0.12), 0, d / 2 - 0.12]} color={WHITE} />,
+            <Box key={`x${i}`} size={[0.14, lobby, 0.14]} at={[w / 2 - 0.12, 0, i * (d / 2 - 0.12)]} color={WHITE} />,
+          ])}
+          {[-1, 1].flatMap((s) => [
+            <Box key={`z${s}`} size={[0.05, lobby, 0.03]} at={[s * w * 0.25, 0, d / 2 - 0.24]} color={DARK} shadow={false} />,
+            <Box key={`x${s}`} size={[0.03, lobby, 0.05]} at={[w / 2 - 0.24, 0, s * d * 0.25]} color={DARK} shadow={false} />,
+          ])}
+          <Box size={[0.62, 0.86, 0.04]} at={[-w * 0.125, 0.06, d / 2 - 0.23]} color={shut ? '#6b777e' : '#3f86ad'} shadow={false} />
+          <Box size={[1.0, 0.09, 0.5]} at={[-w * 0.125, 0.98, d / 2 + 0.05]} color={shut ? SHUT : accent} />
+          <Box size={[w - 0.06, top - lobby, d - 0.06]} at={[0, lobby, 0]} color={GLASS_WALL} />
+          {Array.from({ length: floors }, (_, f) => (
+            <Box key={f} size={[w + 0.1, 0.11, d + 0.1]} at={[0, lobby + f * STOREY - 0.055, 0]} color={WHITE} />
+          ))}
+          <Box size={[w + 0.12, 0.18, d + 0.12]} at={[0, top, 0]} color={shut ? SHUT : accent} />
+          <Box size={[w - 0.1, 0.02, d - 0.1]} at={[0, top + 0.18, 0]} color="#e6ebec" shadow={false} />
+          {/* on the roof: the stairs' hut and cooling */}
+          <Box size={[1.0, 0.45, 0.8]} at={[-w / 2 + 0.75, top + 0.18, -d / 2 + 0.65]} color={WHITE} />
+          <Box size={[0.5, 0.26, 0.5]} at={[w / 2 - 0.5, top + 0.18, -d / 2 + 0.55]} color={STEEL} />
+          <Cyl r={0.18} h={0.03} at={[w / 2 - 0.5, top + 0.44, -d / 2 + 0.55]} color={DARK} low shadow={false} />
+          {children}
+        </Static>
+      </group>
+      <ActivityWindows at={[at[0], 0, at[1]]} w={w - 0.04} d={d - 0.04} floors={floors - 1} floorHeight={STOREY} baseHeight={lobby + 0.2} cols={cols} fill={0.88} tall={0.5} seed={seed} closed={shut} litColor="#fff0b0" darkColor={PANE_DARK} />
+    </>
+  );
+}
+
+function SecondOffice({ scale, accent, seed, closed: shut }: ArchetypeProps & { closed: boolean }) {
+  const { at } = TECH.office;
+  return (
+    <>
+      <GlassTower at={at} w={2.6} d={3.0} floors={Math.round(3 + scale * 2)} accent={accent} seed={seed + 3} cols={3} shut={shut} />
+      {shut && <ToLet at={[at[0] + 0.35, 0.3, at[1] + 1.56]} w={1.0} />}
+    </>
+  );
+}
+
+/** The bridge runs from the head office's front to the second office's back. */
+const BRIDGE = { from: TECH.hq.at[1] + 1.7, to: TECH.office.at[1] - 1.5, y: 1.95, h: 0.95 };
+
+/** The level-10 upgrade: a glass bridge between the two offices, with people crossing it. */
+function SkyBridge({ accent }: { accent: string }) {
   const motion = useMotion();
-  const lights = useRef<Group>(null);
+  const people = useRef<(Group | null)[]>([]);
+  const x = TECH.office.at[0];
+  const len = BRIDGE.to - BRIDGE.from;
+  const mid = (BRIDGE.from + BRIDGE.to) / 2;
   useFrame(() => {
-    if (!lights.current) return;
-    // when calm the lights hold one pattern: how many are lit still follows activity
-    const t = wobble(motion.t * (1 + motion.intensity * 3));
-    lights.current.children.forEach((child, i) => {
-      child.visible = !closed && Math.sin(t * (2 + (i % 3)) + i * 1.7 + seed) > 0.4 - motion.intensity * 1.2;
+    people.current.forEach((g, i) => {
+      if (!g) return;
+      const p = (motion.t * 0.07 + i * 0.5) % 1;
+      const out = p < 0.5;
+      const f = out ? p * 2 : 2 - p * 2;
+      // they walk on out of sight into each building before they turn round
+      g.position.set(x + (i ? 0.17 : -0.17), BRIDGE.y + 0.06, BRIDGE.from - 0.35 + f * (len + 0.7));
+      g.rotation.y = out ? 0 : Math.PI;
     });
   });
-  const [x, z] = at;
   return (
-    <group position={[x, 0, z]}>
+    <>
       <Static>
-        <Box size={[4.4, 1.6, 1.7]} color="#5c6670" rounded={0.1} />
-        <Box size={[4.5, 0.2, 1.8]} at={[0, 1.6, 0]} color="#47505a" />
-        {[-1.4, -0.2, 1.0].map((cx) => (
-          <Box key={cx} size={[0.6, 0.35, 0.6]} at={[cx, 1.8, -0.3]} color="#8a959e" />
-        ))}
-        <Box size={[4.4, 0.18, 0.06]} at={[0, 1.25, 0.86]} color={closed ? '#8a959e' : accent} shadow={false} />
+        <Box size={[0.95, 0.08, len + 0.1]} at={[x, BRIDGE.y, mid]} color={WHITE} />
+        <Box size={[0.95, 0.07, len + 0.1]} at={[x, BRIDGE.y + BRIDGE.h, mid]} color={accent} />
+        {[-1, 1].flatMap((s) => [0, 1, 2, 3].map((i) => <Box key={`${s}${i}`} size={[0.05, BRIDGE.h, 0.05]} at={[x + s * 0.44, BRIDGE.y, BRIDGE.from + 0.1 + (i * (len - 0.2)) / 3]} color={WHITE} shadow={false} />))}
+        <Pane size={[0.02, BRIDGE.h, len]} at={[x + 0.45, BRIDGE.y, mid]} />
       </Static>
-      <group ref={lights}>
-        {Array.from({ length: 15 }, (_, i) => (
-          <Box
-            key={i}
-            size={[0.18, 0.1, 0.04]}
-            at={[-1.9 + Math.floor(i / 3) * 0.95, 0.3 + (i % 3) * 0.28, 0.87]}
-            color={i % 4 === 0 ? '#ffb340' : '#5cf2a0'}
-            glow={1.2}
-            shadow={false}
-          />
-        ))}
-      </group>
-      {upgrades[RELAYS]?.stage === 'COMPLETE' && <CoolingFans closed={closed} />}
-      {closed && <ToLet at={[0.9, 0.35, 0.92]} w={1.6} />}
-    </group>
-  );
-}
-
-function OfficeBlock({ scale, accent, seed, closed }: ArchetypeProps & { closed: boolean }) {
-  const floors = Math.round(3 + scale * 3);
-  const hgt = techTowerHeight(floors);
-  return (
-    <group>
-      <Static>
-        <Box size={[2.4, hgt, 3.4]} at={[OFFICE[0], 0, OFFICE[1]]} color="#f4f6f7" rounded={0.15} />
-        <Box size={[2.5, 0.3, 3.5]} at={[OFFICE[0], hgt, OFFICE[1]]} color={closed ? '#a7a196' : accent} rounded={0.1} />
-      </Static>
-      <ActivityWindows at={[OFFICE[0], 0, OFFICE[1]]} w={2.4} d={3.4} floors={floors - 1} floorHeight={STOREY} baseHeight={0.5} cols={3} seed={seed + 3} closed={closed} darkColor="#7fb2cf" />
-      {closed && <ToLet at={[OFFICE[0], 0.6, OFFICE[1] + 1.76]} w={1.0} />}
-    </group>
-  );
-}
-
-/** Glass lab dome on a ring of accent. */
-function LabDome({ accent, closed }: ArchetypeProps & { closed: boolean }) {
-  return (
-    <group position={[DOME[0], 0, DOME[1]]}>
-      <Static>
-      <Cyl r={1.4} h={0.5} color="#e9f4f8" />
-      <Cyl r={1.42} h={0.14} at={[0, 0.5, 0]} color={closed ? '#a7a196' : accent} shadow={false} />
-      <mesh geometry={GEO.dome} material={mat(closed ? '#8fa6b3' : '#9fd3ee', closed ? 0 : 0.15)} position={[0, 0.6, 0]} scale={[1.35, 1.6, 1.35]} castShadow />
-      {[0, Math.PI / 2].map((r) => (
-        <mesh key={r} position={[0, 0.6, 0]} rotation={[0, r, 0]} scale={[1.37, 1.62, 1.37]}>
-          <torusGeometry args={[1, 0.02, 4, 24, Math.PI]} />
-          <meshStandardMaterial color="#e9f4f8" />
-        </mesh>
+      {[0, 1].map((i) => (
+        <group
+          key={i}
+          ref={(el) => {
+            people.current[i] = el;
+          }}
+        >
+          <OfficeWorker shirt={i ? '#d65a5a' : '#4f7fd1'} />
+        </group>
       ))}
+    </>
+  );
+}
+
+// ── data centers ─────────────────────────────────────────────────────────────
+
+/** A data center: a plain white hall with one long window onto its racks of servers. */
+function DataCenter({ at, accent, seed, closed: shut, upgrades }: ArchetypeProps & { at: readonly [number, number]; closed: boolean }) {
+  const { w, d, h } = TECH.dataCenter;
+  const room = 0.62;
+  const inside = w - 0.5;
+  const front = d / 2;
+  return (
+    <group position={[at[0], 0, at[1]]}>
+      <Static>
+        <Box size={[w, h, d - room]} at={[0, 0, -room / 2]} color={shut ? '#cfd2cf' : WHITE} />
+        {[-1, 1].map((s) => (
+          <Box key={s} size={[0.25, h, room]} at={[s * (w / 2 - 0.125), 0, front - room / 2]} color={shut ? '#cfd2cf' : WHITE} />
+        ))}
+        <Box size={[inside, 0.1, room]} at={[0, 0, front - room / 2]} color={shut ? '#8a9298' : '#7cc4e8'} glow={shut ? 0 : 0.35} shadow={false} />
+        <Box size={[w + 0.1, 0.22, d + 0.1]} at={[0, h - 0.05, 0]} color={shut ? SHUT : accent} />
+        <Box size={[w - 0.15, 0.02, d - 0.15]} at={[0, h + 0.17, 0]} color="#dfe5e8" shadow={false} />
+        <Pane size={[inside, h - 0.1, 0.02]} at={[0, 0.05, front - 0.05]} dull={shut} />
+        {/* the side the camera sees: a steel door, and louvers that let the heat out */}
+        <Box size={[0.04, 0.9, 0.5]} at={[w / 2, 0.02, -0.55]} color={STEEL} shadow={false} />
+        {[0, 1, 2, 3, 4].map((i) => (
+          <Box key={i} size={[0.05, 0.06, 0.8]} at={[w / 2, 0.5 + i * 0.16, 0.35]} color="#8e9aa3" shadow={false} />
+        ))}
       </Static>
-      {closed && <ToLet at={[0.4, 0.15, 1.42]} w={0.9} />}
+      <ServerRacks at={[0, 0.1, front - 0.36]} w={inside} dark={shut} seed={seed} />
+      {upgradeDone({ upgrades }, COOLING) && <CoolingFans at={h + 0.18} stopped={shut} />}
+      {shut && <ToLet at={[-0.9, 0.35, front + 0.02]} w={1.5} />}
     </group>
   );
 }
 
-/** Three satellite dishes; parked face-up and grey when closed. */
-function DishFarm({ accent, closed }: ArchetypeProps & { closed: boolean }) {
-  const spots: [number, number, number][] = [
-    [-0.6, -0.5, 0.75],
-    [0.5, 0.6, 0.75],
-    [0.6, -0.6, 0.5],
-  ];
+/** The level-6 upgrade: big cooling units along every data center's roof, their fans turning. */
+function CoolingFans({ at, stopped }: { at: number; stopped: boolean }) {
+  const motion = useMotion();
+  const fans = useRef<(Group | null)[]>([]);
+  useFrame(() => {
+    fans.current.forEach((g, i) => {
+      if (g) g.rotation.y = stopped ? i : motion.t * (3 + i * 0.4) + i;
+    });
+  });
+  const spots = [-1.5, -0.5, 0.5, 1.5];
   return (
-    <group position={[DISHES[0], 0, DISHES[1]]}>
+    <group position={[0, at, -0.1]}>
       <Static>
-      {spots.map(([x, z, r], i) => (
-        <group key={i} position={[x, 0, z]}>
-          <Box size={[0.8, 0.3, 0.8]} color="#8e9a9f" />
-          <Cyl r={0.08} h={0.8} at={[0, 0.3, 0]} color="#cfd8dc" low />
-          <group position={[0, 1.15, 0]} rotation={closed ? [0, 0, 0] : [0.5, 0.6 + i, 0]}>
-            <Cone r={r} h={0.3} rot={[Math.PI, 0, 0]} color={closed ? '#b9b9b9' : '#f7f7f7'} />
-            <Cyl r={0.05} h={0.4} color={closed ? '#8e9a9f' : accent} low />
+        {spots.map((x) => (
+          <group key={x} position={[x, 0, 0]}>
+            <Box size={[0.84, 0.36, 1.0]} color={STEEL} />
+            <Cyl r={0.36} h={0.06} at={[0, 0.36, 0]} color="#dfe5e8" />
+            <Cyl r={0.31} h={0.01} at={[0, 0.42, 0]} color={DARK} shadow={false} />
+          </group>
+        ))}
+      </Static>
+      {spots.map((x, i) => (
+        <group
+          key={x}
+          position={[x, 0.44, 0]}
+          ref={(el) => {
+            fans.current[i] = el;
+          }}
+        >
+          <Static moving single>
+            <Box size={[0.58, 0.02, 0.12]} color="#cfd8dd" />
+            <Box size={[0.12, 0.02, 0.58]} color="#cfd8dd" />
+          </Static>
+        </group>
+      ))}
+    </group>
+  );
+}
+
+// ── the phone tower and the dishes ───────────────────────────────────────────
+
+const RING = new TorusGeometry(1, 0.035, 4, 28).rotateX(Math.PI / 2);
+const RINGS = 3;
+
+/** Rings of signal spreading from the top of the phone tower and fading, more often the busier the company. */
+function Signal({ at, accent, on }: { at: Vec3; accent: string; on: boolean }) {
+  const motion = useMotion();
+  const rings = useRef<(Mesh | null)[]>([]);
+  const paints = useMemo(() => Array.from({ length: RINGS }, () => new MeshBasicMaterial({ color: accent, transparent: true, depthWrite: false, toneMapped: false })), [accent]);
+  useEffect(() => () => paints.forEach((m) => m.dispose()), [paints]);
+  useFrame(() => {
+    rings.current.forEach((m, i) => {
+      if (!m) return;
+      const p = (motion.t * 0.3 + i / RINGS) % 1;
+      const r = 0.4 + p * 1.5;
+      m.visible = on;
+      m.scale.set(r, 1, r);
+      paints[i].opacity = 0.9 * (1 - p) * Math.min(1, p * 6);
+    });
+  });
+  return (
+    <>
+      {paints.map((paint, i) => (
+        <mesh
+          key={i}
+          ref={(el) => {
+            rings.current[i] = el;
+          }}
+          geometry={RING}
+          material={paint}
+          position={at}
+        />
+      ))}
+    </>
+  );
+}
+
+const BOWL = new MeshStandardMaterial({ color: '#f4f6f7', roughness: 0.85, flatShading: true, side: DoubleSide });
+
+/** Two satellite dishes that turn slowly to follow what they listen to; they rest looking up when closed. */
+function Dishes({ accent, closed: shut }: ArchetypeProps & { closed: boolean }) {
+  const motion = useMotion();
+  const heads = useRef<(Group | null)[]>([]);
+  useFrame(() => {
+    heads.current.forEach((g, i) => {
+      if (g) g.rotation.y = Math.PI / 4 + (shut ? 0 : wobble(Math.sin(motion.t * 0.25 + i * 1.3)) * 0.6);
+    });
+  });
+  const { at } = TECH.dishes;
+  return (
+    <group position={[at[0], 0, at[1]]}>
+      <Static>
+        <Box size={[TECH.dishes.w, 0.06, TECH.dishes.d]} color="#cfd5d8" shadow={false} />
+        {[-0.6, 0.6].map((z) => (
+          <group key={z} position={[0, 0.06, z]}>
+            <Cyl r={0.36} h={0.16} color="#98a4ac" />
+            <Cyl r={0.12} h={0.62} at={[0, 0.16, 0]} color={STEEL} low />
+          </group>
+        ))}
+      </Static>
+      {[-0.6, 0.6].map((z, i) => (
+        <group
+          key={z}
+          position={[0, 0.95, z]}
+          ref={(el) => {
+            heads.current[i] = el;
+          }}
+        >
+          <group rotation={[shut ? -1.4 : -0.55, 0, 0]}>
+            <Static moving>
+              <Box size={[0.2, 0.2, 0.24]} at={[0, -0.1, -0.02]} color="#8e9aa3" />
+              <mesh geometry={GEO.dome} material={BOWL} position={[0, 0, 0.36]} rotation={[-Math.PI / 2, 0, 0]} scale={[0.62, 0.3, 0.62]} castShadow />
+              {[0, 1, 2].map((k) => {
+                const a = (k / 3) * Math.PI * 2 + 0.5;
+                return <Rope key={k} from={[Math.cos(a) * 0.5, Math.sin(a) * 0.5, 0.34]} to={[0, 0, 0.74]} r={0.014} color="#8e9aa3" />;
+              })}
+              <Ball r={0.07} at={[0, 0, 0.74]} color={shut ? '#8e9aa3' : accent} shadow={false} />
+            </Static>
           </group>
         </group>
       ))}
+    </group>
+  );
+}
+
+// ── cricket ──────────────────────────────────────────────────────────────────
+
+/** Where the fielders stand: the batter hits to each in turn. */
+const FIELDERS: [number, number][] = [
+  [-0.3, 1.1],
+  [0.4, -1.15],
+];
+const BOWL_X = -1.35;
+const BAT_X = 1.3;
+
+/** The staff's cricket pitch: someone runs in and bowls, the batter hits it, a fielder takes it and throws it back. */
+function CricketPitch({ playing }: { playing: boolean }) {
+  const motion = useMotion();
+  const bowler = useRef<Group>(null);
+  const bat = useRef<Group>(null);
+  const ball = useRef<Mesh>(null);
+  useFrame(() => {
+    const turn = motion.t * 0.11;
+    const p = turn % 1;
+    const [fx, fz] = FIELDERS[Math.floor(turn) % 2];
+    const part = (a: number, b: number) => Math.min(1, Math.max(0, (p - a) / (b - a)));
+    if (bowler.current) {
+      const x = -1.95 + (part(0, 0.18) - part(0.8, 1)) * 0.55;
+      bowler.current.position.set(x, 0.06 + Math.abs(wobble(Math.sin(part(0, 0.18) * 9))) * 0.05, 0.12);
+    }
+    if (bat.current) bat.current.rotation.y = -0.6 + 2.1 * part(0.29, 0.34) - 2.1 * part(0.5, 0.65);
+    const b = ball.current;
+    if (!b) return;
+    if (p < 0.18) b.position.set(-1.95 + part(0, 0.18) * 0.55 + 0.12, 0.62, 0.2);
+    else if (p < 0.32) {
+      // it pitches in front of the batter and comes up to the bat
+      const f = part(0.18, 0.32);
+      const y = f < 0.7 ? 0.72 * (1 - (f / 0.7) ** 2) + 0.1 : 0.1 + (f - 0.7) * 1.1;
+      b.position.set(BOWL_X + (BAT_X - 0.15 - BOWL_X) * f, y, 0.2 * (1 - f) - 0.05 * f);
+    } else if (p < 0.52) {
+      const f = part(0.32, 0.52);
+      b.position.set(BAT_X - 0.15 + (fx - BAT_X + 0.15) * f, 0.42 + Math.sin(f * Math.PI) * 1.0, -0.05 + (fz * 0.86 + 0.05) * f);
+    } else if (p < 0.6) b.position.set(fx, 0.42, fz * 0.86);
+    else {
+      const f = part(0.6, 0.76);
+      b.position.set(fx + (-1.28 - fx) * f, 0.42 + 0.2 * f + Math.sin(f * Math.PI) * 0.5, fz * 0.86 + (0.2 - fz * 0.86) * f);
+      if (p > 0.8) b.position.x = -1.28 - part(0.8, 1) * 0.55;
+    }
+  });
+  const { at, w, d } = TECH.cricket;
+  return (
+    <group position={[at[0], 0, at[1]]}>
+      <Static>
+        <Box size={[w, 0.05, d]} color={playing ? '#7fca6a' : '#b9c27a'} shadow={false} />
+        <Box size={[3.1, 0.06, 0.62]} color="#dcc48e" shadow={false} />
+        {[-1.2, 1.15].map((x) => (
+          <Box key={x} size={[0.04, 0.065, 0.62]} at={[x, 0, 0]} color="#ffffff" shadow={false} />
+        ))}
+        {[-1.42, 1.5].flatMap((x) => [-0.08, 0, 0.08].map((z) => <Cyl key={`${x}${z}`} r={0.02} h={0.36} at={[x, 0.05, z]} color="#f6e7c4" low shadow={false} />))}
+        {/* the rope round the edge */}
+        {[-1, 1].flatMap((s) => [
+          <Box key={`z${s}`} size={[w - 0.1, 0.07, 0.05]} at={[0, 0.03, s * (d / 2 - 0.06)]} color="#ffffff" shadow={false} />,
+          <Box key={`x${s}`} size={[0.05, 0.07, d - 0.1]} at={[s * (w / 2 - 0.06), 0.03, 0]} color="#ffffff" shadow={false} />,
+        ])}
       </Static>
-      {closed && <ToLet at={[-0.4, 0.4, 1.2]} w={0.9} />}
+      {playing && (
+        <>
+          <group ref={bowler} position={[-1.95, 0.06, 0.12]}>
+            <OfficeWorker shirt="#f6f3ea" />
+          </group>
+          <group position={[BAT_X, 0.06, -0.2]}>
+            <OfficeWorker shirt="#f6f3ea" hair="#2f7a4d" />
+            <group ref={bat} position={[0, 0.3, 0.05]}>
+              <Box size={[0.09, 0.34, 0.05]} at={[-0.1, -0.26, 0.16]} rot={[0.3, 0, 0]} color="#e0b878" shadow={false} />
+            </group>
+          </group>
+          {FIELDERS.map(([x, z], i) => (
+            <group key={x} position={[x, 0.05, z]}>
+              <OfficeWorker shirt={i ? '#4f7fd1' : '#d65a5a'} />
+            </group>
+          ))}
+          <mesh ref={ball} geometry={GEO.ball} material={mat('#d6322f', 0.2)} scale={0.06} />
+        </>
+      )}
     </group>
   );
 }
@@ -398,176 +656,24 @@ export function Antenna({ at, height = MAST_H }: { at: [number, number]; height?
   );
 }
 
-/**
- * Network line from the antenna to the front data center, on short poles.
- * Glowing pulses run along it: more and faster with Activity, none while the
- * data center is closed.
- */
-function NetworkLine({ on, accent, nodes = false }: { on: boolean; accent: string; nodes?: boolean }) {
-  const motion = useMotion();
-  const pulses = useRef<(Mesh | null)[]>([]);
-  const curve = useMemo(
-    () =>
-      new CatmullRomCurve3([
-        new Vector3(MAST[0] + 0.1, 2.2, MAST[1] + 0.5),
-        new Vector3(MAST[0] + 0.2, 2.0, MAST[1] + 1.8),
-        new Vector3(MAST[0] - 0.1, 1.9, MAST[1] + 2.8),
-        new Vector3(DC1[0] + 1.8, 1.85, DC1[1] - 0.4),
-      ]),
-    [],
-  );
-  const cable = useMemo(() => curve.getPoints(24), [curve]);
-  useFrame(() => {
-    const count = on ? agentCount(motion, 6, 1) : 0;
-    pulses.current.forEach((m, i) => {
-      if (!m) return;
-      m.visible = i < count;
-      if (!m.visible) return;
-      // evenly spaced however many are out, so pulses read as a stream and not as batches
-      const u = flowPhase(i, count, motion.t * 0.35);
-      m.position.copy(curve.getPointAt(u));
-    });
-  });
-  return (
-    <group>
-      <Static>
-        {cable.slice(0, -1).map((p, i) => (
-          <Rope key={i} from={[p.x, p.y, p.z]} to={[cable[i + 1].x, cable[i + 1].y, cable[i + 1].z]} color="#3a3f4a" r={0.03} />
-        ))}
-        {[1.8, 2.8].map((dz, i) => (
-          <Cyl key={dz} r={0.05} h={2.0 - i * 0.1} at={[MAST[0] + 0.2 - i * 0.3, 0, MAST[1] + dz]} color="#8e9a9f" low />
-        ))}
-        {/* level 6: relay nodes along the line, each a small glowing box on the cable */}
-        {nodes &&
-          [0.28, 0.52, 0.76].map((f) => {
-            const p = curve.getPointAt(f);
-            return (
-              <group key={f}>
-                <Box size={[0.22, 0.22, 0.22]} at={[p.x, p.y - 0.11, p.z]} color={accent} glow={0.9} shadow={false} />
-                <Cyl r={0.03} h={Math.max(0.2, p.y - 0.22)} at={[p.x, 0, p.z]} color="#8e9a9f" low />
-              </group>
-            );
-          })}
-      </Static>
-      {Array.from({ length: 6 }, (_, i) => (
-        <mesh
-          key={i}
-          ref={(el) => {
-            pulses.current[i] = el;
-          }}
-          geometry={GEO.ball}
-          material={mat(accent, 1.4)}
-          scale={0.13}
-        />
-      ))}
-    </group>
-  );
-}
-
-/** Delivery drones circling the HQ; they come out only when busy. */
-function Drones({ center, y }: { center: [number, number]; y: number }) {
-  const motion = useMotion();
-  const refs = useRef<(Group | null)[]>([]);
-  useFrame(({ clock }) => {
-    const count = motion.intensity > 0.6 ? Math.round((motion.intensity - 0.5) * 6) : 0;
-    refs.current.forEach((g, i) => {
-      if (!g) return;
-      g.visible = i < count;
-      if (!g.visible) return;
-      const a = motion.t * 0.5 + (i * Math.PI * 2) / 3;
-      const r = 2.6 + i * 0.5;
-      g.position.set(center[0] + Math.cos(a) * r, y + i * 0.6 + wobble(Math.sin(clock.elapsedTime * 3 + i)) * 0.08, center[1] + Math.sin(a) * r);
-      g.rotation.y = -a;
-    });
-  });
-  return (
-    <>
-      {Array.from({ length: 3 }, (_, i) => (
-        <group
-          key={i}
-          ref={(el) => {
-            refs.current[i] = el;
-          }}
-        >
-          <Box size={[0.36, 0.12, 0.36]} at={[0, -0.06, 0]} color="#3a3f4a" shadow={false} />
-          {[
-            [0.24, 0.24],
-            [-0.24, 0.24],
-            [0.24, -0.24],
-            [-0.24, -0.24],
-          ].map(([x, z]) => (
-            <Cyl key={`${x}${z}`} r={0.12} h={0.02} at={[x, 0.06, z]} color="#cfd8dc" low shadow={false} />
-          ))}
-          <Box size={[0.2, 0.18, 0.2]} at={[0, -0.28, 0]} color="#f2b632" shadow={false} />
-        </group>
-      ))}
-    </>
-  );
-}
-
 /** A small café with a striped awning and parasols; closed (awning grey) when struggling. */
 function Cafe({ at, accent, closed }: { at: [number, number]; accent: string; closed: boolean }) {
   const [x, z] = at;
   return (
     <group position={[x, 0, z]}>
       <Static>
-      <Box size={[1.6, 1.2, 1.2]} color="#f4ecdc" rounded={0.08} />
-      <Box size={[1.8, 0.1, 0.6]} at={[0, 1.1, 0.85]} rot={[0.3, 0, 0]} color={closed ? '#a7a196' : accent} shadow={false} />
+      <Box size={[1.5, 1.2, 1.2]} color="#f4ecdc" rounded={0.08} />
+      <Box size={[1.6, 0.1, 0.6]} at={[0, 1.1, 0.85]} rot={[0.3, 0, 0]} color={closed ? '#a7a196' : accent} shadow={false} />
       <Box size={[1.0, 0.5, 0.05]} at={[0, 0.3, 0.61]} color={closed ? '#5a554e' : '#cfe9f7'} shadow={false} />
       {!closed &&
-        [-0.6, 0.6].map((px) => (
+        [-0.4, 0.4].map((px) => (
           <group key={px} position={[px, 0, 1.6]}>
             <Cyl r={0.03} h={1.0} color="#8e9a9f" low shadow={false} />
-            <Cone r={0.45} h={0.25} at={[0, 0.95, 0]} color={accent} />
+            <Cone r={0.37} h={0.25} at={[0, 0.95, 0]} color={accent} />
             <Cyl r={0.22} h={0.05} at={[0, 0.45, 0]} color="#f7f7f7" low shadow={false} />
           </group>
         ))}
       </Static>
     </group>
-  );
-}
-
-/** Cooling units along a data center's roof front, their fans turning with the plot's clock (level 6). */
-function CoolingFans({ closed }: { closed: boolean }) {
-  const motion = useMotion();
-  const fans = useRef<(Mesh | null)[]>([]);
-  useFrame(() => {
-    fans.current.forEach((m, i) => {
-      if (m) m.rotation.y = closed ? 0 : motion.t * (3 + i);
-    });
-  });
-  return (
-    <group>
-      {[-1.4, -0.2, 1.0].map((x, i) => (
-        <group key={x} position={[x, 1.8, 0.45]}>
-          <Static>
-            <Box size={[0.6, 0.3, 0.5]} color="#9aa6af" rounded={0.04} />
-            <Cyl r={0.2} h={0.02} at={[0, 0.15, 0]} color="#47505a" low shadow={false} />
-          </Static>
-          <mesh
-            ref={(el) => {
-              fans.current[i] = el;
-            }}
-            position={[0, 0.2, 0]}
-          >
-            <boxGeometry args={[0.46, 0.03, 0.08]} />
-            <meshStandardMaterial color="#3a3f4a" flatShading />
-          </mesh>
-        </group>
-      ))}
-    </group>
-  );
-}
-
-/** A glass bridge from the HQ's front face to the office block's back face (level 10). */
-function SkyBridge({ height }: { height: number }) {
-  const z0 = HQ[1] + 1.7;
-  const z1 = OFFICE[1] - 1.7;
-  return (
-    <Static>
-      <Box size={[0.9, 0.55, z1 - z0 + 0.3]} at={[1.7, height, (z0 + z1) / 2]} color="#9fd3ee" rounded={0.05} />
-      <Box size={[1.0, 0.08, z1 - z0 + 0.34]} at={[1.7, height + 0.55, (z0 + z1) / 2]} color="#e9f4f8" />
-      <Box size={[1.0, 0.08, z1 - z0 + 0.34]} at={[1.7, height - 0.08, (z0 + z1) / 2]} color="#e9f4f8" />
-    </Static>
   );
 }

@@ -63,8 +63,8 @@ export function CompanyPlot({ company, plot, index }: { company: CompanyDefiniti
   });
 
   const buildings = useMemo(
-    () => <Buildings scale={company.scale} accent={company.accent} seed={seed} health={visual.health} tier={visual.tier} slots={slots} upgrades={upgrades} makes={company.makes} packs={company.packs} doses={company.doses} steel={company.steel} fuel={company.fuel} />,
-    [Buildings, company.scale, company.accent, seed, visual.health, visual.tier, slots, upgrades, company.makes, company.packs, company.doses, company.steel, company.fuel],
+    () => <Buildings scale={company.scale} accent={company.accent} seed={seed} health={visual.health} tier={visual.tier} slots={slots} upgrades={upgrades} makes={company.makes} packs={company.packs} doses={company.doses} steel={company.steel} fuel={company.fuel} tech={company.tech} />,
+    [Buildings, company.scale, company.accent, seed, visual.health, visual.tier, slots, upgrades, company.makes, company.packs, company.doses, company.steel, company.fuel, company.tech],
   );
   const top = archetypeHeight(company.archetype, company.scale);
 
