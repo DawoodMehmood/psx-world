@@ -555,17 +555,16 @@ const STRUCK = 14;
 /** One blow of the hammer, as shares of it: up slowly, a moment at the top, down fast, a rest on the anvil. */
 const BLOW = { up: 0.5, held: 0.6, down: 0.68 };
 
-/** The anvil's body, from the foot up as slices: height, left end, right end, half its depth. Wide feet, a narrow waist, and a heel reaching out to the right. */
+/** The anvil's body, from the foot up as slices: height, left end, right end, half its depth. Wide feet, a narrow waist, a heel reaching out to the right and a flat left end for the horn. */
 const ANVIL_SLICES = [
-  [0, -0.86, 0.86, 0.6],
-  [0.15, -0.86, 0.86, 0.6],
-  [0.25, -0.66, 0.66, 0.48],
-  [0.42, -0.42, 0.42, 0.33],
-  [0.78, -0.34, 0.34, 0.28],
-  [0.98, -0.44, 0.48, 0.32],
-  [1.1, -0.72, 0.82, 0.38],
-  [1.2, -0.8, 1.35, 0.42],
-  [1.42, -0.8, 1.35, 0.42],
+  [0, -0.98, 0.98, 0.64],
+  [0.17, -0.98, 0.98, 0.64],
+  [0.26, -0.8, 0.8, 0.52],
+  [0.42, -0.5, 0.5, 0.36],
+  [0.6, -0.44, 0.42, 0.32],
+  [0.78, -0.8, 0.6, 0.45],
+  [1.02, -0.8, 1.35, 0.45],
+  [1.3, -0.8, 1.35, 0.45],
 ];
 const ANVIL_BODY = (() => {
   const rings = ANVIL_SLICES.map(([y, x1, x2, d]) => [[x1, y, d], [x2, y, d], [x2, y, -d], [x1, y, -d]]);
@@ -579,7 +578,7 @@ const ANVIL_BODY = (() => {
   return geo;
 })();
 /** The horn: a blunt cone pointing left whose upper edge is level. Its thick end is at the origin, its upper edge at height 0. */
-const HORN = { long: 1.25, thick: 0.35, tip: 0.09 };
+const HORN = { long: 1.25, thick: 0.25, tip: 0.06 };
 const ANVIL_HORN = (() => {
   const { long, thick, tip } = HORN;
   const geo = new CylinderGeometry(tip, thick, long, 12, 1).rotateZ(Math.PI / 2).translate(-long / 2, 0, 0);
@@ -590,7 +589,7 @@ const ANVIL_HORN = (() => {
 })();
 const ANVIL_Y = 1.18;
 /** Where the hammer lands: the middle of the face, and how high the face is. */
-const STRIKE = { x: 0.42, y: ANVIL_Y + 1.5 };
+const STRIKE = { x: 0.42, y: ANVIL_Y + 1.38 };
 
 /** Steel: a giant anvil. A hammer hangs in the air over it, comes down on the bare face and sparks fly, more often when the district is busy. */
 function Anvil({ color }: { color: string }) {
@@ -637,8 +636,9 @@ function Anvil({ color }: { color: string }) {
         {/* along the screen: the body, the hard steel face on it and the horn, a step lower */}
         <group position={[0, ANVIL_Y, 0]} rotation={[0, Math.PI / 4, 0]}>
           <mesh geometry={ANVIL_BODY} material={mat(iron)} castShadow receiveShadow />
-          <Box size={[1.85, 0.1, 0.86]} at={[0.44, 1.4, 0]} color={light} />
-          <mesh geometry={ANVIL_HORN} material={mat(iron)} position={[-0.79, 1.39, 0]} castShadow receiveShadow />
+          <Box size={[1.85, 0.1, 0.92]} at={[0.44, 1.28, 0]} color={light} />
+          {/* wider than it is high, and its thick end fits inside the body's flat end: any bigger and it looks loose */}
+          <mesh geometry={ANVIL_HORN} material={mat(iron)} position={[-0.79, 1.29, 0]} scale={[1, 1, 1.75]} castShadow receiveShadow />
         </group>
       </Static>
       <group rotation={[0, Math.PI / 4, 0]}>
