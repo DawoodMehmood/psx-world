@@ -41,10 +41,10 @@ export const BANK = {
     { at: [7.9, 8.3], w: 5.0, d: 1.9 },
     { at: [8.4, 11.2], w: 4.6, d: 1.5 },
   ],
-  /** Savings garden, slot 2. */
+  /** The garden, slot 2. */
   garden: { at: [2.7, 8.2], w: 4.2, d: 3.0 },
-  /** The giant cash machine, slot 4. */
-  machine: { at: [2.7, 12.0], w: 4.2, d: 3.0 },
+  /** The regional office, slot 4. */
+  office: { at: [2.7, 12.0], w: 4.2, d: 3.0 },
   /** Pallets of gold, notes and coins beside the cash vans: the first from the start, then slot 5. */
   pallets: [
     { at: [8.3, 5.05], w: 4.8, d: 1.1 },
@@ -53,7 +53,7 @@ export const BANK = {
 } as const;
 
 export function bankFootprints(): Rect[] {
-  const { hq, strongroom, clock, hall, sorter, track, atm, branches, garden, machine, pallets } = BANK;
+  const { hq, strongroom, clock, hall, sorter, track, atm, branches, garden, office, pallets } = BANK;
   const of = (name: string, p: { at: readonly [number, number]; w: number; d: number }) => rect(name, p.at[0], p.at[1], p.w, p.d);
   const front = strongroom.at[1] + strongroom.d / 2;
   return [
@@ -66,8 +66,8 @@ export function bankFootprints(): Rect[] {
     { name: 'coin track into the vault', minX: strongroom.at[0] - track.w / 2, maxX: strongroom.at[0] + track.w / 2, minZ: front, maxZ: track.z - track.w / 2 },
     of('cash machines', atm),
     ...branches.map((p, i) => of(`branch ${i}`, p)),
-    of('savings garden', garden),
-    of('giant cash machine', machine),
+    of('garden', garden),
+    of('regional office', office),
     ...pallets.map((p, i) => of(`pallets ${i}`, p)),
     ...bays(),
   ];

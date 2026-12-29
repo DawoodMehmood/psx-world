@@ -96,7 +96,7 @@ const DECLINE_LOOK: Record<Archetype, Partial<Record<Health, string>>> = {
   },
   bank: {
     WEAK: 'the front-most building has closed with a TO LET board, a van bay is coned off, one pallet of money is gone and fewer people come in',
-    STRUGGLING: 'only the head office stays open, the vault stays shut, the cash machines are out, the money trees are bare and the pallets nearly empty',
+    STRUGGLING: 'only the head office stays open, the vault stays shut, the cash machines are out, the garden has dried out and the pallets nearly empty',
   },
   oil: {
     WEAK: 'the newest pumpjack is shut in, a tanker bay is closed and the crew is cut back',

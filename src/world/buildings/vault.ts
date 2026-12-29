@@ -18,8 +18,8 @@ const VAULT_X = strongroom.at[0];
 const START = sorter.at[0] - sorter.w / 2;
 const STRAIGHT = START - (VAULT_X + BEND);
 const ARC = (Math.PI / 2) * BEND;
-/** The coins stop being seen at the back wall of the vault's opening. */
-export const INSIDE_Z = strongroom.at[1] + strongroom.d / 2 - 0.12;
+/** The coins roll this far into the vault: by then its front wall hides them from the camera. */
+export const INSIDE_Z = strongroom.at[1] + strongroom.d / 2 - 1.1;
 export const TRACK_LENGTH = STRAIGHT + ARC + (track.z - BEND - INSIDE_Z);
 /** Where the first coin waits: clear of the bend. */
 const WAIT = STRAIGHT - 0.1;

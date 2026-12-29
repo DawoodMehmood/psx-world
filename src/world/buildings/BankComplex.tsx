@@ -1,13 +1,13 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { CylinderGeometry, LatheGeometry, Object3D, TorusGeometry, Vector2, type Group, type InstancedMesh } from 'three';
+import { CylinderGeometry, ExtrudeGeometry, LatheGeometry, Object3D, Path, Shape, TorusGeometry, Vector2, type Group, type InstancedMesh } from 'three';
 import { SITE_TIERS } from '../../config/companies';
 import { HEALTH } from '../../engine/types';
 import { crewMax } from '../../engine/visual';
 import { CashVan, OfficeWorker, Workers, type Lane } from '../agents';
 import { wobble } from '../calm';
 import { UpgradeSite } from '../construction/UpgradeSite';
-import { Ball, Blob, Box, Car, Cone, Cyl, mat, Roof } from '../kit';
+import { Ball, Blob, Box, Car, Cyl, mat, Roof, TreeModel } from '../kit';
 import { agentCount, useMotion } from '../motion';
 import { Static } from '../Static';
 import { BarPile, COIN, COIN_PAINT, CoinPile, CoinSign, GOLD, NotePile, NOTES } from './money';
@@ -28,13 +28,13 @@ import { COIN_R, coinAt, COINS, doorAt, TRACK_LENGTH, trackAt, wheelAt } from '.
  *   front row   cash machines, then pallets of gold, notes and coins beside
  *               the cash vans; all low
  *
- * Behind them come two branches, a savings garden where coins grow on trees
- * (tier 2) and a cash machine as tall as a house (tier 3).
+ * Behind them come two branches, a small garden (tier 2) and a regional
+ * office (tier 3).
  *
  * Activity sets how often the vault opens, the lift, the queues, the lit
  * windows and how many cars and vans move. Decline closes the front-most
  * building first, with a TO LET board. A struggling bank keeps its head office,
- * but the vault stays shut, the trees are bare and the pallets nearly empty.
+ * but the vault stays shut, the garden dries out and the pallets nearly empty.
  */
 
 /** The upgrades, in ladder order (levels 3, 6 and 10), as they show on a bank site. */
@@ -51,7 +51,6 @@ const GLASS = '#6288a8';
 const PANE = '#8fb4d0';
 const DARK = '#26323d';
 const SHUT = '#a7a196';
-const LEAF = '#55a94e';
 
 const CARS = ['#e9e9ef', '#f0c94a', '#3a3f4a', '#c94a4a'];
 
@@ -123,7 +122,7 @@ const SLOTS: SlotDesign[] = [
     d: BANK.garden.d,
     h: 0.8,
     crane: [5.1, 9.6],
-    built: (p) => <SavingsGarden {...p} />,
+    built: (p) => <Garden {...p} />,
     partial: () => (
       <group position={[BANK.garden.at[0], 0, BANK.garden.at[1]]}>
         <Static>
@@ -134,17 +133,18 @@ const SLOTS: SlotDesign[] = [
   },
   branchSlot(1, 3, [5.55, 10.4]),
   {
-    at: [BANK.machine.at[0], BANK.machine.at[1]],
-    w: BANK.machine.w,
-    d: BANK.machine.d,
-    h: 2.4,
+    at: [BANK.office.at[0], BANK.office.at[1]],
+    w: BANK.office.w,
+    d: BANK.office.d,
+    h: 2.1,
     crane: [5.5, 13.3],
-    built: (p) => <GiantMachine {...p} closed={closed(p, 4)} />,
+    built: (p) => <RegionalOffice {...p} closed={closed(p, 4)} />,
     partial: () => (
-      <group position={[BANK.machine.at[0], 0, BANK.machine.at[1]]}>
+      <group position={[BANK.office.at[0], 0, BANK.office.at[1]]}>
         <Static>
-          <Box size={[BANK.machine.w, 0.06, BANK.machine.d]} color={PAVING} shadow={false} />
-          <Box size={[1.9, 1.1, 1.0]} at={[0, 0.06, -0.8]} color={STEEL_DARK} />
+          <Box size={[BANK.office.w, 0.05, BANK.office.d]} color={PAVING} shadow={false} />
+          <Box size={[OFFICE.w, 0.9, OFFICE.d]} at={[0, 0.05, OFFICE.z]} color={STONE} />
+          {[-1.6, -0.55, 0.55, 1.6].flatMap((x) => [-0.8, 0.8].map((z) => <Box key={`${x}${z}`} size={[0.12, 1.6, 0.12]} at={[x, 0.05, OFFICE.z + z]} color={STEEL_DARK} />))}
         </Static>
       </group>
     ),
@@ -286,6 +286,17 @@ const FACE = VZ + BANK.strongroom.d / 2;
 const MOUTH = { y: 1.2, r: 0.98, out: 0.32 };
 /** The collar, closed all round so its inside shows too; its axis along z. */
 const COLLAR = new LatheGeometry([[MOUTH.r, 0], [MOUTH.r + 0.2, 0], [MOUTH.r + 0.2, 1], [MOUTH.r, 1], [MOUTH.r, 0]].map(([r, y]) => new Vector2(r, y)), 24).rotateX(Math.PI / 2);
+/** The room behind the opening, and the thickness of the wall in front of it. */
+const ROOM = { w: 2.3, d: 1.4 };
+const WALL = 0.12;
+const PLATE = '#c4ccd3';
+/** The strongroom's front wall with its round hole, standing on the ground, `WALL` thick. */
+const VAULT_FRONT = (() => {
+  const { w, h } = BANK.strongroom;
+  const s = new Shape().moveTo(-w / 2, 0).lineTo(w / 2, 0).lineTo(w / 2, h).lineTo(-w / 2, h).closePath();
+  s.holes.push(new Path().absarc(0, MOUTH.y, MOUTH.r + 0.01, 0, Math.PI * 2, true));
+  return new ExtrudeGeometry(s, { depth: WALL, bevelEnabled: false, curveSegments: 24 });
+})();
 const WHEEL = new TorusGeometry(0.36, 0.055, 6, 16);
 const TRACK_Y = 0.2;
 
@@ -319,8 +330,14 @@ function Strongroom({ accent, working }: { accent: string; working: boolean }) {
     <>
       <Static>
         <group position={[VX, 0, VZ]}>
-          <Box size={[w, h, d]} color="#c4ccd3" />
-          <Box size={[w + 0.02, 0.24, d + 0.02]} color={STEEL_DARK} shadow={false} />
+          {/* a hollow box: a front with a round hole in it, and a lit room behind */}
+          <mesh geometry={VAULT_FRONT} material={mat(PLATE)} position={[0, 0, d / 2 - WALL]} castShadow receiveShadow />
+          <Box size={[w, h, d - WALL - ROOM.d]} at={[0, 0, -(WALL + ROOM.d) / 2]} color={PLATE} />
+          {[-1, 1].map((s) => (
+            <Box key={s} size={[w / 2 - ROOM.w / 2, h, ROOM.d]} at={[(s * (w / 2 + ROOM.w / 2)) / 2, 0, d / 2 - WALL - ROOM.d / 2]} color={PLATE} />
+          ))}
+          <Box size={[ROOM.w, 0.14, ROOM.d]} at={[0, h - 0.14, d / 2 - WALL - ROOM.d / 2]} color={PLATE} />
+          <Box size={[w + 0.02, TRACK_Y - 0.01, d + 0.02]} color={STEEL_DARK} shadow={false} />
           {/* thick corners, riveted plates and a band in the company's color */}
           {[-1, 1].map((s) => (
             <Box key={s} size={[0.24, h, 0.1]} at={[s * (w / 2 - 0.12), 0, d / 2 + 0.03]} color={STEEL} />
@@ -332,26 +349,27 @@ function Strongroom({ accent, working }: { accent: string; working: boolean }) {
           <Box size={[w + 0.12, 0.2, d + 0.12]} at={[0, h - 0.06, 0]} color={accent} />
           <Box size={[w - 0.1, 0.03, d - 0.1]} at={[0, h + 0.13, 0]} color="#dbe0e4" shadow={false} />
         </group>
-        {/* the opening, with gold stacked on both sides of the way in */}
         <mesh geometry={COLLAR} material={mat(STEEL_DARK)} position={[VX, MOUTH.y, FACE - 0.01]} scale={[1, 1, MOUTH.out]} castShadow receiveShadow />
-        <Cyl r={MOUTH.r + 0.02} h={0.02} at={[VX, MOUTH.y, FACE + 0.01]} rot={[Math.PI / 2, 0, 0]} color="#3d2c18" center shadow={false} />
-        {[-1, 1].flatMap((s) =>
-          Array.from({ length: 9 }, (_, row) => {
-            const y = 0.4 + row * 0.13;
-            const reach = Math.sqrt(MOUTH.r ** 2 - (Math.max(Math.abs(y - MOUTH.y), Math.abs(y + 0.12 - MOUTH.y))) ** 2) - 0.03;
-            const inner = 0.3 + Math.max(0, row - 5) * 0.1;
-            if (reach - inner < 0.12) return null;
-            return (
-              <group key={`${s}${row}`}>
-                <Box size={[reach - inner, 0.115, 0.14 + (row % 2) * 0.03]} at={[VX + (s * (reach + inner)) / 2, y, FACE + 0.08]} color={row % 2 ? GOLD.face : GOLD.rim} glow={0.2} shadow={false} />
-              </group>
-            );
-          }),
-        )}
+        {/* the room: pale walls and floor under a lamp, gold bars stacked on shelves down the side the camera sees */}
+        <group position={[VX, 0, FACE - WALL]}>
+          <Box size={[ROOM.w, TRACK_Y, ROOM.d]} at={[0, 0, -ROOM.d / 2]} color="#b9c2ca" glow={0.45} shadow={false} />
+          <Box size={[ROOM.w, 2, 0.02]} at={[0, TRACK_Y, -ROOM.d + 0.01]} color="#dfe4e8" glow={0.5} shadow={false} />
+          <Box size={[0.02, 2, ROOM.d]} at={[-ROOM.w / 2 + 0.01, TRACK_Y, -ROOM.d / 2]} color="#cfd6dc" glow={0.45} shadow={false} />
+          {[0, 1, 2].flatMap((column) =>
+            [0, 1, 2, 3].flatMap((row) =>
+              Array.from({ length: 6 - column * 2 - (row === 0 && column < 2 ? 1 : 0) }, (_, layer) => (
+                <group key={`${column}${row}${layer}`} position={[-ROOM.w / 2 + 0.17 + column * 0.27, TRACK_Y + layer * 0.12, -0.2 - row * 0.3]}>
+                  <Box size={[0.25, 0.105, 0.27]} color={GOLD.rim} glow={0.4} shadow={false} />
+                  <Box size={[0.19, 0.012, 0.21]} at={[0, 0.105, 0]} color={GOLD.face} glow={0.5} shadow={false} />
+                </group>
+              )),
+            ),
+          )}
+        </group>
         {/* the track: a groove between two curbs, along the front and in at the door */}
-        <Box size={[sorter.at[0] - VX, TRACK_Y, track.w]} at={[(sorter.at[0] + VX) / 2 - track.w / 4, 0, track.z]} color={STEEL_DARK} />
+        <Box size={[sorter.at[0] - VX + track.w / 2, TRACK_Y, track.w]} at={[(sorter.at[0] + VX) / 2 - track.w / 4, 0, track.z]} color={STEEL_DARK} />
         <Box size={[track.w, TRACK_Y - 0.002, bend - FACE + 0.1]} at={[VX, 0, (bend + FACE) / 2]} color={STEEL_DARK} />
-        <Box size={[sorter.at[0] - VX, 0.09, 0.05]} at={[(sorter.at[0] + VX) / 2 - track.w / 4, TRACK_Y, track.z + track.w / 2 - 0.025]} color={accent} shadow={false} />
+        <Box size={[sorter.at[0] - VX + track.w / 2, 0.09, 0.05]} at={[(sorter.at[0] + VX) / 2 - track.w / 4, TRACK_Y, track.z + track.w / 2 - 0.025]} color={accent} shadow={false} />
         <Box size={[sorter.at[0] - VX - track.w, 0.09, 0.05]} at={[(sorter.at[0] + VX + track.w) / 2, TRACK_Y, track.z - track.w / 2 + 0.025]} color={accent} shadow={false} />
         <Box size={[0.05, 0.09, bend - FACE - MOUTH.out]} at={[VX + track.w / 2 - 0.025, TRACK_Y, (bend + FACE + MOUTH.out) / 2]} color={accent} shadow={false} />
         <Box size={[0.05, 0.09, track.z + track.w / 2 - FACE - MOUTH.out]} at={[VX - track.w / 2 + 0.025, TRACK_Y, (track.z + track.w / 2 + FACE + MOUTH.out) / 2]} color={accent} shadow={false} />
@@ -686,225 +704,151 @@ function Riches({ index, seed, health }: ArchetypeProps & { index: 0 | 1 }) {
 
 // ── branches ─────────────────────────────────────────────────────────────────
 
-/** A branch: a low building with a glass front under a striped awning, and a coin over the door. */
-function Branch({ index, accent, seed, closed: shut }: ArchetypeProps & { index: 0 | 1; closed: boolean }) {
+/** A branch: a small stone building with a glass front all lit inside, a glass door in the middle, and the bank's sign above. */
+function Branch({ index, accent, closed: shut }: ArchetypeProps & { index: 0 | 1; closed: boolean }) {
   const { at, w, d } = BANK.branches[index];
-  const h = 1.15;
-  const depth = d - 0.45;
-  const stripes = Math.round(w / 0.28);
+  const h = 1.5;
+  const depth = d - 0.4;
+  const front = depth / 2 - 0.15;
+  const side = w / 2 - 0.05;
+  const lit = shut ? '#7f8a92' : '#ffeebc';
+  const glow = shut ? 0 : 0.3;
+  const pane = (w - 1.5) / 4;
   return (
     <group position={[at[0], 0, at[1]]}>
       <Static>
         <Box size={[w, 0.05, d]} color={PAVING} shadow={false} />
-        <Box size={[w - 0.1, h, depth]} at={[0, 0.05, -0.2]} color={shut ? '#cfc9bb' : STONE} />
-        <Box size={[w, 0.16, depth + 0.1]} at={[0, h, -0.2]} color={shut ? SHUT : accent} />
-        <Box size={[w - 0.2, 0.03, depth - 0.1]} at={[0, h + 0.15, -0.2]} color="#eeeae0" shadow={false} />
-        {/* the awning over the glass */}
-        {Array.from({ length: stripes }, (_, i) => (
-          <Box key={i} size={[(w - 0.1) / stripes, 0.04, 0.42]} at={[-w / 2 + 0.05 + ((i + 0.5) * (w - 0.1)) / stripes, 0.9, depth / 2 - 0.02]} rot={[0.32, 0, 0]} color={i % 2 ? '#ffffff' : shut ? SHUT : accent} shadow={i % 2 === 0} />
-        ))}
-        {/* the door */}
-        <Box size={[0.56, 0.78, 0.07]} at={[w / 2 - 0.62, 0.05, depth / 2 - 0.2]} color={shut ? '#6f6a5f' : '#7a4a28'} shadow={false} />
-        {/* on the roof: cooling, and sun panels */}
-        {[-1.7, -1.1].map((x) => (
-          <group key={x} position={[x, h + 0.17, -0.25]}>
-            <Box size={[0.42, 0.24, 0.42]} color={STEEL} />
-            <Cyl r={0.15} h={0.03} at={[0, 0.24, 0]} color={DARK} low shadow={false} />
+        <Box size={[w - 0.1, h - 0.05, depth]} at={[0, 0.05, -0.15]} color={shut ? '#cfc9bb' : STONE} />
+        {/* two tall panes each side of the door, in dark frames */}
+        {[-1, 1].map((s) => (
+          <group key={s} position={[s * (0.42 + pane), 0, front]}>
+            <Box size={[pane * 2 + 0.06, 0.8, 0.04]} at={[0, 0.16, 0]} color={DARK} shadow={false} />
+            {[-1, 1].map((o) => (
+              <Box key={o} size={[pane - 0.05, 0.7, 0.05]} at={[(o * pane) / 2, 0.21, 0.005]} color={lit} glow={glow} shadow={false} />
+            ))}
           </group>
         ))}
-        {[-0.3, 0.35, 1.0].map((x) => (
-          <Box key={x} size={[0.56, 0.04, 0.62]} at={[x, h + 0.28, -0.25]} rot={[0.35, 0, 0]} color="#2f5f9e" />
+        <Box size={[0.64, 0.9, 0.05]} at={[0, 0.05, front]} color={DARK} shadow={false} />
+        {[-0.145, 0.145].map((x) => (
+          <Box key={x} size={[0.24, 0.8, 0.06]} at={[x, 0.08, front + 0.005]} color={shut ? '#5d6870' : PANE} shadow={false} />
         ))}
-        <group position={[w / 2 - 0.42, h + 0.16, -0.05]} rotation={[0, Math.PI / 4, 0]}>
-          <Box size={[0.08, 0.16, 0.08]} color={STEEL_DARK} shadow={false} />
-          <CoinSign at={[0, 0.44, 0]} r={0.32} dull={shut} />
-        </group>
+        {/* one wide pane round the corner */}
+        <Box size={[0.04, 0.8, depth - 0.5]} at={[side, 0.16, -0.15]} color={DARK} shadow={false} />
+        <Box size={[0.05, 0.7, depth - 0.6]} at={[side + 0.005, 0.21, -0.15]} color={lit} glow={glow} shadow={false} />
+        {/* the sign: a band in the company's color, with a coin over the door */}
+        <Box size={[w, 0.32, depth + 0.12]} at={[0, 1.08, -0.15]} color={shut ? SHUT : accent} />
+        <CoinSign at={[0, 1.24, front + 0.1]} r={0.2} dull={shut} />
+        <Box size={[w - 0.1, 0.12, depth]} at={[0, 1.42, -0.15]} color="#eeeae0" />
+        <Box size={[w - 0.3, 0.02, depth - 0.2]} at={[0, 1.54, -0.15]} color={STONE_DARK} shadow={false} />
+        {[-w / 2 + 0.6, -w / 2 + 1.15].map((x) => (
+          <group key={x} position={[x, 1.55, -0.2]}>
+            <Box size={[0.4, 0.22, 0.4]} color={STEEL} />
+            <Cyl r={0.14} h={0.03} at={[0, 0.22, 0]} color={DARK} low shadow={false} />
+          </group>
+        ))}
       </Static>
-      <ActivityWindows at={[-0.45, 0.05, -0.2]} w={w - 1.05} d={depth} floors={1} floorHeight={1.24} baseHeight={0.14} cols={6} seed={seed + index} closed={shut} darkColor={PANE} />
-      {shut && <ToLet at={[-0.5, 0.22, depth / 2 + 0.2]} w={1.0} />}
+      {shut && <ToLet at={[-1.3, 0.3, front + 0.1]} w={1.0} />}
     </group>
   );
 }
 
-// ── the savings garden ───────────────────────────────────────────────────────
+// ── the garden ───────────────────────────────────────────────────────────────
 
-/** The trees, each taller than the one before: x, and height. */
-const TREES: [number, number][] = [
-  [-1.62, 0.62],
-  [-0.92, 0.92],
-  [-0.12, 1.26],
-  [0.74, 1.62],
-  [1.58, 2.0],
+/** Where the trees stand, and their size. */
+const TREES: [number, number, number][] = [
+  [-1.6, -0.95, 0.72],
+  [-0.65, -1.05, 0.6],
+  [0.35, -0.95, 0.75],
+  [1.4, -1.0, 0.62],
+  [-1.65, 0.1, 0.58],
 ];
-const TREE_Z = -0.55;
-const FALLING = 6;
 
 function GardenBeds() {
   const { w, d } = BANK.garden;
   return (
     <>
       <Box size={[w, 0.05, d]} color={PAVING} shadow={false} />
-      <Box size={[w - 0.2, 0.12, 1.5]} at={[0, 0.04, TREE_Z]} color={STONE_DARK} shadow={false} />
-      <Box size={[w - 0.36, 0.03, 1.34]} at={[0, 0.15, TREE_Z]} color="#86bf62" shadow={false} />
+      <Box size={[w - 0.2, 0.08, 1.2]} at={[0, 0.03, -0.85]} color="#86bf62" shadow={false} />
+      <Box size={[0.9, 0.08, 1.6]} at={[-w / 2 + 0.55, 0.029, 0.5]} color="#86bf62" shadow={false} />
     </>
   );
 }
 
-/** Savings that grow: a row of trees from a seedling to a full-grown one, with coins for fruit. Bare when the bank is struggling. */
-function SavingsGarden({ health, accent }: ArchetypeProps) {
-  const motion = useMotion();
-  const fruit = useRef<InstancedMesh>(null);
-  const { at, d } = BANK.garden;
+/** A small garden for customers and staff: trees, benches and a bed of flowers. It dries out when the bank is struggling. */
+function Garden({ health, accent }: ArchetypeProps) {
+  const { at } = BANK.garden;
   const tended = HEALTH.indexOf(health) > 0;
-  useFrame(() => {
-    const m = fruit.current;
-    if (!m) return;
-    for (let i = 0; i < FALLING; i++) {
-      const [x, h] = TREES[2 + (i % 3)];
-      const p = (motion.t * 0.16 + i * 0.41) % 1;
-      const fall = Math.max(0, (p - 0.6) / 0.25);
-      const from = h * 0.62;
-      const a = Math.PI / 4 + Math.sin(i * 2.7) * 0.9;
-      const r = h * 0.3;
-      dummy.position.set(x + Math.cos(a) * r, Math.max(0.24, 0.17 + from - fall * fall * from), TREE_Z + Math.sin(a) * r);
-      dummy.rotation.set(0, Math.PI / 4 + fall * 3, 0);
-      dummy.scale.setScalar(p > 0.9 ? 0.0001 : 0.09);
-      dummy.updateMatrix();
-      m.setMatrixAt(i, dummy.matrix);
-    }
-    m.instanceMatrix.needsUpdate = true;
-  });
   return (
     <group position={[at[0], 0, at[1]]}>
       <Static>
         <GardenBeds />
-        {TREES.map(([x, h], t) => (
-          <group key={x} position={[x, 0.17, TREE_Z]}>
-            <Cyl r={0.035 + h * 0.03} h={h * 0.5} color="#8a5a34" low />
-            {tended ? (
-              <>
-                <Blob size={[h * 0.33, h * 0.32, h * 0.33]} at={[0, h * 0.68, 0]} rot={[0, t, 0]} color={LEAF} />
-                <Blob size={[h * 0.2, h * 0.2, h * 0.2]} at={[h * 0.12, h * 0.94, 0.02]} rot={[0.4, t, 0]} color="#6cbc5c" />
-                {Array.from({ length: 2 + t * 2 }, (_, i) => {
-                  const a = Math.PI / 4 + (((i * 0.618 + 0.3) % 1) - 0.5) * 2.8;
-                  const rise = -0.35 + ((i * 0.37 + 0.2) % 1) * 1.25;
-                  const out = Math.cos(rise) * h * 0.31;
-                  return (
-                    <group key={i} position={[Math.cos(a) * out, h * (0.68 + Math.sin(rise) * 0.3), Math.sin(a) * out]} rotation={[0, Math.PI / 2 - a, 0]}>
-                      <Cyl r={0.085} h={0.04} rot={[Math.PI / 2, 0, 0]} color={GOLD.rim} low center shadow={false} />
-                      <Cyl r={0.055} h={0.05} rot={[Math.PI / 2, 0, 0]} color={GOLD.face} low center shadow={false} />
-                    </group>
-                  );
-                })}
-              </>
-            ) : (
-              [0.5, -0.5].map((lean) => <Cyl key={lean} r={0.03} h={h * 0.45} at={[lean * h * 0.24, h * 0.6, 0]} rot={[0, 0, -lean]} color="#8a6a4a" low center />)
-            )}
+        {TREES.map(([x, z, size], i) => (
+          <group key={i} position={[x, 0.1, z]} scale={size}>
+            <TreeModel color={tended ? (i % 2 ? '#5fb04a' : '#4fa83d') : '#a8955a'} />
           </group>
         ))}
-        {/* a bench each side of a bed of flowers */}
-        {[-1.35, 1.35].map((x) => (
-          <group key={x} position={[x, 0.05, d / 2 - 0.42]}>
+        {[-0.35, 1.25].map((x) => (
+          <group key={x} position={[x, 0.05, 0.05]}>
             <Box size={[1.0, 0.06, 0.28]} at={[0, 0.2, 0]} color="#a37444" />
             {[-0.38, 0.38].map((o) => (
               <Box key={o} size={[0.06, 0.2, 0.24]} at={[o, 0, 0]} color={STEEL_DARK} shadow={false} />
             ))}
           </group>
         ))}
-        <Cyl r={0.42} h={0.2} at={[0, 0.05, d / 2 - 0.5]} color={STONE} />
-        <Cyl r={0.35} h={0.02} at={[0, 0.25, d / 2 - 0.5]} color={tended ? '#6b8f45' : '#8a7a5a'} shadow={false} />
+        <Cyl r={0.48} h={0.2} at={[0.5, 0.05, 0.9]} color={STONE} />
+        <Cyl r={0.4} h={0.02} at={[0.5, 0.25, 0.9]} color={tended ? '#6b8f45' : '#8a7a5a'} shadow={false} />
         {tended &&
           Array.from({ length: 7 }, (_, i) => {
             const a = (i / 6) * Math.PI * 2;
-            const r = i === 6 ? 0 : 0.23;
-            return <Cone key={i} r={0.09} h={0.2} at={[Math.cos(a) * r, 0.26, d / 2 - 0.5 + Math.sin(a) * r]} color={i % 2 ? '#ffffff' : accent} />;
+            const r = i === 6 ? 0 : 0.25;
+            return <Ball key={i} r={0.09} at={[0.5 + Math.cos(a) * r, 0.33, 0.9 + Math.sin(a) * r]} color={i % 2 ? '#ffffff' : accent} shadow={false} />;
           })}
       </Static>
-      {tended && <instancedMesh ref={fruit} args={[COIN, COIN_PAINT, FALLING]} frustumCulled={false} />}
     </group>
   );
 }
 
-// ── the giant cash machine ───────────────────────────────────────────────────
+// ── the regional office ──────────────────────────────────────────────────────
 
-const MACHINE = { w: 2.0, h: 2.3, d: 1.0, z: -0.8 };
+/** Its walls, and where they stand on the slot. */
+const OFFICE = { w: 3.5, d: 1.9, floors: 2, z: -0.4 };
+const OFFICE_H = 0.25 + OFFICE.floors * STOREY;
 
-/** A cash machine as tall as a house: a card goes in, a banknote as big as a door comes out, and people line up for it. */
-function GiantMachine({ accent, seed, closed: shut }: ArchetypeProps & { closed: boolean }) {
-  const motion = useMotion();
-  const note = useRef<Group>(null);
-  const card = useRef<Group>(null);
-  const { at, w, d } = BANK.machine;
-  const front = MACHINE.z + MACHINE.d / 2;
-  useFrame(() => {
-    const p = (motion.t * 0.09) % 1;
-    const ease = (a: number, b: number) => {
-      const f = Math.min(1, Math.max(0, (p - a) / (b - a)));
-      return f * f * (3 - 2 * f);
-    };
-    // the card goes in, the note slides out and is taken, the card comes back
-    if (card.current) card.current.position.z = front + 0.2 - 0.36 * (ease(0.04, 0.16) - ease(0.8, 0.92));
-    if (note.current) {
-      note.current.position.z = front - 0.38 + ease(0.3, 0.5) * 0.62 + ease(0.66, 0.74) * 0.25;
-      note.current.visible = p > 0.28 && p < 0.74;
-    }
-  });
+/** The regional office: two plain storeys of windows with a flat roof, lower than the banking hall. */
+function RegionalOffice({ accent, seed, closed: shut }: ArchetypeProps & { closed: boolean }) {
+  const { at, w, d } = BANK.office;
+  const front = OFFICE.z + OFFICE.d / 2;
   return (
-    <>
-      <group position={[at[0], 0, at[1]]}>
-        <Static>
-          <Box size={[w, 0.06, d]} color={shut ? '#bdb8ac' : PAVING} shadow={false} />
-          <group position={[0, 0.06, MACHINE.z]}>
-            <Box size={[MACHINE.w, MACHINE.h, MACHINE.d]} color={shut ? SHUT : accent} rounded={0.08} />
-            <Box size={[MACHINE.w - 0.24, MACHINE.h - 0.5, 0.05]} at={[0, 0.16, MACHINE.d / 2]} color="#f3f5f6" shadow={false} />
-            <Box size={[MACHINE.w + 0.1, 0.16, MACHINE.d + 0.1]} at={[0, MACHINE.h - 0.04, 0]} color="#f3f5f6" />
-            {/* the screen, with savings going up on it */}
-            <Box size={[1.06, 0.74, 0.05]} at={[-0.24, 1.14, MACHINE.d / 2 + 0.02]} color={DARK} shadow={false} />
-            <Box size={[0.96, 0.64, 0.05]} at={[-0.24, 1.19, MACHINE.d / 2 + 0.03]} color={shut ? '#48515a' : '#aee4ff'} glow={shut ? 0 : 0.4} shadow={false} />
-            {!shut && [0.14, 0.24, 0.34, 0.48].map((bar, i) => <Box key={i} size={[0.14, bar, 0.03]} at={[-0.57 + i * 0.22, 1.24, MACHINE.d / 2 + 0.06]} color={i === 3 ? GOLD.rim : accent} shadow={false} />)}
-            {/* the card's slot and the keys */}
-            <Box size={[0.4, 0.08, 0.06]} at={[0.6, 1.5, MACHINE.d / 2 + 0.02]} color={DARK} shadow={false} />
-            {[0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => <Box key={`${r}${c}`} size={[0.1, 0.08, 0.05]} at={[0.46 + c * 0.14, 1.14 + r * 0.11, MACHINE.d / 2 + 0.02]} color={STEEL_DARK} shadow={false} />))}
-            {/* where the money comes out, over a shelf */}
-            <Box size={[1.3, 0.16, 0.06]} at={[0, 0.7, MACHINE.d / 2 + 0.02]} color={DARK} shadow={false} />
-            <Box size={[1.4, 0.06, 0.3]} at={[0, 0.6, MACHINE.d / 2 + 0.14]} color={STEEL} />
-            <CoinSign at={[0, MACHINE.h + 0.42, 0]} r={0.34} dull={shut} />
+    <group position={[at[0], 0, at[1]]}>
+      <Static>
+        <Box size={[w, 0.05, d]} color={shut ? '#bdb8ac' : PAVING} shadow={false} />
+        <Box size={[OFFICE.w, OFFICE_H, OFFICE.d]} at={[0, 0.05, OFFICE.z]} color={shut ? '#cfc9bb' : STONE} />
+        <Box size={[OFFICE.w + 0.04, 0.12, OFFICE.d + 0.04]} at={[0, 0.05, OFFICE.z]} color={STONE_DARK} shadow={false} />
+        <Box size={[OFFICE.w + 0.12, 0.2, OFFICE.d + 0.12]} at={[0, OFFICE_H + 0.05, OFFICE.z]} color={shut ? SHUT : accent} />
+        <Box size={[OFFICE.w - 0.1, 0.02, OFFICE.d - 0.1]} at={[0, OFFICE_H + 0.25, OFFICE.z]} color="#eeeae0" shadow={false} />
+        {/* on the roof: the stairs' hut, and cooling */}
+        <Box size={[0.8, 0.42, 0.7]} at={[-1.0, OFFICE_H + 0.25, OFFICE.z - 0.3]} color={STONE} />
+        {[0.4, 1.05].map((x) => (
+          <group key={x} position={[x, OFFICE_H + 0.26, OFFICE.z - 0.25]}>
+            <Box size={[0.42, 0.24, 0.42]} color={STEEL} />
+            <Cyl r={0.15} h={0.03} at={[0, 0.24, 0]} color={DARK} low shadow={false} />
           </group>
-          {[-1.7, 1.7].map((x) => (
-            <group key={x} position={[x, 0.06, MACHINE.z]}>
-              <Box size={[0.5, 0.26, 0.5]} color={STONE} />
-              <Ball r={0.27} at={[0, 0.42, 0]} color={shut ? '#9a8a5c' : LEAF} />
-            </group>
-          ))}
-        </Static>
-        {!shut && (
-          <>
-            <group ref={card} position={[0.6, 1.6, front]}>
-              <Static moving single>
-                <Box size={[0.3, 0.03, 0.4]} color={accent} />
-                <Box size={[0.305, 0.032, 0.08]} at={[0, 0, 0.1]} color={GOLD.face} />
-              </Static>
-            </group>
-            <group ref={note} position={[0, 0.8, front]}>
-              <Static moving single>
-                <Box size={[1.1, 0.03, 0.6]} color={NOTES[0]} />
-                <Box size={[0.98, 0.034, 0.48]} color="#bfe0bd" />
-                <Cyl r={0.15} h={0.036} color={NOTES[0]} />
-              </Static>
-            </group>
-          </>
-        )}
-        {shut && <ToLet at={[0, 0.9, front + 0.12]} w={1.5} />}
-      </group>
-      {!shut && <Queue spots={MACHINE_QUEUE} turn={Math.PI} seed={seed} />}
-    </>
+        ))}
+        {/* the door in its porch */}
+        <Box size={[0.95, 1.05, 0.3]} at={[0, 0.05, front + 0.1]} color={STONE_DARK} />
+        <Box size={[1.05, 0.08, 0.42]} at={[0, 1.1, front + 0.14]} color={shut ? SHUT : accent} />
+        <Box size={[0.6, 0.86, 0.04]} at={[0, 0.05, front + 0.25]} color={shut ? '#5d6870' : PANE} shadow={false} />
+        {[-1.35, 1.35].map((x) => (
+          <group key={x} position={[x, 0.05, d / 2 - 0.5]}>
+            <Box size={[1.0, 0.18, 0.4]} color={STONE_DARK} />
+            {[-0.28, 0, 0.28].map((o) => (
+              <Ball key={o} r={0.17} at={[o, 0.26, 0]} color={shut ? '#a8955a' : '#55a94e'} />
+            ))}
+          </group>
+        ))}
+      </Static>
+      <ActivityWindows at={[0, 0.05, OFFICE.z]} w={OFFICE.w - 0.02} d={OFFICE.d - 0.02} floors={OFFICE.floors} floorHeight={STOREY} baseHeight={0.27} cols={4} seed={seed + 3} closed={shut} darkColor={PANE} />
+      {shut && <ToLet at={[-1.12, 0.6, front + 0.12]} w={1.0} />}
+    </group>
   );
 }
-const MACHINE_QUEUE = [
-  [2.6, 12.35],
-  [2.75, 12.75],
-  [2.55, 13.15],
-  [3.0, 13.3],
-  [3.4, 13.2],
-  [3.8, 13.3],
-] as const;

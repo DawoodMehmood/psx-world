@@ -167,10 +167,10 @@ Level 1 is the core site and always exists. **Footprint** (rows of the 14×14 lo
 | 2 | B | banking hall |
 | 3 | U | head office gains 2 floors |
 | 4 | B + site | branch |
-| 5 | B | savings garden, where coins grow on trees |
+| 5 | B | garden with trees and benches |
 | 6 | U | clock tower |
 | 7 | B + site | second branch |
-| 8 | B | a cash machine as tall as a house |
+| 8 | B | regional office |
 | 9 | B | second row of pallets |
 | 10 | U | helicopter and its pad on the strongroom |
 
@@ -385,7 +385,7 @@ Closure applies to the newest ⌈⅓⌉ (WEAK) of built **buildings**; upgrades 
 
 | | WEAK | STRUGGLING |
 |---|---|---|
-| **Banks** | front-most building closed: TO LET board, roof greyed | only the head office open; vault shut, cash machines out, money trees bare, pallets nearly empty, weeds |
+| **Banks** | front-most building closed: TO LET board, roof greyed | only the head office open; vault shut, cash machines out, garden dried out, pallets nearly empty, weeds |
 | **Oil & Gas** | newest pumpjack shut in: still, grey, red tag | only the first pumpjack runs; flare out, tanks rusting, dry scrub |
 | **Cement** | newest kiln line mothballed under tarp, no smoke; about a third of bays coned off | only the first kiln line; most bays closed; windows boarded, silos patched, weeds |
 | **Tech** | front-most building closed: servers dark, TO LET board | only the HQ open; café shut, lawn overgrown |
@@ -679,8 +679,11 @@ The user was not happy with the first bank sector (three plain towers and a plaz
 
 - **The story is the vault.** Coins roll out of the counting machine, line up along a track, the wheel on the round door spins, the door swings open on a heap of gold, the coins roll in and it shuts. The timing and the path are plain numbers in `buildings/vault.ts`; tests check that coins never touch, never jump and only pass an open door.
 - **One tower, not three.** The head office carries the size (`bankFloors`, `bankTop`), with a lift up its near corner and a coin turning on its roof. Everything else is low enough to see past.
+- **Jokes belong in the park and the events, not on the site.** A cash machine as tall as a house and trees with coins for fruit were built and taken out again the same day: the user found them too much. The vault's rolling coins are the one oversized thing on a bank site.
 - **Money shapes** (`buildings/money.tsx`) are shared with the park and the events. Notes go by Pakistani colors: green 500s, blue 1000s, red 100s.
 - **Landmark:** a giant *gullak*, the clay pot people save coins in. A coin flips up and drops through its slot. (No piggy bank: a pig is the wrong symbol here.)
+- **Sound:** a note-counting machine (a soft motor runs up, dry flicks of paper no two alike, then the stack tapped square), a coin dropped that bounces and settles, a handful poured into a tray, a little typing and a counter bell. The motor's note never flutters at the notes' speed, or it would be a person blowing "brrr". Asked for by the user.
+- **Coins carry a dollar sign,** the user's choice over a star. It is on both faces, so it reads the right way round from either side.
 - **Events never show a run on the bank:** these are real companies' names.
 
 ## 12. Items to tune by eye, and open questions

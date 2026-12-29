@@ -13,7 +13,7 @@ export type SoundId = SectorId | 'gas';
  */
 
 /** Long enough that the uneven details don't become a pattern of their own. */
-const LOOP_SECONDS: Record<SoundId, number> = { banks: 14, oil: 2 * 6.36, cement: 12, tech: 4, power: 13, fertilizer: 15, autos: 22, textiles: 19, food: 17, pharma: 21, steel: 22, fuel: 20, gas: 23 };
+const LOOP_SECONDS: Record<SoundId, number> = { banks: 21, oil: 2 * 6.36, cement: 12, tech: 4, power: 13, fertilizer: 15, autos: 22, textiles: 19, food: 17, pharma: 21, steel: 22, fuel: 20, gas: 23 };
 const TAU = Math.PI * 2;
 
 /** Low-passed noise that joins up with its own start, about 0.3 rms whatever the cutoff. */
@@ -46,29 +46,56 @@ function strike(out: Float32Array, rate: number, at: number, seconds: number, so
 /** `count` moments spread over the loop, each shifted at random so they never fall into a beat. */
 const scattered = (count: number, seconds: number, random: Random) => Array.from({ length: count }, (_, i) => ((i + random() * 0.95) / count) * seconds);
 
-/** A quiet banking hall: soft air, coins, bursts of typing and now and then the counter bell. */
+/** A banking hall: a machine counting notes, coins dropped and poured out, a little typing and now and then the counter bell, over soft air. */
 function bank(out: Float32Array, rate: number, seconds: number, random: Random) {
   const air = noise(out.length, rate, 320, random);
   for (let i = 0; i < out.length; i++) out[i] = air[i] * 0.16;
-  for (const at of scattered(6, seconds, random)) {
-    // two to four coins dropped on the counter; metal rings at uneven multiples of its pitch
-    const pitch = 2300 + random() * 900;
-    const coins = 2 + Math.floor(random() * 3);
-    for (let c = 0, t = at; c < coins; c++, t += 0.06 + random() * 0.13) {
-      const f = pitch * (0.94 + random() * 0.12);
-      const level = 0.1 + random() * 0.06;
-      strike(out, rate, t, 0.4, (s) => level * Math.min(1, s * 900) * Math.exp(-s * 15) * (Math.sin(TAU * f * s) + 0.5 * Math.sin(TAU * f * 1.51 * s)));
-    }
+  // one coin touching the counter; metal rings at uneven multiples of its pitch
+  const clink = (at: number, f: number, level: number, fade = 15) =>
+    strike(out, rate, at, 0.45, (s) => level * Math.min(1, s * 900) * Math.exp(-s * fade) * (Math.sin(TAU * f * s) + 0.5 * Math.sin(TAU * f * 1.51 * s) + 0.25 * Math.sin(TAU * f * 2.27 * s)));
+
+  // a coin dropped: it bounces lower and lower, quicker and quicker, and settles
+  for (const at of [0.07, 0.36, 0.83].map((p) => (p + random() * 0.03) * seconds)) {
+    const f = 2500 + random() * 700;
+    let gap = 0.26 + random() * 0.06;
+    let level = 0.2;
+    for (let t = at; gap > 0.022; t += gap, gap *= 0.74, level *= 0.8) clink(t, f * (0.985 + random() * 0.03), level, 13);
   }
-  for (const at of scattered(5, seconds, random)) {
-    const keys = 4 + Math.floor(random() * 6);
+  // a handful poured into a tray, thick at first and then the last few
+  const pour = (0.62 + random() * 0.02) * seconds;
+  for (let k = 0; k < 20; k++) clink(pour + (k / 20) ** 1.6 * 1.3 + random() * 0.03, 2100 + random() * 1500, 0.05 + random() * 0.07, 20);
+
+  // the note counter: a soft motor runs up, the notes flick past one by one, and it stops
+  for (const [p, length] of [
+    [0.17, 2.6],
+    [0.46, 1.7],
+    [0.71, 2.3],
+  ]) {
+    const at = (p + random() * 0.02) * seconds;
+    const run = (s: number) => Math.min(1, s / 0.3) * Math.min(1, Math.max(0, length + 0.25 - s) / 0.25);
+    let turn = 0;
+    strike(out, rate, at, length + 0.25, (s) => {
+      turn += (TAU * (90 + 75 * run(s))) / rate;
+      return 0.045 * run(s) * (Math.sin(turn) + 0.4 * Math.sin(turn * 2));
+    });
+    for (let t = 0.18; t < length; t += 1 / (10 + 9 * run(t)) + (random() - 0.5) * 0.008) {
+      // each a short dry flick of paper, no two alike
+      const level = 0.3 + random() * 0.22;
+      burst(out, rate, at + t, 0.035, 1900 + random() * 900, ringing(1500, rate), random, (s) => level * Math.min(1, s * 700) * Math.exp(-s * 130));
+    }
+    // the stack tapped square on the counter
+    for (const [after, level] of [[0.55, 0.13], [0.8, 0.09]]) strike(out, rate, at + length + after, 0.12, (s) => level * Math.min(1, s * 600) * Math.exp(-s * 45) * Math.sin(TAU * 210 * s));
+  }
+
+  for (const at of scattered(3, seconds, random)) {
+    const keys = 4 + Math.floor(random() * 5);
     for (let k = 0, t = at; k < keys; k++, t += 0.07 + random() * 0.2) {
       const f = 900 + random() * 500;
-      const level = 0.05 + random() * 0.05;
+      const level = 0.04 + random() * 0.04;
       strike(out, rate, t, 0.04, (s) => level * Math.exp(-s * 190) * (Math.sin(TAU * f * s) + (random() - 0.5)));
     }
   }
-  strike(out, rate, 0.4 * seconds, 2, (s) => 0.13 * Math.min(1, s * 500) * Math.exp(-s * 2.6) * (Math.sin(TAU * 1568 * s) + 0.35 * Math.sin(TAU * 4233 * s)));
+  strike(out, rate, 0.94 * seconds, 2, (s) => 0.11 * Math.min(1, s * 500) * Math.exp(-s * 2.6) * (Math.sin(TAU * 1568 * s) + 0.35 * Math.sin(TAU * 4233 * s)));
 }
 
 /** Noise struck once through a resonance: a knock, a rattle or a puff of air, with no ringing pitch unless `ring` is close to 1. */

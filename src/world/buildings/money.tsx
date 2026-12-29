@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, Color, ExtrudeGeometry, MeshStandardMaterial, Shape } from 'three';
+import { BufferAttribute, BufferGeometry, Color, ExtrudeGeometry, MeshStandardMaterial, Shape, Vector2 } from 'three';
 import { mergeBufferGeometries } from 'three-stdlib';
 import { Box, Cyl, GEO, mat, type Vec3 } from '../kit';
 
@@ -10,20 +10,33 @@ export const GOLD = { deep: '#c9860f', rim: '#eda81f', face: '#ffd25a' };
 export const NOTES = ['#5faa6b', '#4f86c6', '#c9616b'];
 const BAND = '#f6f1e2';
 
-/** A five-pointed star of radius 1, facing +z, `depth` thick around z = 0. */
-function star(depth: number) {
-  const s = new Shape();
-  for (let i = 0; i < 10; i++) {
-    const a = Math.PI / 2 + (i * Math.PI) / 5;
-    const r = i % 2 ? 0.42 : 1;
-    if (i) s.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-    else s.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-  }
-  return new ExtrudeGeometry(s, { depth, bevelEnabled: false }).translate(0, 0, -depth / 2);
+/** Points along the middle of an S, drawn as two arcs: from its top end, through the middle, to its bottom end. */
+const S_CURVE: [number, number][] = [
+  ...Array.from({ length: 11 }, (_, i) => [0.35, 25 + i * 24.5] as const).map(([y, deg]) => arc(y, deg)),
+  ...Array.from({ length: 10 }, (_, i) => [-0.35, 65.5 - i * 24.5] as const).map(([y, deg]) => arc(y, deg)),
+];
+function arc(y: number, deg: number): [number, number] {
+  const a = (deg * Math.PI) / 180;
+  return [Math.cos(a) * 0.42, y + Math.sin(a) * 0.35];
 }
-const STAR = star(1);
 
-/** A coin of radius 1 standing on its edge, its two faces along z: a rim, a paler face and a star, so it shows when it rolls. */
+/** A dollar sign about 2 tall, on both faces of a coin whose middle is z = 0, so it reads the right way round from either side. */
+const DOLLAR: BufferGeometry = (() => {
+  const half = 0.13;
+  const edge = (side: 1 | -1) =>
+    S_CURVE.map(([x, y], i) => {
+      const [ax, ay] = S_CURVE[Math.max(0, i - 1)];
+      const [bx, by] = S_CURVE[Math.min(S_CURVE.length - 1, i + 1)];
+      const len = Math.hypot(bx - ax, by - ay);
+      return new Vector2(x - ((by - ay) / len) * half * side, y + ((bx - ax) / len) * half * side);
+    });
+  const flat = (points: Vector2[]) => new ExtrudeGeometry(new Shape(points), { depth: 0.5, bevelEnabled: false });
+  const bar = (y0: number, y1: number) => flat([new Vector2(-0.1, y0), new Vector2(0.1, y0), new Vector2(0.1, y1), new Vector2(-0.1, y1)]);
+  const face = mergeBufferGeometries([flat([...edge(1), ...edge(-1).reverse()]), bar(0.72, 1), bar(-1, -0.72)])!;
+  return mergeBufferGeometries([face, face.clone().rotateY(Math.PI)])!;
+})();
+
+/** A coin of radius 1 standing on its edge, its two faces along z: a rim, a paler face and a dollar sign, so it shows when it rolls. */
 export const COIN: BufferGeometry = (() => {
   const c = new Color();
   const part = (unit: BufferGeometry, color: string) => {
@@ -36,7 +49,7 @@ export const COIN: BufferGeometry = (() => {
   return mergeBufferGeometries([
     part(GEO.cyl.clone().scale(1, 0.24, 1).rotateX(Math.PI / 2), GOLD.rim),
     part(GEO.cyl.clone().scale(0.8, 0.27, 0.8).rotateX(Math.PI / 2), GOLD.face),
-    part(STAR.clone().scale(0.5, 0.5, 0.32), GOLD.deep),
+    part(DOLLAR.clone().scale(0.6, 0.6, 0.32), GOLD.deep),
   ])!;
 })();
 
@@ -49,7 +62,7 @@ export function CoinSign({ at, r, dull = false }: { at: Vec3; r: number; dull?: 
     <group position={at}>
       <Cyl r={r} h={r * 0.24} rot={[Math.PI / 2, 0, 0]} color={dull ? '#8d8a82' : GOLD.rim} center />
       <Cyl r={r * 0.8} h={r * 0.28} rot={[Math.PI / 2, 0, 0]} color={dull ? '#a09d94' : GOLD.face} center shadow={false} />
-      <mesh geometry={STAR} material={mat(dull ? '#77746c' : GOLD.deep)} scale={[r * 0.5, r * 0.5, r * 0.34]} />
+      <mesh geometry={DOLLAR} material={mat(dull ? '#77746c' : GOLD.deep)} scale={[r * 0.6, r * 0.6, r * 0.34]} />
     </group>
   );
 }

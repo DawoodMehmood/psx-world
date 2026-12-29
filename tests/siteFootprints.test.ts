@@ -52,7 +52,7 @@ describe('bank site', () => {
     const [small, middle, whole] = SITE_TIERS.bank.map((t) => t.depth);
     for (const p of [BANK.hq, BANK.strongroom, BANK.clock, BANK.hall, BANK.sorter, BANK.atm, BANK.pallets[0]]) expect(end(p)).toBeLessThan(small);
     for (const p of [BANK.branches[0], BANK.garden]) expect(end(p)).toBeLessThan(middle);
-    for (const p of [BANK.branches[1], BANK.machine, BANK.pallets[1]]) expect(end(p)).toBeLessThan(whole);
+    for (const p of [BANK.branches[1], BANK.office, BANK.pallets[1]]) expect(end(p)).toBeLessThan(whole);
   });
 
   it('rolls the coins to the vault without a jump, never into each other, and only through an open door', () => {
