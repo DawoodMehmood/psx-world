@@ -211,6 +211,9 @@ function CanePile({ rows, long, colors = CANE, turn = 0 }: { rows: number[]; lon
   );
 }
 
+/** A rope's way over a full pile, [z, y], from the ground up one side and down the other: only the bit on top looked like a loose stick. */
+const TIE: [number, number][] = [[0.55, 0], [0.55, 0.1], [0.42, 0.37], [0.25, 0.505], [-0.25, 0.505], [-0.42, 0.37], [-0.55, 0.1], [-0.55, 0]];
+
 /** Cane from the fields, in tied piles. A struggling mill has a few dry stalks left. */
 function CaneYard({ poor }: { poor: boolean }) {
   const { at, w, d } = SUGAR.cane;
@@ -221,7 +224,7 @@ function CaneYard({ poor }: { poor: boolean }) {
         {[-0.78, 0.78].map((x, i) => (
           <group key={x} position={[x, 0.04, 0]}>
             {poor ? <CanePile rows={i ? [3] : [5, 3]} long={1.25} colors={DRY_CANE} turn={i * 3} /> : <CanePile rows={[8, 7, 6, 4]} long={1.38} turn={i * 3} />}
-            {!poor && [-0.36, 0.36].map((dx) => <Box key={dx} size={[0.05, 0.03, 0.5]} at={[dx, 0.485, 0]} color="#e6d3a2" shadow={false} />)}
+            {!poor && [-0.36, 0.36].flatMap((dx) => TIE.slice(1).map(([z, y], k) => <Rope key={`${dx}${k}`} from={[dx, TIE[k][1], TIE[k][0]]} to={[dx, y, z]} r={0.02} color="#e6d3a2" />))}
           </group>
         ))}
       </Static>
