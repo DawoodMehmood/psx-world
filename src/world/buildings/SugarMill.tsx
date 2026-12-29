@@ -779,8 +779,8 @@ function Extra({ kind, accent }: { kind: Sugar; accent: string }) {
           // a copper still: the pot over its fire, the neck, and the barrel the spirit drips into
           <>
             <Cyl r={0.34} h={0.2} at={[-0.35, 0.05, 0]} color={BRICK} />
-            {/* the fire in the brick base: a dark opening, flames in it and logs pushed in from the front */}
-            <group position={[-0.35, 0.05, 0]} rotation={[0, Math.PI / 5, 0]}>
+            {/* the fire in the brick base: a dark opening, flames in it and logs pushed in, facing the shed like the tap */}
+            <group position={[-0.35, 0.05, 0]}>
               <Box size={[0.32, 0.19, 0.06]} at={[0, 0, 0.315]} color={DARK} shadow={false} />
               {[[-0.09, 0.12], [0, 0.175], [0.09, 0.13]].map(([x, h]) => (
                 <group key={x}>
