@@ -1,14 +1,14 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { BufferGeometry, Float32BufferAttribute, LatheGeometry, Matrix4, Vector2, type Group, type InstancedMesh } from 'three';
-import type { Makes, Packs } from '../config/companies';
+import type { Doses, Makes, Packs } from '../config/companies';
 import { Product } from './buildings/products';
 import { Ball, Blob, Box, Cyl, Dome, GEO, mat } from './kit';
 import { Static } from './Static';
 import { agentCount, useMotion } from './motion';
 import { wobble } from './calm';
 import { useDraft } from './editDraft';
-import { Pack } from './buildings/packs';
+import { CROSS_GREEN, Pack } from './buildings/packs';
 import { RollPrint, SPOOL_R } from './buildings/prints';
 
 const HELMETS = ['#ffcf3a', '#ffffff', '#ff8a2a'];
@@ -409,6 +409,30 @@ export function FoodTruck(props: { cab: string; accent: string; packs: Packs; __
         <Box size={[1.64, 0.1, 0.88]} at={[-0.3, 1.18, 0]} color={accent} shadow={false} />
         {[-0.86, -0.52, -0.08, 0.26].flatMap((x) => [-0.2, 0.2].flatMap((z) => [0, 1].map((y) => <Pack key={`${x}${z}${y}`} kind="carton" accent={accent} at={[x, 0.5 + y * 0.25, z]} size={1.02} />)))}
         <Pack kind={packs} accent={accent} at={[-0.3, 1.33, 0]} size={1.7} rotY={0.3} />
+        {[-0.7, 0.85].map((x) => (
+          <Cyl key={x} r={0.2} h={0.9} at={[x, 0.2, 0]} rot={[Math.PI / 2, 0, 0]} color="#2c2c34" low center shadow={false} />
+        ))}
+      </Static>
+    </group>
+  );
+}
+
+/** Delivery van of a pharmaceutical plant, nose along +x: a clean white box with a green cross on its sides and a big model of the medicine on its roof. */
+export function PharmaVan(props: { cab: string; accent: string; doses: Doses; __src?: string }) {
+  const { cab, accent, doses, __src } = useDraft(props);
+  return (
+    <group userData={__src ? { src: __src } : undefined}>
+      <Static moving single>
+        <Box size={[2.2, 0.3, 0.8]} at={[0, 0.2, 0]} color="#59636a" />
+        <Box size={[0.6, 0.72, 0.8]} at={[0.85, 0.45, 0]} color={cab} rounded={0.08} />
+        <Box size={[0.08, 0.3, 0.6]} at={[1.16, 0.78, 0]} color="#cfe9f7" shadow={false} />
+        <Box size={[1.62, 0.84, 0.86]} at={[-0.3, 0.46, 0]} color="#fafcfc" rounded={0.05} />
+        <Box size={[1.64, 0.13, 0.88]} at={[-0.3, 0.52, 0]} color={accent} shadow={false} />
+        <Box size={[0.42, 0.14, 0.9]} at={[-0.3, 0.88, 0]} color={CROSS_GREEN} shadow={false} />
+        <Box size={[0.14, 0.42, 0.9]} at={[-0.3, 0.74, 0]} color={CROSS_GREEN} shadow={false} />
+        {/* it is kept cold */}
+        <Box size={[0.2, 0.26, 0.56]} at={[0.56, 1.06, 0]} color="#c3ccd1" />
+        <Pack kind={doses} accent={accent} at={[-0.42, 1.3, 0]} size={1.8} rotY={0.3} />
         {[-0.7, 0.85].map((x) => (
           <Cyl key={x} r={0.2} h={0.9} at={[x, 0.2, 0]} rot={[Math.PI / 2, 0, 0]} color="#2c2c34" low center shadow={false} />
         ))}

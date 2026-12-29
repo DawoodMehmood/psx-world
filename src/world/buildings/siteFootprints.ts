@@ -1,7 +1,7 @@
 import { BAY_Z, PYLON_BASE } from './sitePlan';
 
 /*
- * Ground footprints of everything that can stand on a bank, oil, tech, power, fertilizer, automobile, textile or food site
+ * Ground footprints of everything that can stand on a bank, oil, tech, power, fertilizer, automobile, textile, food or pharmaceutical site
  * (every tier, every upgrade), as plain rectangles in site coordinates, so
  * tests can check that nothing overlaps, nothing crowds the pad's edge and the
  * corners stay free for the event poles. Keep them in step with the site code:
@@ -383,6 +383,56 @@ export function foodFootprints(): Rect[] {
     ...pallets.map((p, i) => of(`pallets ${i}`, p)),
     of('field', field),
     of('terrace', terrace),
+    ...bays(),
+  ];
+}
+
+// ── pharmaceuticals ──────────────────────────────────────────────────────────
+
+export const PHARMA = {
+  /*
+   * From left to right: the laboratory, with its flasks in front, the capsule
+   * tower they feed, and from its foot a belt along the front: past the filler
+   * and the boxer, so cartons end up beside the trucks.
+   */
+  lab: { at: [1.9, 1.4], w: 2.9, d: 2.1 },
+  /** The capsule tower: `r` is its base, `body` the capsule. */
+  tower: { at: [4.6, 1.5], r: 1.0, body: 0.8 },
+  /** The sterile lab, the level-6 upgrade. */
+  sterile: { at: [6.85, 1.4], w: 2.1, d: 2.1 },
+  /** Halls in build order after the laboratory: slots 0, 1 and 3. */
+  halls: [
+    { at: [9.6, 1.4], w: 2.5, d: 2.1, h: 1.15 },
+    { at: [7.9, 8.3], w: 5.0, d: 1.9, h: 0.95 },
+    { at: [8.4, 11.2], w: 4.6, d: 1.5, h: 0.9 },
+  ],
+  flasks: { x: [1.15, 2.25, 3.35], z: 3.72, r: 0.46 },
+  belt: { z: 3.76, filler: 6.6, boxer: 8.5, end: 10.35, w: 0.36 },
+  /** Drums of what the medicine is made from. */
+  drums: { at: [3.1, 5.15], w: 4.2, d: 1.2 },
+  /** Pallets of cartons: the first from the start, then slot 5. */
+  pallets: [
+    { at: [8.3, 5.15], w: 4.8, d: 1.3 },
+    { at: [8.4, 13.05], w: 4.6, d: 1.3 },
+  ],
+  garden: { at: [2.7, 8.0], w: 3.3, d: 3.1 },
+  pharmacy: { at: [3.3, 12.1], w: 4.8, d: 3.2 },
+} as const;
+
+export function pharmaFootprints(): Rect[] {
+  const { lab, tower, sterile, halls, flasks, belt, drums, pallets, garden, pharmacy } = PHARMA;
+  const of = (name: string, p: { at: readonly [number, number]; w: number; d: number }) => rect(name, p.at[0], p.at[1], p.w, p.d);
+  return [
+    of('laboratory', lab),
+    rect('capsule tower', tower.at[0], tower.at[1], tower.r * 2, tower.r * 2),
+    of('sterile lab', sterile),
+    ...halls.map((p, i) => of(`hall ${i}`, p)),
+    ...flasks.x.map((x, i) => rect(`flask ${i}`, x, flasks.z, flasks.r * 2, flasks.r * 2)),
+    { name: 'belt', minX: tower.at[0] - belt.w / 2, maxX: belt.end + 0.35, minZ: tower.at[1] + tower.r, maxZ: belt.z + 0.36 },
+    of('drums', drums),
+    ...pallets.map((p, i) => of(`pallets ${i}`, p)),
+    of('garden', garden),
+    of('pharmacy', pharmacy),
     ...bays(),
   ];
 }

@@ -10,7 +10,7 @@ import type { SectorId } from '../config/sectors';
  */
 
 /** Long enough that the uneven details don't become a pattern of their own. */
-const LOOP_SECONDS: Record<SectorId, number> = { banks: 14, oil: 2 * 6.36, cement: 12, tech: 4, power: 13, fertilizer: 15, autos: 22, textiles: 19, food: 17 };
+const LOOP_SECONDS: Record<SectorId, number> = { banks: 14, oil: 2 * 6.36, cement: 12, tech: 4, power: 13, fertilizer: 15, autos: 22, textiles: 19, food: 17, pharma: 21 };
 const TAU = Math.PI * 2;
 
 /** Low-passed noise that joins up with its own start, about 0.3 rms whatever the cutoff. */
@@ -450,6 +450,51 @@ function kitchen(out: Float32Array, rate: number, seconds: number, random: Rando
   }
 }
 
+/**
+ * A pharmaceutical plant: pills pouring into bottles, a cap pressed on now and
+ * then, and thick bubbles in a flask, over the low breath of the air system.
+ * Every pill is the same dry plastic tick with no note in it, only harder or
+ * softer, and they come thick and thin like rain, never evenly.
+ */
+function dispensary(out: Float32Array, rate: number, seconds: number, random: Random) {
+  const floor = noise(out.length, rate, 150, random);
+  for (let i = 0; i < out.length; i++) {
+    const t = i / rate;
+    const breath = 1 + 0.2 * Math.sin((TAU * 2 * t) / seconds) + 0.15 * Math.sin((TAU * 5 * t) / seconds + 1);
+    out[i] = floor[i] * 0.3 * breath + 0.016 * Math.sin((TAU * 1511 * t) / seconds);
+  }
+  // a pour: a few pills, then a rush of them, then the last few
+  for (const at of scattered(6, seconds, random)) {
+    const length = 1 + random() * 0.8;
+    for (let t = 0; t < length; ) {
+      const q = t / length;
+      const rush = Math.sin(Math.PI * Math.min(1, q * 1.15)) ** 0.8;
+      const size = 0.35 + random() * 0.65;
+      // the tick of the pill, and the bottle's hollow answer
+      burst(out, rate, at + t, 0.012, 2500, ringing(2300, rate), random, (s) => 0.34 * size * Math.exp(-s * 480));
+      burst(out, rate, at + t, 0.026, 760, ringing(900, rate), random, (s) => 0.42 * size * Math.min(1, s * 2500) * Math.exp(-s * 190));
+      t += -Math.log(1 - random() * 0.97) * (0.022 + (1 - rush) * 0.11);
+    }
+    // the cap: pressed down, then it snaps
+    const cap = at + length + 0.3 + random() * 0.25;
+    burst(out, rate, cap, 0.06, 240, ringing(420, rate), random, (s) => 0.75 * Math.min(1, s * 900) * Math.exp(-s * 75));
+    burst(out, rate, cap + 0.05, 0.016, 1900, ringing(2000, rate), random, (s) => 0.6 * Math.exp(-s * 330));
+  }
+  // the flasks: a round bubble or two at a time, far apart
+  for (const at of scattered(13, seconds, random))
+    for (let k = 0, t = at; k < 1 + Math.floor(random() * 3); k++, t += 0.1 + random() * 0.14) {
+      const from = 230 + random() * 150;
+      const length = 0.07 + random() * 0.06;
+      const size = 0.16 + random() * 0.14;
+      let turn = 0;
+      strike(out, rate, t, length, (s) => {
+        const q = s / length;
+        turn += (from * (1 + 0.9 * q * q)) / rate;
+        return size * Math.min(1, s * 110) * (1 - q) ** 1.6 * Math.sin(TAU * turn);
+      });
+    }
+}
+
 /** Seconds between one start of the herd's loop and the next: long, so the same moo is not soon heard again. */
 const HERD_SECONDS = 26;
 
@@ -512,9 +557,9 @@ function smooth(v: number): number {
 }
 
 /** Evens the sites out: the hall is mostly quiet, the factory never is. */
-const LEVEL: Record<SectorId, number> = { banks: 1.6, oil: 1.1, cement: 1, tech: 1, power: 1.1, fertilizer: 1.2, autos: 1.2, textiles: 1.2, food: 1 };
+const LEVEL: Record<SectorId, number> = { banks: 1.6, oil: 1.1, cement: 1, tech: 1, power: 1.1, fertilizer: 1.2, autos: 1.2, textiles: 1.2, food: 1, pharma: 1.1 };
 
-const SITES: Record<SectorId, typeof bank> = { banks: bank, oil: pumpjack, cement: factory, tech: servers, power: station, fertilizer: bagging, autos: assembly, textiles: weaving, food: kitchen };
+const SITES: Record<SectorId, typeof bank> = { banks: bank, oil: pumpjack, cement: factory, tech: servers, power: station, fertilizer: bagging, autos: assembly, textiles: weaving, food: kitchen, pharma: dispensary };
 
 export function sectorLoop(id: SectorId, rate: number, random: Random = Math.random): Float32Array {
   const out = new Float32Array(Math.round(rate * LOOP_SECONDS[id]));

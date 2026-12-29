@@ -193,6 +193,10 @@ describe('map editor moves', () => {
     for (const c of COMPANIES) expect(c.packs !== undefined, c.ticker).toBe(c.sectorId === 'food');
   });
 
+  it('says what every pharmaceutical company makes, and nobody else', () => {
+    for (const c of COMPANIES) expect(c.doses !== undefined, c.ticker).toBe(c.sectorId === 'pharma');
+  });
+
   it('refuses the Exchange\'s block and blocks off the map', () => {
     expect(moveSector(DEFAULT_CITY, 'oil', [0, 0])).toBe(DEFAULT_CITY);
     expect(moveSector(DEFAULT_CITY, 'oil', [3, 0])).toBe(DEFAULT_CITY);

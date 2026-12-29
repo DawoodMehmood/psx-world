@@ -1,13 +1,16 @@
 import { logPosition } from '../engine/size';
 import { SECTOR_BY_ID, type SectorId } from './sectors';
 
-export type Archetype = 'bank' | 'oil' | 'cement' | 'tech' | 'power' | 'fertilizer' | 'auto' | 'textile' | 'food';
+export type Archetype = 'bank' | 'oil' | 'cement' | 'tech' | 'power' | 'fertilizer' | 'auto' | 'textile' | 'food' | 'pharma';
 
 /** What an automobile plant builds: it shows on its line, in its yard and on its transporters. */
 export type Makes = 'cars' | 'bikes' | 'tractors' | 'trucks';
 
 /** What a food plant fills: it shows in its pots, on its belts, on its pallets and in its field. */
 export type Packs = 'milk' | 'snacks' | 'jars' | 'drinks' | 'oil';
+
+/** What a pharmaceutical plant makes: it shows on its belts, on its pallets and on its trucks. */
+export type Doses = 'pills' | 'capsules' | 'syrup' | 'vials';
 
 export interface CompanyDefinition {
   ticker: string;
@@ -25,6 +28,8 @@ export interface CompanyDefinition {
   makes?: Makes;
   /** Food companies only: what it packs. */
   packs?: Packs;
+  /** Pharmaceutical companies only: what it makes. */
+  doses?: Doses;
 }
 
 type RawCompany = Omit<CompanyDefinition, 'scale' | 'accent' | 'archetype'> & { accent?: string };
@@ -37,7 +42,7 @@ export function accentFor(ticker: string): string {
   return `hsl(${hue} 62% 46%)`;
 }
 
-const ARCHETYPE_OF: Record<SectorId, Archetype> = { banks: 'bank', oil: 'oil', cement: 'cement', tech: 'tech', power: 'power', fertilizer: 'fertilizer', autos: 'auto', textiles: 'textile', food: 'food' };
+const ARCHETYPE_OF: Record<SectorId, Archetype> = { banks: 'bank', oil: 'oil', cement: 'cement', tech: 'tech', power: 'power', fertilizer: 'fertilizer', autos: 'auto', textiles: 'textile', food: 'food', pharma: 'pharma' };
 
 /**
  * Every company the city can show: the candidates for each district's lots.
@@ -138,6 +143,18 @@ const RAW_COMPANIES: RawCompany[] = [
   { ticker: 'MUREB', name: 'Murree Brewery', sectorId: 'food', marketCap: 24.9, accent: '#a8642a', sharesOutstanding: 27663631, packs: 'drinks' },
   { ticker: 'UNITY', name: 'Unity Foods', sectorId: 'food', marketCap: 10, accent: '#e58a1f', sharesOutstanding: 1194050000, packs: 'oil' },
   { ticker: 'SHEZ', name: 'Shezan International', sectorId: 'food', marketCap: 2.8, accent: '#e0584a', sharesOutstanding: 9663060, packs: 'drinks' },
+
+  // pharmaceuticals, the ten largest of its fifteen or so (price × shares, dps.psx.com.pk, 29 Dec 2026)
+  { ticker: 'GLAXO', name: 'GlaxoSmithKline Pakistan', sectorId: 'pharma', marketCap: 105.4, accent: '#ef7d1a', sharesOutstanding: 318467278, doses: 'capsules' },
+  { ticker: 'ABOT', name: 'Abbott Laboratories Pakistan', sectorId: 'pharma', marketCap: 102.1, accent: '#2b7fd0', sharesOutstanding: 97900302, doses: 'syrup' },
+  { ticker: 'HALEON', name: 'Haleon Pakistan', sectorId: 'pharma', marketCap: 78.4, accent: '#3aa63f', sharesOutstanding: 117054508, doses: 'pills' },
+  { ticker: 'HINOON', name: 'Highnoon Laboratories', sectorId: 'pharma', marketCap: 51.4, accent: '#b8324f', sharesOutstanding: 52983368, doses: 'pills' },
+  { ticker: 'SEARL', name: 'The Searle Company', sectorId: 'pharma', marketCap: 42.5, accent: '#d8372f', sharesOutstanding: 588218590, doses: 'syrup' },
+  { ticker: 'AGP', name: 'AGP Limited', sectorId: 'pharma', marketCap: 41.2, accent: '#2a56a8', sharesOutstanding: 280000000, doses: 'capsules' },
+  { ticker: 'FEROZ', name: 'Ferozsons Laboratories', sectorId: 'pharma', marketCap: 15, accent: '#7a4fc0', sharesOutstanding: 43469051, doses: 'capsules' },
+  { ticker: 'CPHL', name: 'Citi Pharma', sectorId: 'pharma', marketCap: 13.8, accent: '#1f9aa8', sharesOutstanding: 228461200, doses: 'pills' },
+  { ticker: 'BFBIO', name: 'BF Biosciences', sectorId: 'pharma', marketCap: 11.1, accent: '#dca017', sharesOutstanding: 88333334, doses: 'vials' },
+  { ticker: 'MACTER', name: 'Macter International', sectorId: 'pharma', marketCap: 9.8, accent: '#16877a', sharesOutstanding: 229055090, doses: 'vials' },
 ];
 
 /** Scale is each company's place in its sector's cap range, so UBL (Rs 1,026B) reads bigger than MEBL (Rs 955B), and TRG far smaller than a placeholder would have said. */
@@ -181,6 +198,7 @@ export const SITE_TIERS: Record<Archetype, SiteTier[]> = {
   auto: STANDARD_TIERS,
   textile: STANDARD_TIERS,
   food: STANDARD_TIERS,
+  pharma: STANDARD_TIERS,
 };
 
 export const siteTier = (c: CompanyDefinition, tier: number) => SITE_TIERS[c.archetype][Math.min(tier, SITE_TIERS[c.archetype].length) - 1];

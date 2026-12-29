@@ -294,6 +294,21 @@ Level 1 is the core site and always exists. **Footprint** (rows of the 14×14 lo
 | 9 | B | second row of cartons |
 | 10 | U | greenhouse on the kitchen roof |
 
+### Pharmaceuticals (medicine plant)
+
+| Lvl | Type | Adds |
+|---|---|---|
+| 1 | core | laboratory, three flasks, capsule tower, belt with filler and boxer, drums, cartons |
+| 2 | B | packing hall |
+| 3 | U | taller capsule tower |
+| 4 | B + site | second packing hall |
+| 5 | B | garden of medicinal herbs |
+| 6 | U | sterile lab with roof fans |
+| 7 | B + site | third packing hall |
+| 8 | B | pharmacy with a green cross |
+| 9 | B | second row of cartons |
+| 10 | U | DNA helix turning on the laboratory roof |
+
 ### Adding another sector
 
 A sector is complete when it defines: **the 10-level ladder, its closure order (§6), its activity actors, its hard-up effect, its hard-down effect, and its district landmark.** Everything else is shared. The files to touch are listed in README, *Add a sector*.
@@ -349,6 +364,7 @@ Closure applies to the newest ⌈⅓⌉ (WEAK) of built **buildings**; upgrades 
 | **Automobiles** | newest hall shut down: grey, dark, red tag; fewer vehicles on the line | only the first hall runs; unsold vehicles under dust sheets, showroom dark, track empty, weeds |
 | **Textiles** | newest hall shut down: grey, dark, red tag | only the brick mill runs; a few faded lengths of cloth on the tower, dye vats dry, rolls under a sheet, catwalk empty, weeds |
 | **Food** | newest hall shut down: grey, dark, red tag | one pot of three still cooks; unsold cartons under sheets, field bare, terrace closed, weeds |
+| **Pharmaceuticals** | newest hall shut down: grey, dark, red tag | one flask of three still bubbles; unsold cartons under sheets, herb beds bare, pharmacy shut, weeds |
 
 All archetypes also cone off bays and reduce the crew in proportion.
 
@@ -365,6 +381,7 @@ All archetypes also cone off bays and reduce the crew in proportion.
 | **Automobiles** | a couple of vehicles on a slow line | a full line, fast robots and lift, test drivers out, transporters in every bay |
 | **Textiles** | the loom barely moving | cones spinning, cloth streaming through the printer, models on the catwalk, trucks in every bay |
 | **Food** | the pots barely stirred | pots steaming, packs racing down the spiral, a full terrace, trucks in every bay |
+| **Pharmaceuticals** | flasks barely bubbling, granules lying low in the capsule | granules whirling to the top, a full belt, a queue at the pharmacy, vans in every bay |
 
 ### Hard-move effects, per sector
 
@@ -379,6 +396,7 @@ All archetypes also cone off bays and reduce the crew in proportion.
 | **Automobiles** | the new vehicles race round a loop of road in the sky, chequered-flag confetti | the vehicles in the yard break down: steam, hazard lights |
 | **Textiles** | patterned carpets fly round over the mill, rippling, each with a rider; confetti | the cloth on the drying tower rips: some lengths stream by a corner, others blow away over the yard, and loose thread tangles below |
 | **Food** | popcorn bursts out of the pots, bounces round the yard and lies there a moment; confetti | the pots boil over: froth climbs out and what was cooking runs across the yard |
+| **Pharmaceuticals** | giant capsules shoot out of the tower, turn over, pull apart and spill colored beads; confetti | pills pour out of the tower, bounce over the yard and lie there |
 
 ## 7. Timescales and late joiners
 
@@ -523,7 +541,7 @@ Open the **Lab tab of the bottom dock** (next to Player; or press **B**, or "Ope
 
 ### More companies per sector: lots and rosters (built)
 
-- **Lots are separate from companies.** A district is a 3×3 grid of cells (eight lots plus the park in the far corner); the middle nine blocks are 180 wide and the whole city, five blocks each way, 290. `config/roster.ts` says who stands where: up to six per district by default (hand-picked for variety of size, not top-N by cap), chosen from a pool of 76 real companies (10 banks, 4 oil and gas exploration, 9 cement, 8 tech, 10 power, 5 fertilizer, 10 automobiles, 10 textiles, 10 food).
+- **Lots are separate from companies.** A district is a 3×3 grid of cells (eight lots plus the park in the far corner); the middle nine blocks are 180 wide and the whole city, five blocks each way, 290. `config/roster.ts` says who stands where: up to six per district by default (hand-picked for variety of size, not top-N by cap), chosen from a pool of 86 real companies (10 banks, 4 oil and gas exploration, 9 cement, 8 tech, 10 power, 5 fertilizer, 10 automobiles, 10 textiles, 10 food, 10 pharmaceuticals).
 - **One district is one PSX sector** (29 December 2026, the user's rule). Six is a maximum, not a minimum: oil has the four listed exploration companies and fertilizer its five, and the empty lots are open ground. Fuel marketing (PSO, SNGP, APL, SSGC), refining (ATRL) and chemicals (LCI, LOTCHEM, EPCL, GCIL, SITC) are separate PSX sectors that could get blocks of their own; their entries are in git before that date.
 - **Bigger companies stand further back** (28 December 2026), so tall buildings don't hide small ones. The default roster sorts each district's companies by market cap onto its lots, back to front, whichever block the district is in; a test checks it. It uses the starting market cap, so companies keep their lots as they grow or shrink, and a viewer's own swaps stay where they put them.
 - **Swaps are personal.** The company card has "Company on this lot": pick any company of that sector; choosing one already on another lot trades places. Saved in this browser only (`psx-world-roster`); "Back to the default city" clears it. Pure logic and tests in `config/roster.ts`. A swap changes the lot instantly: the site snaps to the new company's level, with no wind-down and rebuild yet.
@@ -584,6 +602,16 @@ Open the **Lab tab of the bottom dock** (next to Player; or press **B**, or "Ope
 - **The cooling spiral** is the sector's signature: packs wind down an open tower. It has more turns for a bigger company. Its belt is grey: in the company's color the packs didn't stand out from it.
 - **The drop in the demo is FCEPL's,** not a small company's: a move's size counts the company's size, and Unity Foods is too small for a big effect.
 - **Sound:** a cauldron bubbling over a wood fire, with a few sparks, and a cook chopping on a board. The first version had two soft machines and chops that each had a slightly different pitch, and the user heard a tune instead of a kitchen. So every chop is now the same dry knock with no note in it. The first bubbles were near 100 Hz, too low for laptop speakers; now they start at 135–470 Hz and slide up as they break. They come at random moments, because even spacing croaks like a frog. The cows (`herdLoop`) are a loop of their own, heard only near a dairy whose field is built and tended.
+
+### A tenth sector: pharmaceuticals (built)
+
+- **Companies:** the ten largest we found under PSX's *Pharmaceuticals*, with prices and share counts from dps.psx.com.pk on 29 December 2026. Left out for size: SAPL, OTSU, LIVEN, IBLHL and WYETH.
+- **What each one makes** (`doses`: pills, capsules, syrup or vials) decides what rides the belt, lies on the open pallet, stands in the pharmacy's window and sits on the vans' roofs. The packs are generic; no real brands. The shapes share a table with the food packs (`packs.tsx`), and the pallets are one component for both (`pallets.tsx`).
+- **The site follows the work from left to right:** flasks, piped into the capsule tower, then a belt from its foot: loose pills to the filler, packs to the boxer, cartons to the pallets beside the vans.
+- **The capsule tower** is the sector's signature: a capsule on legs, the lower half in the company's color and the upper half glass, with granules whirling inside. Taller for a bigger company.
+- **The crosses are green,** as on pharmacies. The red cross is a protected emblem and is not used.
+- **Block:** `[0, 2]`, past oil, in the outer ring.
+- **Sound:** pills pouring into bottles in uneven rushes, a cap snapped on, slow bubbles, over the low breath of an air system. Every pill is the same dry tick with no note in it. Tested for whine, steady beats and hiss.
 
 ## 12. Items to tune by eye, and open questions
 

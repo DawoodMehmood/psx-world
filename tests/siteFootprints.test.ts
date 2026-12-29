@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SITE_TIERS } from '../src/config/companies';
 import { LOT_SIZE } from '../src/config/layout';
 import { packPath } from '../src/world/buildings/FoodPlant';
-import { AUTO, autoFootprints, bankFootprints, FERT, fertilizerFootprints, FOOD, foodFootprints, oilFootprints, powerFootprints, techFootprints, TEX, textileFootprints, type Rect } from '../src/world/buildings/siteFootprints';
+import { AUTO, autoFootprints, bankFootprints, FERT, fertilizerFootprints, FOOD, foodFootprints, oilFootprints, PHARMA, pharmaFootprints, powerFootprints, techFootprints, TEX, textileFootprints, type Rect } from '../src/world/buildings/siteFootprints';
 
 const sites: [string, () => Rect[]][] = [
   ['banks', bankFootprints],
@@ -13,6 +13,7 @@ const sites: [string, () => Rect[]][] = [
   ['autos', autoFootprints],
   ['textiles', textileFootprints],
   ['food', foodFootprints],
+  ['pharma', pharmaFootprints],
 ];
 
 describe.each(sites)('%s site footprints', (_, footprints) => {
@@ -140,5 +141,21 @@ describe('food site', () => {
         expect(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), `${turns} turns, ${along}`).toBeLessThan(0.075);
       }
     }
+  });
+});
+
+describe('pharmaceutical site', () => {
+  it('builds each slot on the land its level opens', () => {
+    const end = (p: { at: readonly [number, number]; d: number }) => p.at[1] + p.d / 2;
+    const [small, middle, whole] = SITE_TIERS.pharma.map((t) => t.depth);
+    for (const p of [PHARMA.lab, PHARMA.sterile, PHARMA.halls[0], PHARMA.drums, PHARMA.pallets[0]]) expect(end(p)).toBeLessThan(small);
+    for (const p of [PHARMA.halls[1], PHARMA.garden]) expect(end(p)).toBeLessThan(middle);
+    for (const p of [PHARMA.halls[2], PHARMA.pharmacy, PHARMA.pallets[1]]) expect(end(p)).toBeLessThan(whole);
+  });
+
+  it('runs the work from the flasks to the cartons, left to right', () => {
+    const { flasks, tower, belt } = PHARMA;
+    const order = [...flasks.x, tower.at[0], belt.filler, belt.boxer, belt.end];
+    expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 });

@@ -189,3 +189,10 @@ export const spiralHeight = (scale: number, upgraded: boolean) => BELT_Y + (spir
 /** Floors of the kitchen. */
 export const kitchenFloors = (scale: number) => 1 + Math.round(scale * 2);
 export const siloTall = (scale: number) => 1.6 + scale * 1.3;
+
+// ── pharmaceuticals ──────────────────────────────────────────────────────────
+
+/** The capsule tower, from the ground to the top of its glass: taller for a bigger company; the level-3 upgrade raises it. */
+export const capsuleHeight = (scale: number, upgraded: boolean) => 3.7 + scale * 1.9 + (upgraded ? 1.2 : 0);
+/** Floors of the laboratory. */
+export const labFloors = (scale: number) => 1 + Math.round(scale * 3);

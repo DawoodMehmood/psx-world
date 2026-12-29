@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { AdditiveBlending, BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, CylinderGeometry, MeshBasicMaterial, MeshStandardMaterial, Object3D, RingGeometry, TorusGeometry, TubeGeometry, Vector3, type Group, type InstancedMesh, type Material, type Mesh } from 'three';
 import { mergeBufferGeometries } from 'three-stdlib';
-import type { Archetype, Makes, Packs } from '../../config/companies';
+import type { Archetype, Doses, Makes, Packs } from '../../config/companies';
 import { createRng } from '../../engine/rng';
 import type { EventType, MarketEvent } from '../../engine/types';
 import { LOT_SIZE } from '../../config/layout';
@@ -12,13 +12,13 @@ import { useMotion } from '../motion';
 import { blink, effectTime, isCalm, particles, useCalm, wobble } from '../calm';
 import { Fleet, paints, type ProductKind } from '../buildings/products';
 import { cloths, RIBBON } from '../buildings/TextileMill';
-import { COOKING, PACK_PAINT } from '../buildings/packs';
-import { BANK, FERT, FOOD, OIL, POWER, TECH, TEX, yardSpots } from '../buildings/siteFootprints';
+import { COOKING, PACK_PAINT, packShape } from '../buildings/packs';
+import { BANK, FERT, FOOD, OIL, PHARMA, POWER, TECH, TEX, yardSpots } from '../buildings/siteFootprints';
 import { PYLON_H } from '../buildings/sitePlan';
 import { eventPosts, postOffset, POST_BASE_R } from './posts';
 
 /** Effects are placed in coordinates centered on the site; `size` is the site's side. */
-type EffectProps = { magnitude: number; top: number; accent: string; seed: number; size: number; depth: number; archetype: Archetype; makes?: Makes; packs?: Packs };
+type EffectProps = { magnitude: number; top: number; accent: string; seed: number; size: number; depth: number; archetype: Archetype; makes?: Makes; packs?: Packs; doses?: Doses };
 
 const EFFECTS: Partial<Record<EventType, (p: EffectProps) => React.JSX.Element>> = {
   BIG_UP: Fireworks,
@@ -43,6 +43,7 @@ const SECTOR_EFFECTS: Partial<Record<Archetype, Partial<Record<EventType, (p: Ef
   auto: { BIG_UP: SkyLoop, BIG_DOWN: Breakdown },
   textile: { BIG_UP: FlyingCarpets, BIG_DOWN: TornCloth },
   food: { BIG_UP: Popcorn, BIG_DOWN: BoilOver },
+  pharma: { BIG_UP: CapsuleBurst, BIG_DOWN: PillSpill },
 };
 
 /**
@@ -50,13 +51,13 @@ const SECTOR_EFFECTS: Partial<Record<Archetype, Partial<Record<EventType, (p: Ef
  * mounted while its event is active and sized by the event's magnitude.
  * HALT has no entry here: the plot draws barrier tape and freezes instead.
  */
-export function EventEffects({ events, top, accent, depth, archetype, makes, packs }: { events: MarketEvent[]; top: number; accent: string; depth: number; archetype?: Archetype; makes?: Makes; packs?: Packs }) {
+export function EventEffects({ events, top, accent, depth, archetype, makes, packs, doses }: { events: MarketEvent[]; top: number; accent: string; depth: number; archetype?: Archetype; makes?: Makes; packs?: Packs; doses?: Doses }) {
   const size = Math.min(depth, LOT_SIZE);
   return (
     <>
       {events.map((e) => {
         const Effect = (archetype && SECTOR_EFFECTS[archetype]?.[e.type]) || EFFECTS[e.type];
-        return Effect ? <Effect key={e.id} magnitude={e.magnitude} top={top} accent={accent} seed={e.startIndex} size={size} depth={depth} archetype={archetype ?? 'cement'} makes={makes} packs={packs} /> : null;
+        return Effect ? <Effect key={e.id} magnitude={e.magnitude} top={top} accent={accent} seed={e.startIndex} size={size} depth={depth} archetype={archetype ?? 'cement'} makes={makes} packs={packs} doses={doses} /> : null;
       })}
     </>
   );
@@ -1123,6 +1124,142 @@ function BoilOver(p: EffectProps) {
         <instancedMesh ref={froth} args={[GEO.ball, mat(color), FROTH]} frustumCulled={false} castShadow />
         <instancedMesh ref={spill} args={[GEO.cyl, mat(color), SPILL.length]} frustumCulled={false} receiveShadow />
       </group>
+    </>
+  );
+}
+
+/** Half a capsule, its flat end at the origin and its round end up. */
+function halfCapsule(): BufferGeometry {
+  const parts = [GEO.cyl.clone().translate(0, 0.5, 0), GEO.dome.clone().translate(0, 1, 0)].map((g) => (g.index ? g.toNonIndexed() : g));
+  const shape = mergeBufferGeometries(parts)!;
+  parts.forEach((g) => g.dispose());
+  return shape;
+}
+
+const HALF = new MeshStandardMaterial({ color: '#ffffff', flatShading: true, roughness: 0.6 });
+const CAPSULE_COLORS = ['#f0629a', '#2cc4ae', '#f7b52c', '#5b8def', '#ff6b4a'];
+const BEADS = 9;
+/** Seconds from one launch of a capsule to its next, and the share of it when it opens. */
+const LAUNCH = 3.6;
+const OPENS = 0.42;
+
+/** Pharmaceuticals, big move up: giant capsules shoot out of the tower, turn over and pull apart in the air, and colored beads fall out of them. */
+function CapsuleBurst(p: EffectProps) {
+  const { magnitude, seed, depth, accent, top } = p;
+  const n = particles(Math.round(6 + magnitude * 7), useCalm());
+  const halves = useRef<(InstancedMesh | null)[]>([]);
+  const beads = useRef<InstancedMesh>(null);
+  const shape = useMemo(halfCapsule, []);
+  useEffect(() => () => shape.dispose(), [shape]);
+  const shots = useMemo(() => {
+    const rng = createRng(seed + 83);
+    return Array.from({ length: n }, (_, i) => ({ start: (i + rng() * 0.6) / n, a: rng() * Math.PI * 2, far: 1 + rng() * 3, high: 2.2 + rng() * (1.4 + magnitude * 1.8), turn: rng() * Math.PI * 2, lean: 0.5 + rng() * 0.8, size: 0.2 + rng() * 0.08 }));
+  }, [n, seed, magnitude]);
+  useLayoutEffect(() => {
+    const c = new Color();
+    for (let i = 0; i < n; i++) {
+      halves.current[0]?.setColorAt(i, c.set(i % 2 ? accent : CAPSULE_COLORS[i % CAPSULE_COLORS.length]));
+      halves.current[1]?.setColorAt(i, c.set('#ffffff'));
+      for (let b = 0; b < BEADS; b++) beads.current?.setColorAt(i * BEADS + b, c.set(CAPSULE_COLORS[(i + b) % CAPSULE_COLORS.length]));
+    }
+    for (const m of [...halves.current, beads.current]) if (m?.instanceColor) m.instanceColor.needsUpdate = true;
+  }, [n, accent]);
+  const age = useAge();
+  const axis = useMemo(() => new Vector3(), []);
+  useFrame(({ clock }) => {
+    const t = effectTime(age(clock.elapsedTime));
+    const [px, pz] = postOffset([PHARMA.tower.at[0], PHARMA.tower.at[1]], depth);
+    const from = top - 1.4;
+    shots.forEach(({ start, a, far, high, turn, lean, size }, i) => {
+      const life = t / LAUNCH - start;
+      const q = isCalm() ? (t / LAUNCH + start) % 1 : life < 0 ? 0 : life % 1;
+      const rise = Math.min(1, q / OPENS);
+      const fall = Math.max(0, (q - OPENS) / (1 - OPENS));
+      const ease = 1 - (1 - rise) ** 2;
+      const x = px + Math.cos(a) * far * ease;
+      const z = pz + Math.sin(a) * far * ease;
+      const y = from + high * ease;
+      const spin = turn + wobble(1) * (1 - ease) * 5;
+      const grow = q <= 0 ? 0.0001 : Math.min(1, q * 12) * Math.min(1, (1 - q) * 5) * size;
+      for (const side of [0, 1]) {
+        dummy.rotation.set(lean, spin, 0);
+        axis.set(0, side ? -1 : 1, 0).applyEuler(dummy.rotation);
+        const apart = fall * 1.1;
+        dummy.position.set(x + axis.x * apart, y + axis.y * apart - fall * fall * 2.6, z + axis.z * apart);
+        if (side) dummy.rotateX(Math.PI);
+        dummy.scale.set(grow, grow * 1.15, grow);
+        dummy.updateMatrix();
+        halves.current[side]?.setMatrixAt(i, dummy.matrix);
+      }
+      for (let b = 0; b < BEADS; b++) {
+        const ba = b * 2.4 + turn;
+        const out = fall * (0.5 + (b % 3) * 0.45);
+        dummy.position.set(x + Math.cos(ba) * out, y + fall * (0.9 + (b % 4) * 0.3) - fall * fall * 5, z + Math.sin(ba) * out);
+        dummy.rotation.set(0, ba, 0);
+        dummy.scale.setScalar(fall <= 0 ? 0.0001 : 0.1 * Math.min(1, (1 - fall) * 4));
+        dummy.updateMatrix();
+        beads.current?.setMatrixAt(i * BEADS + b, dummy.matrix);
+      }
+    });
+    dummy.rotation.set(0, 0, 0);
+    for (const m of [...halves.current, beads.current]) if (m) m.instanceMatrix.needsUpdate = true;
+  });
+  return (
+    <>
+      {[0, 1].map((side) => (
+        <instancedMesh
+          key={`${side}${n}`}
+          ref={(el) => {
+            halves.current[side] = el;
+          }}
+          args={[shape, HALF, n]}
+          frustumCulled={false}
+          castShadow
+        />
+      ))}
+      <instancedMesh key={`b${n}`} ref={beads} args={[GEO.blob, HALF, n * BEADS]} frustumCulled={false} />
+      <Fireworks {...p} top={top + 0.4} palette={[...CAPSULE_COLORS, '#ffffff']} />
+    </>
+  );
+}
+
+/** Pharmaceuticals, big move down: the sirens, and the tower's chute bursts. Pills pour out over the yard, bounce and lie there. */
+function PillSpill(p: EffectProps) {
+  const { depth, magnitude, seed, accent } = p;
+  const calm = useCalm();
+  const n = particles(Math.round(110 + magnitude * 90), calm);
+  const mesh = useRef<InstancedMesh>(null);
+  const shape = useMemo(() => packShape('loose', accent), [accent]);
+  useEffect(() => () => shape.dispose(), [shape]);
+  const pills = useMemo(() => {
+    const rng = createRng(seed + 41);
+    return Array.from({ length: n }, (_, i) => ({ start: (i / n) * 3.2, a: 0.02 + rng() * (Math.PI - 0.04), far: 0.7 + Math.sqrt(rng()) * 4.4, turn: rng() * Math.PI * 2, size: 1.5 + rng() * 0.6, lift: rng() * 0.05 }));
+  }, [n, seed]);
+  const age = useAge();
+  useFrame(({ clock }) => {
+    const m = mesh.current;
+    if (!m) return;
+    const t = age(clock.elapsedTime);
+    const [ox, oz] = postOffset([PHARMA.tower.at[0], PHARMA.tower.at[1] + 0.9], depth);
+    pills.forEach(({ start, a, far, turn, size, lift }, i) => {
+      const f = isCalm() ? 1 : Math.max(0, Math.min(1, (t - start) / (0.7 + far * 0.25)));
+      const run = 1 - (1 - f) ** 2;
+      // out in a fan toward the camera, wider than it is deep, and never off the site
+      const x = Math.max(-LOT_SIZE / 2 + 0.25, Math.min(LOT_SIZE / 2 - 2.8, ox + Math.cos(a) * far * 1.35 * run));
+      const z = Math.min(depth / 2 - 0.25, oz + Math.sin(a) * far * 0.72 * run);
+      dummy.position.set(x, 0.03 + lift + 0.7 * (1 - f) ** 2 * (f > 0 ? 1 : 0) + Math.abs(Math.sin(f * Math.PI * 3)) * 0.22 * (1 - f), z);
+      dummy.rotation.set(0, turn + run * 6, (1 - f) * 7);
+      dummy.scale.setScalar(f > 0 ? size : 0.0001);
+      dummy.updateMatrix();
+      m.setMatrixAt(i, dummy.matrix);
+    });
+    dummy.rotation.set(0, 0, 0);
+    m.instanceMatrix.needsUpdate = true;
+  });
+  return (
+    <>
+      <Alarm {...p} smoke={false} />
+      <instancedMesh key={`${n}${accent}`} ref={mesh} args={[shape, PACK_PAINT, n]} frustumCulled={false} receiveShadow />
     </>
   );
 }

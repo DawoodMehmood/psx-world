@@ -68,6 +68,12 @@ const ACTIVITY_LOOK: Record<Archetype, Record<Activity, string>> = {
     BUSY: 'pots steaming, packs racing down the spiral, more trucks and diners',
     FRENZY: 'the belts flat out, every window lit, trucks in every bay',
   },
+  pharma: {
+    QUIET: 'the flasks barely bubbling, few pills on the belt',
+    NORMAL: 'flasks bubbling, granules swirling in the capsule, pills riding the belt',
+    BUSY: 'granules whirling, a full belt, more trucks and a queue at the pharmacy',
+    FRENZY: 'the belts flat out, every window lit, trucks in every bay',
+  },
 };
 
 /** What weak and struggling health look like on each kind of site (SPEC §8, decline). */
@@ -107,6 +113,10 @@ const DECLINE_LOOK: Record<Archetype, Partial<Record<Health, string>>> = {
   food: {
     WEAK: 'the newest hall is shut down, a truck bay is closed and the crew is cut back',
     STRUGGLING: 'one pot still cooks, unsold cartons lie under sheets, the field is bare and weeds grow in the yard',
+  },
+  pharma: {
+    WEAK: 'the newest hall is shut down, a truck bay is closed and the crew is cut back',
+    STRUGGLING: 'one flask still bubbles, unsold cartons lie under sheets, the pharmacy is shut and weeds grow in the yard',
   },
 };
 

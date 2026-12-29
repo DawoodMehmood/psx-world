@@ -10,6 +10,7 @@ import { UpgradeSite } from '../construction/UpgradeSite';
 import { Ball, Blob, Box, Cone, Cyl, GEO, mat, Roof, Rope, type Vec3 } from '../kit';
 import { agentCount, useMotion } from '../motion';
 import { Static } from '../Static';
+import { Pallets, PalletBase } from './pallets';
 import { COOKING, Pack, PACK_PAINT, packShape } from './packs';
 import { ActivityWindows, BAY_Z, BayLines, BayVehicles, ClosedBay, isBuilt, openBays, runningCount, Slots, TIER_BAYS, upgradeDone, Weeds, type SlotDesign } from './shared';
 import { FOOD } from './siteFootprints';
@@ -136,8 +137,8 @@ const SLOTS: SlotDesign[] = [
     d: FOOD.pallets[1].d,
     h: 0.7,
     crane: [10.95, 12.3],
-    built: (p) => <Pallets index={1} {...p} />,
-    partial: () => <PalletBase index={1} />,
+    built: (p) => <Pallets site={FOOD.pallets[1]} index={1} kind={p.packs ?? 'milk'} carton="carton" {...p} />,
+    partial: () => <PalletBase site={FOOD.pallets[1]} />,
   },
 ];
 
@@ -161,7 +162,7 @@ export function FoodPlant(props: ArchetypeProps) {
       <Riders turns={spiralTurns(scale, tall)} packs={packs} accent={accent} />
       {upgradeDone(props, COLD_STORE) && <ColdStore accent={accent} />}
       <Larder packs={packs} accent={accent} />
-      <Pallets index={0} {...props} />
+      <Pallets site={FOOD.pallets[0]} index={0} kind={packs} carton="carton" {...props} />
 
       <UpgradeSite state={props.upgrades[TALL_SPIRAL]} at={[spiral.at[0], spiral.at[1]]} w={2.1} d={2.1} h={spiralHeight(scale, true) + 0.4} />
       <UpgradeSite state={props.upgrades[COLD_STORE]} at={[cold.at[0], cold.at[1]]} w={cold.w} d={cold.d} h={2.4} />
@@ -677,63 +678,6 @@ function Larder({ packs, accent }: { packs: Packs; accent: string }) {
         )}
       </Static>
     </group>
-  );
-}
-
-function PalletBase({ index }: { index: number }) {
-  const { at, w, d } = FOOD.pallets[index];
-  return (
-    <group position={[at[0], 0, at[1]]}>
-      <Static>
-        <Box size={[w, 0.05, d]} color="#c8bda8" shadow={false} />
-        {PALLETS.map((x) => (
-          <Box key={x} size={[0.98, 0.08, 1.0]} at={[(x * w) / 4.8, 0.05, 0]} color={WOOD} shadow={false} />
-        ))}
-      </Static>
-    </group>
-  );
-}
-
-const PALLETS = [-1.8, -0.6, 0.6, 1.8];
-/** Cartons on a pallet, three by three on the ground and fewer on top: [across, layer, deep]. */
-const PILE: [number, number, number][] = [
-  ...[-1, 0, 1].flatMap((i) => [-1, 0, 1].map((k): [number, number, number] => [i, 0, k])),
-  [-1, 1, -1],
-  [0, 1, -1],
-  [1, 1, -1],
-  [-1, 1, 0],
-];
-
-/** Finished cartons, and one pallet of open crates that shows the packs. A struggling company can't sell them, so they lie under sheets. */
-function Pallets({ index, accent, seed, health, packs = 'milk' }: ArchetypeProps & { index: number }) {
-  const { at, w } = FOOD.pallets[index];
-  const unsold = HEALTH.indexOf(health) <= 0;
-  const shown = (seed + index) % 3;
-  return (
-    <>
-      <PalletBase index={index} />
-      <group position={[at[0], 0.13, at[1]]}>
-        <Static>
-          {PALLETS.map((x, p) => (
-            <group key={x} position={[(x * w) / 4.8, 0, 0]}>
-              {unsold ? (
-                <>
-                  <Box size={[0.94, 0.27, 0.96]} color="#b5b0a2" rounded={0.06} />
-                  <Box size={[0.86, 0.22, 0.36]} at={[0, 0.25, -0.28]} color="#bdb8aa" rounded={0.06} />
-                </>
-              ) : p === shown ? (
-                [-0.25, 0.25].flatMap((z) => [
-                  <Box key={`c${z}`} size={[0.94, 0.12, 0.46]} at={[0, 0, z]} color={accent} />,
-                  ...[-0.3, 0, 0.3].flatMap((px) => [-0.1, 0.1].map((dz) => <Pack key={`${px}${z}${dz}`} kind={packs} accent={accent} at={[px, 0.09, z + dz]} />)),
-                ])
-              ) : (
-                PILE.filter(([, layer], i) => !layer || (i + p + seed) % 4 !== 0).map(([i, layer, k]) => <Pack key={`${i}${layer}${k}`} kind="carton" accent={accent} at={[i * 0.31, layer * 0.245, k * 0.31]} rotY={(i + k) % 2 ? Math.PI / 2 : 0} />)
-              )}
-            </group>
-          ))}
-        </Static>
-      </group>
-    </>
   );
 }
 

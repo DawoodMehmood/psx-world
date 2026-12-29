@@ -127,6 +127,8 @@ function Landmark({ id, color }: { id: SectorId; color: string }) {
       return <ThreadSpool color={color} />;
     case 'food':
       return <CookingPot color={color} />;
+    case 'pharma':
+      return <MortarPestle color={color} />;
   }
 }
 
@@ -465,6 +467,72 @@ function CookingPot({ color }: { color: string }) {
         </Static>
       </group>
       <instancedMesh ref={steam} args={[GEO.blob, mat('#fbfbf8', 0.12), POT_PUFFS]} frustumCulled={false} />
+    </group>
+  );
+}
+
+/** [angle, distance from the middle, height, size, color] of the leaves and petals in the bowl. */
+const HERB_MIX: [number, number, number, number, string][] = Array.from({ length: 24 }, (_, i) => {
+  const r = 0.2 + Math.sqrt(i / 24) * 0.95;
+  return [i * 2.4, r, 2.5 - r * 0.1, 0.17 + (i % 3) * 0.03, ['#4fa35a', '#7cc85e', '#f3a9c4', '#3f8f56', '#f7d04a', '#8fd07a'][i % 6]];
+});
+
+/** Pharmaceuticals: a giant stone mortar on a round plinth, with herbs in it. The pestle leans over and grinds round, faster when the district is busy. */
+function MortarPestle({ color }: { color: string }) {
+  const motion = useMotion();
+  const pestle = useRef<Group>(null);
+  useFrame(() => {
+    if (pestle.current) pestle.current.rotation.y = 0.6 + motion.t * 0.8;
+  });
+  const stone = '#f1f3ef';
+  return (
+    <group>
+      <Static>
+        <Cyl r={2.05} h={0.14} color="#b9c4bd" />
+        <Cyl r={1.7} h={0.14} at={[0, 0.14, 0]} color="#dfe6e1" />
+        {/* a foot, a waist, a round bowl and a thick lip */}
+        <Cyl r={0.98} h={0.2} at={[0, 0.28, 0]} color={stone} />
+        <Cyl r={0.62} h={0.36} at={[0, 0.48, 0]} color="#dde2dd" />
+        <mesh geometry={GEO.dome} material={mat(stone)} position={[0, 1.72, 0]} rotation={[Math.PI, 0, 0]} scale={[1.5, 1.08, 1.5]} castShadow receiveShadow />
+        <Cyl r={1.5} h={0.7} at={[0, 1.72, 0]} color={stone} />
+        <Cyl r={1.62} h={0.2} at={[0, 2.32, 0]} color={color} />
+        <Cyl r={1.36} h={0.03} at={[0, 2.51, 0]} color="#59803f" shadow={false} />
+        {HERB_MIX.map(([a, r, y, size, c], i) => (
+          <Blob key={i} size={[size, size * 0.55, size * 0.7]} at={[Math.cos(a) * r, y, Math.sin(a) * r]} rot={[i, a, 0.3]} color={c} shadow={false} />
+        ))}
+        {/* the green cross on the two sides that face the camera */}
+        {[0, Math.PI / 2].map((turn) => (
+          <group key={turn} rotation={[0, turn, 0]}>
+            <Box size={[0.9, 0.3, 0.12]} at={[0, 1.55, 1.47]} color="#22a35c" shadow={false} />
+            <Box size={[0.3, 0.9, 0.13]} at={[0, 1.25, 1.47]} color="#22a35c" shadow={false} />
+          </group>
+        ))}
+        {/* two capsules and a few tablets lying at its foot */}
+        {[
+          [0.75, 1.72, 0.5, color],
+          [1.35, 1.6, 2.2, '#f0629a'],
+        ].map(([a, r, turn, c]) => (
+          <group key={a as number} position={[Math.cos(a as number) * (r as number), 0.44, Math.sin(a as number) * (r as number)]} rotation={[0, turn as number, 0]}>
+            <Cyl r={0.17} h={0.3} at={[-0.14, 0, 0]} rot={[0, 0, Math.PI / 2]} color={c as string} center />
+            <Ball r={0.17} at={[-0.29, 0, 0]} color={c as string} />
+            <Cyl r={0.17} h={0.3} at={[0.14, 0, 0]} rot={[0, 0, Math.PI / 2]} color="#ffffff" center />
+            <Ball r={0.17} at={[0.29, 0, 0]} color="#ffffff" />
+          </group>
+        ))}
+        {[0.2, 1.05, 1.75].map((a, i) => (
+          <Cyl key={a} r={0.2} h={0.1} at={[Math.cos(a) * 1.88, 0.14, Math.sin(a) * 1.88]} color={['#ffffff', '#f7d04a', '#9adbe4'][i]} />
+        ))}
+      </Static>
+      <group ref={pestle} position={[0, 2.35, 0]}>
+        <Static moving>
+          <group position={[0.42, 0, 0]} rotation={[0, 0, -0.5]}>
+            <Ball r={0.36} at={[0, 0.12, 0]} color="#e3e7e2" />
+            <Cyl r={0.24} h={1.9} at={[0, 0.15, 0]} color={stone} />
+            <Cyl r={0.25} h={0.16} at={[0, 1.55, 0]} color={color} shadow={false} />
+            <Ball r={0.33} at={[0, 2.1, 0]} color={stone} />
+          </group>
+        </Static>
+      </group>
     </group>
   );
 }
