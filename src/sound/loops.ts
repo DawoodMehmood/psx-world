@@ -396,61 +396,62 @@ function weaving(out: Float32Array, rate: number, seconds: number, random: Rando
 }
 
 /**
- * A food plant: a kitchen floor with two soft machines turning over, someone
- * chopping on a wooden board in short uneven runs, a pot that gives a few slow
- * deep bubbles, and now and then a lid set down.
+ * A food plant: a cauldron bubbling over a wood fire, and a cook chopping on a
+ * board. Nothing here may have a note of its own that changes from one hit to
+ * the next: soft tuned knocks at different pitches play a tune.
  */
 function kitchen(out: Float32Array, rate: number, seconds: number, random: Random) {
-  const floor = noise(out.length, rate, 190, random);
-  const MOTORS = [[1003, 0.022], [1523, 0.022]].map(([turns, level]) => [turns / seconds, level]);
+  // the fire's low breath, swelling and sinking, over a trace of motor
+  const floor = noise(out.length, rate, 210, random);
   for (let i = 0; i < out.length; i++) {
     const t = i / rate;
-    let v = floor[i] * 0.32;
-    MOTORS.forEach(([hz, level], m) => (v += level * (1 + 0.3 * Math.sin((TAU * (m + 2) * t) / seconds + m * 2.1)) * Math.sin(TAU * hz * t + m)));
-    out[i] = v;
+    const breath = 1 + 0.25 * Math.sin((TAU * 3 * t) / seconds) + 0.18 * Math.sin((TAU * 7 * t) / seconds + 2);
+    out[i] = floor[i] * 0.3 * breath + 0.014 * Math.sin((TAU * 1003 * t) / seconds);
   }
-  // the filler and the packer, soft and out of step with each other: [share of the turn, pitch, width, loudness, how fast it dies]
-  const MACHINES: { turns: number; parts: [number, number, number, number, number][] }[] = [
-    { turns: 23, parts: [[0, 120, 110, 0.5, 18], [0.44, 185, 150, 0.28, 26]] },
-    { turns: 41, parts: [[0, 310, 220, 0.2, 38], [0.6, 240, 190, 0.17, 32]] },
-  ];
-  for (const { turns, parts } of MACHINES) {
-    const turn = seconds / turns;
-    for (let k = 0; k < turns; k++)
-      for (const [share, hz, width, level, fade] of parts) {
-        const size = level * (0.65 + random() * 0.6);
-        burst(out, rate, (k + share + random() * 0.2) * turn, 0.24, hz * (0.95 + random() * 0.1), ringing(width, rate), random, (s) => size * Math.min(1, s * 220) * Math.exp(-s * fade));
-      }
-  }
-  // the knife: a woody knock with a little edge on it. The cook speeds up, slows down and stops to push things aside
-  for (const at of scattered(4, seconds, random)) {
-    const cuts = 5 + Math.floor(random() * 5);
-    for (let k = 0, t = at; k < cuts; k++) {
-      const size = 0.7 + random() * 0.45;
-      burst(out, rate, t, 0.1, 330 + random() * 60, ringing(170, rate), random, (s) => 0.95 * size * Math.min(1, s * 700) * Math.exp(-s * 48));
-      burst(out, rate, t, 0.03, 1350 + random() * 250, ringing(800, rate), random, (s) => 0.26 * size * Math.min(1, s * 1200) * Math.exp(-s * 130));
-      t += (0.17 + random() * 0.11) * (random() < 0.18 ? 2.2 : 1);
-    }
-  }
-  // the pot: thick, slow bubbles, each a low note that slides up a little as it breaks. Far apart, or they croak like a frog
-  for (const at of scattered(5, seconds, random)) {
-    const from = 88 + random() * 30;
-    const size = 0.2 + random() * 0.08;
+  // one bubble: a round "blup" that slides up as it breaks. High enough for a laptop's speakers
+  const bubble = (at: number, from: number, length: number, size: number) => {
     let turn = 0;
-    strike(out, rate, at, 0.26, (s) => {
-      turn += (from * (1 + s * 2.4)) / rate;
-      return size * Math.sin(Math.PI * Math.min(1, s / 0.26)) ** 2 * Math.sin(TAU * turn);
+    strike(out, rate, at, length, (s) => {
+      const q = s / length;
+      turn += (from * (1 + 0.9 * q * q)) / rate;
+      return size * Math.min(1, s * 110) * (1 - q) ** 1.6 * (Math.sin(TAU * turn) + 0.18 * Math.sin(TAU * turn * 2));
     });
+  };
+  // the cauldron: small bubbles all the time, crowding together and thinning out, at no steady pace
+  for (let t = 0; t < seconds; ) {
+    const crowd = 0.5 + 0.5 * Math.sin((TAU * 2 * t) / seconds + 1.3 * Math.sin((TAU * 3 * t) / seconds));
+    bubble(t, 210 + random() ** 2 * 260, 0.06 + random() * 0.07, 0.2 + random() * 0.2);
+    t += -Math.log(1 - random() * 0.98) * (0.19 - crowd * 0.11);
   }
-  // a pan lid set down: dull metal, gone at once
-  for (const at of scattered(2, seconds, random)) {
-    for (const [late, level] of [[0, 0.11], [0.13, 0.05]])
-      strike(out, rate, at + late, 0.2, (s) => level * Math.min(1, s * 900) * [[430, 1, 26], [715, 0.8, 32], [1190, 0.5, 44], [1870, 0.25, 60]].reduce((v, [hz, l, fade], k) => v + l * Math.exp(-s * fade) * Math.sin(TAU * hz * s + k * 1.3), 0));
+  // and big thick ones that heave up through it, often with a small one at their heels
+  for (const at of scattered(13, seconds, random)) {
+    bubble(at, 135 + random() * 55, 0.17 + random() * 0.1, 0.62 + random() * 0.22);
+    if (random() < 0.6) bubble(at + 0.13 + random() * 0.08, 230 + random() * 90, 0.09, 0.4);
+  }
+  // sparks: a tiny dry tick or two, far apart
+  for (const at of scattered(15, seconds, random))
+    for (let k = 0, t = at; k < 1 + Math.floor(random() * 3); k++, t += 0.02 + random() * 0.09) {
+      const size = 0.08 + random() * 0.12;
+      burst(out, rate, t, 0.012, 2300, ringing(2200, rate), random, (s) => size * Math.exp(-s * 420));
+    }
+  // the knife: it crunches through, then hits the board. The same dead knock every time, only harder or softer,
+  // and gone in a few hundredths of a second, so it never sounds like a drum
+  for (const at of scattered(4, seconds, random)) {
+    const cuts = 6 + Math.floor(random() * 6);
+    const pace = 0.17 + random() * 0.05;
+    for (let k = 0, t = at; k < cuts; k++) {
+      const size = 1 + random() * 0.45;
+      burst(out, rate, t - 0.028 + seconds, 0.03, 2500, ringing(2400, rate), random, (s) => 0.13 * size * Math.min(1, s * 60));
+      burst(out, rate, t, 0.012, 2700, ringing(2600, rate), random, (s) => 0.75 * size * Math.exp(-s * 420));
+      burst(out, rate, t, 0.04, 950, ringing(1100, rate), random, (s) => 0.85 * size * Math.min(1, s * 2500) * Math.exp(-s * 150));
+      burst(out, rate, t, 0.05, 210, ringing(420, rate), random, (s) => 0.7 * size * Math.min(1, s * 1500) * Math.exp(-s * 95));
+      t += pace * (0.86 + random() * 0.28) * (random() < 0.12 ? 1.9 : 1);
+    }
   }
 }
 
 /** Evens the sites out: the hall is mostly quiet, the factory never is. */
-const LEVEL: Record<SectorId, number> = { banks: 1.6, oil: 1.1, cement: 1, tech: 1, power: 1.1, fertilizer: 1.2, autos: 1.2, textiles: 1.2, food: 1.2 };
+const LEVEL: Record<SectorId, number> = { banks: 1.6, oil: 1.1, cement: 1, tech: 1, power: 1.1, fertilizer: 1.2, autos: 1.2, textiles: 1.2, food: 1 };
 
 const SITES: Record<SectorId, typeof bank> = { banks: bank, oil: pumpjack, cement: factory, tech: servers, power: station, fertilizer: bagging, autos: assembly, textiles: weaving, food: kitchen };
 

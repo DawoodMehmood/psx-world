@@ -583,7 +583,7 @@ Open the **Lab tab of the bottom dock** (next to Player; or press **B**, or "Ope
 - **The site follows the work from left to right:** silos, pots, the kitchen that fills the packs, a glass lift, the cooling spiral, the packer, cartons on pallets beside the trucks. A test walks a pack along the whole path to check that it never jumps.
 - **The cooling spiral** is the sector's signature: packs wind down an open tower. It has more turns for a bigger company. Its belt is grey: in the company's color the packs didn't stand out from it.
 - **The drop in the demo is FCEPL's,** not a small company's: a move's size counts the company's size, and Unity Foods is too small for a big effect.
-- **Sound:** two soft machines, uneven chopping on a wooden board, a few slow deep bubbles and a pan lid. Bubbles close together would croak like a frog, and evenly spaced chops would sound like a train.
+- **Sound:** a cauldron bubbling over a wood fire, with a few sparks, and a cook chopping on a board. The first version had two soft machines and chops that each had a slightly different pitch, and the user heard a tune instead of a kitchen. So every chop is now the same dry knock with no note in it. The first bubbles were near 100 Hz, too low for laptop speakers; now they start at 135–470 Hz and slide up as they break. They come at random moments, because even spacing croaks like a frog.
 
 ## 12. Items to tune by eye, and open questions
 
