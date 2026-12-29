@@ -4,7 +4,7 @@ import { Color, Object3D, type DirectionalLight, type HemisphereLight, type Inst
 import { LAND, type Rect } from '../../config/layout';
 import type { MarketMood } from '../../engine/types';
 import { useMarketVisual } from '../../store/useSimStore';
-import { shadowRadius } from './shadowFit';
+import { shadowRadius, snapShadowTarget } from './shadowFit';
 import { effectTime, particles, useCalm } from '../calm';
 
 /**
@@ -73,8 +73,10 @@ export function Weather() {
       const x = at?.x ?? 0;
       const z = at?.z ?? 0;
       const r = Math.ceil(shadowRadius(size.width, size.height, (camera as unknown as { zoom: number }).zoom, SHADOW_MAX));
-      light.position.set(x + SUN_OFFSET[0], SUN_OFFSET[1], z + SUN_OFFSET[2]);
-      light.target.position.set(x, 0, z);
+      // in whole texels of the shadow map, or shadow edges crawl while the map is dragged
+      const [tx, ty, tz] = snapShadowTarget(x, z, SUN_OFFSET, r, light.shadow.mapSize.x);
+      light.position.set(tx + SUN_OFFSET[0], ty + SUN_OFFSET[1], tz + SUN_OFFSET[2]);
+      light.target.position.set(tx, ty, tz);
       light.target.updateMatrixWorld();
       const cam = light.shadow.camera;
       if (cam.right !== r) {

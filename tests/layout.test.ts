@@ -4,7 +4,7 @@ import { DEFAULT_ROSTER, LOTS_PER_DISTRICT } from '../src/config/roster';
 import { SECTORS } from '../src/config/sectors';
 import { AVENUE_HALF, LOT_COUNT, lotCenter, districtRect, districtStreets, avenues, inflate, LAND, LOT_SIZE, lotRect, centerLines, overlaps, parkRect, signSpot, siteRect, SQUARE_HALF, type Rect } from '../src/config/layout';
 import { footprintTier, MAX_LEVEL } from '../src/engine/ladder';
-import { shadowRadius } from '../src/world/scene/shadowFit';
+import { shadowRadius, snapShadowTarget } from '../src/world/scene/shadowFit';
 
 /** Leaves room for rounding: positions are sums of tenths. */
 const EPS = 1e-9;
@@ -143,5 +143,29 @@ describe('shadow fit', () => {
     const zoom = 20;
     const half = 1280 / zoom / 2;
     expect(shadowRadius(1280, 800, zoom, 92)).toBeGreaterThan(half);
+  });
+});
+
+describe('shadow camera snapping', () => {
+  const sun: [number, number, number] = [115, 192, 70];
+  const len = Math.hypot(...sun);
+  const f = sun.map((c) => c / len);
+  const rl = Math.hypot(f[2], f[0]);
+  const right = [f[2] / rl, 0, -f[0] / rl];
+  const up = [f[1] * right[2] - f[2] * right[1], f[2] * right[0] - f[0] * right[2], f[0] * right[1] - f[1] * right[0]];
+  const dot = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
+  it('moves the shadow box in whole texels and stays within one of the view', () => {
+    const r = 60;
+    const size = 4096;
+    const texel = (2 * r) / size;
+    for (const [x, z] of [[0, 0], [95.058, -16.311], [-41.37, 12.9], [3.14159, 2.71828]]) {
+      const p = snapShadowTarget(x, z, sun, r, size);
+      for (const axis of [right, up]) {
+        const steps = dot(p, axis) / texel;
+        expect(Math.abs(steps - Math.round(steps))).toBeLessThan(1e-6);
+      }
+      expect(Math.hypot(p[0] - x, p[1], p[2] - z)).toBeLessThan(texel);
+    }
   });
 });
