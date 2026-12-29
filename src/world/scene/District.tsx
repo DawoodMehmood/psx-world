@@ -16,6 +16,7 @@ import { ACTIVITY_INTENSITY, agentCount, createMotion, MotionContext, useMotion 
 import { ambient, wobble } from '../calm';
 import { Many } from '../movers';
 import { AlloyWheel } from './AlloyWheel';
+import { ChaiCup } from './ChaiCup';
 import { ElectricityMeter } from './ElectricityMeter';
 import { ConcreteMixer, SackField } from './landmarks';
 import { NoteCounter } from './NoteCounter';
@@ -124,6 +125,8 @@ function Landmark({ id, color }: { id: SectorId; color: string }) {
       return <Anvil color={color} />;
     case 'fuel':
       return <GiantPump color={color} />;
+    case 'sugar':
+      return <ChaiCup color={color} />;
   }
 }
 

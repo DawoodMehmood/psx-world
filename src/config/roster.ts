@@ -32,6 +32,7 @@ const PICKS: Record<SectorId, string[]> = {
   pharma: ['GLAXO', 'ABOT', 'HALEON', 'SEARL', 'FEROZ', 'BFBIO'],
   steel: ['ISL', 'MUGHAL', 'INIL', 'ASL', 'PECO', 'ASTL'],
   fuel: ['PSO', 'APL', 'SNGP', 'WAFI', 'SSGC', 'HTL'],
+  sugar: ['TSML', 'JDWS', 'KPUS', 'AABS', 'HABSM', 'MIRKS'],
 };
 
 /**

@@ -10,7 +10,7 @@ import { GEO, mat, type Vec3 } from '../kit';
  */
 
 /** One shape of a pack: `at` is the middle of its base. */
-export type PackKind = Packs | Doses | 'carton' | 'medicines' | 'loose';
+export type PackKind = Packs | Doses | 'carton' | 'medicines' | 'loose' | 'cube' | 'sack';
 type Part = [shape: 'box' | 'cylLow' | 'prism' | 'capsuleLeft' | 'capsuleRight', size: Vec3, at: Vec3, color: string];
 
 const CREAM = '#fff6df';
@@ -23,6 +23,16 @@ const FOIL = '#dfe7eb';
 export const CROSS_GREEN = '#22a35c';
 
 const PARTS: Record<PackKind, (accent: string) => Part[]> = {
+  // sugar: one lump, and a full sack lying on its side, tied at both ends
+  cube: () => [
+    ['box', [0.17, 0.17, 0.17], [0, 0, 0], '#ffffff'],
+    ['box', [0.13, 0.174, 0.174], [0, 0, 0], '#f3f0ea'],
+  ],
+  sack: (a) => [
+    ['box', [0.27, 0.21, 0.23], [0, 0, 0], '#fbf7ea'],
+    ['box', [0.31, 0.13, 0.17], [0, 0.04, 0], '#efe7d2'],
+    ['box', [0.1, 0.216, 0.236], [0, 0, 0], a],
+  ],
   milk: (a) => [
     ['box', [0.18, 0.2, 0.18], [0, 0, 0], '#fbfaf5'],
     ['box', [0.186, 0.08, 0.186], [0, 0.05, 0], a],

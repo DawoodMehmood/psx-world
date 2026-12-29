@@ -74,6 +74,12 @@ const ACTIVITY_LOOK: Record<Archetype, Record<Activity, string>> = {
     BUSY: 'every pump taken, cars waiting behind, more trucks',
     FRENZY: 'a queue out to the street, tank levels racing, trucks in every bay',
   },
+  sugar: {
+    QUIET: 'the rollers barely turning, a few lazy bubbles in the glass pan',
+    NORMAL: 'cane riding up to the rollers, juice boiling in the glass pan, sugar on the belt',
+    BUSY: 'rollers and spinner turning fast, the pan boiling hard, more trucks and people at the juice stall',
+    FRENZY: 'the rollers flat out, every window lit, trucks in every bay',
+  },
   steel: {
     QUIET: 'the ladle barely moving, a wisp of smoke, few bars on the rolling line',
     NORMAL: 'the ladle pouring, glowing bars rolling down the line',
@@ -129,6 +135,10 @@ const DECLINE_LOOK: Record<Archetype, Partial<Record<Health, string>>> = {
   fuel: {
     WEAK: 'the newest tanks are drained and grey, a truck bay is closed and the crew is cut back',
     STRUGGLING: 'the station lights are off, all pumps but one are bagged, the tanks rust and weeds grow round them',
+  },
+  sugar: {
+    WEAK: 'the newest hall is shut down, a truck bay is closed and the crew is cut back',
+    STRUGGLING: 'a few dry stalks are all the cane left to crush, unsold sacks lie under sheets, the field is cut to stubble and the juice stall is shut',
   },
   steel: {
     WEAK: 'the newest hall is shut down, a truck bay is closed and the crew is cut back',

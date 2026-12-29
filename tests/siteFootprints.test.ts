@@ -4,7 +4,7 @@ import { LOT_SIZE } from '../src/config/layout';
 import { CAR_GAP, newCars, PUMP_AT, ROAD_LENGTH, roadAt, stepCars } from '../src/world/buildings/forecourt';
 import { COIN_R, coinAt, COINS, doorAt, INSIDE_Z, TRACK_LENGTH, trackAt, wheelAt } from '../src/world/buildings/vault';
 import { packPath } from '../src/world/buildings/FoodPlant';
-import { AUTO, autoFootprints, BANK, bankFootprints, FERT, fertilizerFootprints, FOOD, foodFootprints, FUEL, fuelFootprints, oilFootprints, OIL, OIL_PIPES, PHARMA, pharmaFootprints, powerFootprints, STEEL, steelFootprints, techFootprints, TEX, textileFootprints, type Rect } from '../src/world/buildings/siteFootprints';
+import { AUTO, autoFootprints, BANK, bankFootprints, FERT, fertilizerFootprints, FOOD, foodFootprints, FUEL, fuelFootprints, oilFootprints, OIL, OIL_PIPES, PHARMA, pharmaFootprints, powerFootprints, STEEL, steelFootprints, sugarFootprints, techFootprints, TEX, textileFootprints, type Rect } from '../src/world/buildings/siteFootprints';
 
 const sites: [string, () => Rect[]][] = [
   ['banks', bankFootprints],
@@ -18,6 +18,7 @@ const sites: [string, () => Rect[]][] = [
   ['pharma', pharmaFootprints],
   ['steel', steelFootprints],
   ['fuel', fuelFootprints],
+  ['sugar', sugarFootprints],
 ];
 
 describe.each(sites)('%s site footprints', (_, footprints) => {

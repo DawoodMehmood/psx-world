@@ -15,7 +15,7 @@ import { cloths, RIBBON } from '../buildings/TextileMill';
 import { painted } from '../buildings/glassRooms';
 import { COIN, COIN_PAINT, NOTES } from '../buildings/money';
 import { COOKING, PACK_PAINT, packShape } from '../buildings/packs';
-import { BANK, FERT, FOOD, FUEL, OIL, PHARMA, POWER, TECH, TEX, yardSpots } from '../buildings/siteFootprints';
+import { BANK, FERT, FOOD, FUEL, OIL, PHARMA, POWER, SUGAR, TECH, TEX, yardSpots } from '../buildings/siteFootprints';
 import { PYLON_H } from '../buildings/sitePlan';
 import { eventPosts, postOffset, POST_BASE_R } from './posts';
 import { Many } from '../movers';
@@ -49,6 +49,7 @@ const SECTOR_EFFECTS: Partial<Record<Archetype, Partial<Record<EventType, (p: Ef
   pharma: { BIG_UP: CapsuleBurst, BIG_DOWN: PillSpill },
   steel: { BIG_UP: GirderTower, BIG_DOWN: MeltSpill },
   fuel: { BIG_UP: Balloons, BIG_DOWN: LooseHoses },
+  sugar: { BIG_UP: Candyfloss, BIG_DOWN: Ants },
 };
 
 /**
@@ -1741,6 +1742,172 @@ function LooseHoses(p: EffectProps) {
         <Many ref={hose} args={[GEO.cylLow, network ? mat('#e3b52e') : RUBBER, count * JOINTS]} frustumCulled={false} castShadow />
         <Many key={n} ref={drops} args={[GEO.blob, mat(color), n]} frustumCulled={false} />
         {!gas && <Many ref={puddles} args={[GEO.cyl, mat('#a8741c'), PUDDLES.length]} frustumCulled={false} />}
+      </group>
+    </>
+  );
+}
+
+const FLOSS_COLORS = ['#ff9ccb', '#ffb5d8', '#ff86bd', '#ffc8e2'];
+const FLOSS_PARTY = ['#ff86bd', '#ffffff', '#ffc8e2', '#ffd23f'];
+/** The puffs of the finished floss round its stick: [across, up, deep, size]. */
+const FLOSS: [number, number, number, number][] = [
+  [0, 0.75, 0, 0.85],
+  [0.5, 1.25, 0.2, 0.95],
+  [-0.5, 1.3, 0.25, 0.95],
+  [0.05, 1.35, -0.55, 0.95],
+  [0.55, 2.1, 0.3, 1.0],
+  [-0.6, 2.15, 0.1, 1.0],
+  [0, 2.2, 0.65, 0.95],
+  [0.1, 2.3, -0.5, 1.0],
+  [0.3, 3.0, 0.2, 0.9],
+  [-0.35, 2.95, 0.15, 0.85],
+  [0, 3.55, 0, 0.7],
+];
+const WISPS = 34;
+const SPUN = 4.5;
+
+/** Sugar, big move up: a paper stick stands in the pan's chimney, and candyfloss is spun onto it from pink wisps that whirl in from all around. */
+function Candyfloss(p: EffectProps) {
+  const { depth, magnitude, top } = p;
+  const calm = useCalm();
+  const n = particles(WISPS, calm);
+  const turning = useRef<Group>(null);
+  const puffs = useRef<(Mesh | null)[]>([]);
+  const wisps = useRef<InstancedMesh>(null);
+  const [ox, oz] = postOffset([SUGAR.pan.at[0], SUGAR.pan.at[1]], depth);
+  const size = 0.78 + magnitude * 0.16;
+  const age = useAge();
+  useFrame(({ clock }) => {
+    const since = age(clock.elapsedTime);
+    const t = effectTime(since);
+    const grown = isCalm() ? 1 : Math.min(1, since / SPUN);
+    if (turning.current) turning.current.rotation.y = t * 1.5;
+    puffs.current.forEach((m, i) => {
+      if (!m) return;
+      // from the bottom up, each swelling with a little bounce
+      const q = Math.max(0, Math.min(1, grown * 2.2 - (i / FLOSS.length) * 1.2));
+      m.scale.setScalar(Math.max(0.0001, FLOSS[i][3] * (q + Math.sin(Math.PI * q) * 0.18)));
+    });
+    const w = wisps.current;
+    if (!w) return;
+    for (let i = 0; i < n; i++) {
+      const q = (t * 0.32 + i / n) % 1;
+      const a = i * 2.4 + q * 5.5;
+      const r = (3.4 * (1 - q) + 0.5) * size;
+      dummy.position.set(Math.cos(a) * r, (0.6 + ((i * 0.618) % 1) * 2.8) * size - (1 - q) * 0.7, Math.sin(a) * r);
+      dummy.rotation.set(0, -a - Math.PI / 2, 0.15);
+      const s = Math.sin(Math.PI * Math.min(1, q * 1.1 + 0.05)) * size;
+      dummy.scale.set(Math.max(0.0001, 0.42 * s), Math.max(0.0001, 0.1 * s), Math.max(0.0001, 0.13 * s));
+      dummy.updateMatrix();
+      w.setMatrixAt(i, dummy.matrix);
+    }
+    w.instanceMatrix.needsUpdate = true;
+  });
+  return (
+    <>
+      <group position={[ox, top + 0.1, oz]}>
+        <group ref={turning} scale={size}>
+          <mesh geometry={GEO.cone} material={mat('#ffffff')} position={[0, 0.35, 0]} rotation={[Math.PI, 0, 0]} scale={[0.26, 1.9, 0.26]} castShadow />
+          {FLOSS.map(([x, y, z], i) => (
+            <mesh
+              key={i}
+              ref={(el) => {
+                puffs.current[i] = el;
+              }}
+              geometry={GEO.blob}
+              material={mat(FLOSS_COLORS[i % FLOSS_COLORS.length], 0.12)}
+              position={[x, y, z]}
+              rotation={[i, i * 2, 0]}
+              castShadow={i % 2 === 0}
+            />
+          ))}
+        </group>
+        <Many key={n} ref={wisps} args={[GEO.blob, mat('#ffa8d2', 0.15), n]} frustumCulled={false} />
+      </group>
+      <Fireworks {...p} palette={FLOSS_PARTY} />
+    </>
+  );
+}
+
+type Painted = Parameters<typeof painted>[0][number];
+const ANT_PAINT = '#3a2320';
+let antShape: BufferGeometry | null = null;
+/** An ant, nose along +x, feet at y = 0. */
+const ant = (): BufferGeometry =>
+  (antShape ??= painted([
+    [GEO.blob, [0.26, 0.17, 0.18], [-0.34, 0.25, 0], ANT_PAINT],
+    [GEO.blob, [0.16, 0.12, 0.12], [0.02, 0.22, 0], '#54322b'],
+    [GEO.blob, [0.16, 0.14, 0.15], [0.3, 0.27, 0], ANT_PAINT],
+    ...[-1, 1].flatMap((s): Painted[] => [
+      ...[-0.12, 0.03, 0.18].map((x): Painted => [GEO.box, [0.035, 0.035, 0.24], [x, 0.17, s * 0.2], ANT_PAINT]),
+      ...[-0.14, 0.03, 0.2].map((x): Painted => [GEO.box, [0.035, 0.18, 0.035], [x, 0.09, s * 0.31], ANT_PAINT]),
+      [GEO.box, [0.22, 0.03, 0.03], [0.5, 0.36, s * 0.08], ANT_PAINT],
+      [GEO.blob, [0.035, 0.045, 0.035], [0.38, 0.33, s * 0.09], '#ffffff'],
+    ]),
+  ]));
+
+const ANTS = 18;
+/** Where they come in, where the sugar is spilled, and the lanes in and out (site coordinates). */
+const MARCH = { from: -0.6, heap: [10.2, 6.42], inZ: 6.02, outZ: 6.82 };
+const MARCH_SPEED = 1.5;
+
+/** Sugar, big move down: the sirens, and giant ants have found the sugar. They march in along the front of the yard, round a spilled heap, and out again, each with a lump on its back. */
+function Ants(p: EffectProps) {
+  const { depth } = p;
+  const calm = useCalm();
+  const n = calm ? 12 : ANTS;
+  const bodies = useRef<InstancedMesh>(null);
+  const lumps = useRef<InstancedMesh>(null);
+  const [ox, oz] = postOffset([0, 0], depth);
+  const run = MARCH.heap[0] - MARCH.from;
+  const half = (MARCH.outZ - MARCH.inZ) / 2;
+  const round = Math.PI * half;
+  const loop = run * 2 + round;
+  const age = useAge();
+  useFrame(({ clock }) => {
+    const walked = effectTime(age(clock.elapsedTime)) * MARCH_SPEED;
+    const [b, l] = [bodies.current, lumps.current];
+    if (!b || !l) return;
+    for (let i = 0; i < n; i++) {
+      // one behind the other; the line forms up quickly, so the first comes in at once
+      const far = walked + loop * 0.35 - (i * loop) / n;
+      const s = ((far % loop) + loop) % loop;
+      let x = MARCH.from + s;
+      let z: number = MARCH.inZ;
+      let yaw = 0;
+      if (s > run + round) {
+        x = MARCH.from + (loop - s);
+        z = MARCH.outZ;
+        yaw = Math.PI;
+      } else if (s > run) {
+        const a = ((s - run) / round) * Math.PI;
+        x = MARCH.heap[0] + Math.sin(a) * half * 1.5;
+        z = MARCH.heap[1] - Math.cos(a) * half;
+        yaw = -a;
+      }
+      const seen = !calm && far < 0 ? 0 : Math.min(1, Math.min(s, loop - s) * 2.5);
+      const step = wobble(Math.sin(walked * 9 + i * 1.7));
+      dummy.position.set(x, 0.06 + Math.abs(step) * 0.03, z);
+      dummy.rotation.set(0, yaw + step * 0.09, 0);
+      dummy.scale.setScalar(Math.max(0.0001, seen));
+      dummy.updateMatrix();
+      b.setMatrixAt(i, dummy.matrix);
+      const loaded = s > run + round * 0.5;
+      dummy.position.y += 0.52 * seen;
+      dummy.scale.setScalar(loaded ? Math.max(0.0001, seen * 0.3) : 0.0001);
+      dummy.updateMatrix();
+      l.setMatrixAt(i, dummy.matrix);
+    }
+    b.instanceMatrix.needsUpdate = true;
+    l.instanceMatrix.needsUpdate = true;
+  });
+  return (
+    <>
+      <Alarm {...p} smoke={false} />
+      <group position={[ox, 0, oz]}>
+        <mesh geometry={GEO.blob} material={mat('#ffffff')} position={[MARCH.heap[0] + 0.05, 0.08, MARCH.heap[1]]} scale={[0.36, 0.26, 0.22]} castShadow />
+        <Many key={n} ref={bodies} args={[ant(), PACK_PAINT, n]} frustumCulled={false} castShadow />
+        <Many key={`l${n}`} ref={lumps} args={[GEO.box, mat('#ffffff'), n]} frustumCulled={false} castShadow />
       </group>
     </>
   );

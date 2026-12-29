@@ -24,6 +24,7 @@ These are goals, not implementation rules. The current approach (`src/world/kit.
 Baseline scene: default scenario at tick 0, 1024×768 viewport, devicePixelRatio 2, dev server (not a production build), run in the in-app browser pane. 3,378 meshes, 254 geometries, 215 materials, 1 instanced mesh (0 instances at tick 0), 1 directional and 1 hemisphere light. Turning the directional light's shadows off dropped calls to ~2,700 and triangles to ~215,000 but did not change fps, so the limit looks like per-draw-call CPU cost, not the GPU.
 
 ## Progress log
+- 2026-12-30 (desktop, a thirteenth district, sugar: 75 companies on the map, 116 simulated): production build, headless Chrome, 1440×900 at devicePixelRatio 2, `?perf`, one run, Mac load about 4. 60 fps in seven of eight views, 59 while panning and playing (lowest 49), no hitches. Opening view 646 draw calls, 2,116k triangles, 6.2 ms to draw; whole city 763 calls, 2,511k, 6.5 ms; day 15 storm 1,022 calls, 2,962k, 9.1 ms; day 40 697 calls, 7.8 ms.
 - 2026-12-29 (desktop, speed pass with 12 districts, no change to the look): production builds of `88f06b6` and this pass run back to back, headless Chrome, 1440×900 at devicePixelRatio 2, `?perf`, Mac load about 4-5. Triangles unchanged.
 
   | View | Draw calls | Time to draw |

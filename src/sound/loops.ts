@@ -13,7 +13,7 @@ export type SoundId = SectorId | 'gas';
  */
 
 /** Long enough that the uneven details don't become a pattern of their own. */
-const LOOP_SECONDS: Record<SoundId, number> = { banks: 21, oil: 2 * 6.36, cement: 12, tech: 24, power: 13, fertilizer: 15, autos: 22, textiles: 19, food: 17, pharma: 21, steel: 22, fuel: 20, gas: 23 };
+const LOOP_SECONDS: Record<SoundId, number> = { banks: 21, oil: 2 * 6.36, cement: 12, tech: 24, power: 13, fertilizer: 15, autos: 22, textiles: 19, food: 17, pharma: 21, steel: 22, fuel: 20, sugar: 24, gas: 23 };
 const TAU = Math.PI * 2;
 
 /** Low-passed noise that joins up with its own start, about 0.3 rms whatever the cutoff. */
@@ -715,6 +715,44 @@ function stoves(out: Float32Array, rate: number, seconds: number, random: Random
     }
 }
 
+/**
+ * A sugar mill: heavy rollers rumbling low, bundles of dry cane cracking
+ * between them, thick syrup turning over in the pan, and now and then a
+ * scoopful of loose sugar slid down a chute.
+ */
+function crushing(out: Float32Array, rate: number, seconds: number, random: Random) {
+  const deep = noise(out.length, rate, 110, random);
+  const rollers = noise(out.length, rate, 170, random);
+  for (let i = 0; i < out.length; i++) {
+    const t = i / rate;
+    const heave = 1 + 0.25 * Math.sin((TAU * 4 * t) / seconds) + 0.15 * Math.sin((TAU * 9 * t) / seconds + 1.3);
+    out[i] = 0.34 * heave * deep[i] + 0.26 * (1.5 - 0.5 * heave) * rollers[i];
+  }
+  // a bundle goes through: snaps crowd together as it is caught, then thin out; each stalk breaks dry
+  for (const at of scattered(9, seconds, random)) {
+    const length = 0.8 + random() * 0.9;
+    const size = 0.7 + random() * 0.4;
+    for (let t = 0; t < length; t += 0.025 + random() * 0.11) {
+      const q = t / length;
+      const level = size * Math.min(1, q * 6) * (1 - q) ** 0.7 * (0.35 + random() * 0.75);
+      const hz = 480 + random() * 560;
+      burst(out, rate, at + t, 0.05, hz, ringing(hz * 1.2, rate), random, (s) => 1.15 * level * Math.min(1, s * 1400) * Math.exp(-s * 95));
+      if (random() < 0.3) burst(out, rate, at + t + 0.012, 0.08, 260, ringing(260, rate), random, (s) => 0.7 * level * Math.min(1, s * 600) * Math.exp(-s * 48));
+    }
+  }
+  // the pan: slow, thick bubbles, lower and longer than a cooking pot's
+  const bubble = bubbles(out, rate);
+  for (const at of scattered(26, seconds, random)) {
+    bubble(at, 130 + random() * 90, 0.13 + random() * 0.08, 0.1 + random() * 0.08);
+    if (random() < 0.35) bubble(at + 0.1 + random() * 0.12, 170 + random() * 90, 0.1, 0.06 + random() * 0.04);
+  }
+  // sugar sliding down a chute, soft and low enough not to hiss
+  for (const at of scattered(3, seconds, random)) {
+    const length = 1.3 + random() * 0.6;
+    burst(out, rate, at, length, 520, ringing(560, rate), random, (s) => 0.2 * Math.sin(Math.PI * Math.min(1, s / length)) ** 2);
+  }
+}
+
 /** Seconds between one start of the herd's loop and the next: long, so the same moo is not soon heard again. */
 const HERD_SECONDS = 26;
 
@@ -777,9 +815,9 @@ function smooth(v: number): number {
 }
 
 /** Evens the sites out: the hall is mostly quiet, the factory never is. */
-const LEVEL: Record<SoundId, number> = { banks: 1.6, oil: 1.1, cement: 1, tech: 1, power: 1.1, fertilizer: 1.2, autos: 1.2, textiles: 1.2, food: 1, pharma: 1.1, steel: 1, fuel: 0.95, gas: 1.12 };
+const LEVEL: Record<SoundId, number> = { banks: 1.6, oil: 1.1, cement: 1, tech: 1, power: 1.1, fertilizer: 1.2, autos: 1.2, textiles: 1.2, food: 1, pharma: 1.1, steel: 1, fuel: 0.95, sugar: 1.1, gas: 1.12 };
 
-const SITES: Record<SoundId, typeof bank> = { banks: bank, oil: pumpjack, cement: factory, tech: servers, power: station, fertilizer: bagging, autos: assembly, textiles: weaving, food: kitchen, pharma: dispensary, steel: steelworks, fuel: forecourt, gas: stoves };
+const SITES: Record<SoundId, typeof bank> = { banks: bank, oil: pumpjack, cement: factory, tech: servers, power: station, fertilizer: bagging, autos: assembly, textiles: weaving, food: kitchen, pharma: dispensary, steel: steelworks, fuel: forecourt, sugar: crushing, gas: stoves };
 
 export function siteLoop(id: SoundId, rate: number, random: Random = Math.random): Float32Array {
   const out = new Float32Array(Math.round(rate * LOOP_SECONDS[id]));

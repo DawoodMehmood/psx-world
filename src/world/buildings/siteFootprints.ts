@@ -1,7 +1,7 @@
 import { BAY_Z, PYLON_BASE } from './sitePlan';
 
 /*
- * Ground footprints of everything that can stand on a bank, oil, tech, power, fertilizer, automobile, textile, food, pharmaceutical, steel or fuel site
+ * Ground footprints of everything that can stand on a bank, oil, tech, power, fertilizer, automobile, textile, food, pharmaceutical, steel, fuel or sugar site
  * (every tier, every upgrade), as plain rectangles in site coordinates, so
  * tests can check that nothing overlaps, nothing crowds the pad's edge and the
  * corners stay free for the event poles. Keep them in step with the site code:
@@ -619,6 +619,65 @@ export function fuelFootprints(): Rect[] {
     ...yards.map((p, i) => of(`yard ${i}`, p)),
     of('car wash', wash),
     of('shop', shop),
+    ...bays(),
+  ];
+}
+
+// ── sugar ────────────────────────────────────────────────────────────────────
+
+export const SUGAR = {
+  /*
+   * From left to right: cane rides up from the yard into the crusher, its
+   * juice boils down in the pan, the spinner under that throws it dry, and the
+   * sugar rides the belt through the cube press and the bagger to the trucks.
+   */
+  crusher: { at: [1.7, 1.45], w: 2.5, d: 2.1 },
+  /** The belt that carries the cane up, seen from above. */
+  carrier: { at: [1.0, 3.5], w: 0.72, d: 2.0 },
+  /** What is left of the cane once it is crushed. */
+  fibre: { at: [2.6, 3.35], w: 1.5, d: 1.3 },
+  pan: { at: [4.6, 1.45], r: 1.15, body: 0.92 },
+  /** The boiler house that burns the fibre, the level-6 upgrade. */
+  boiler: { at: [7.2, 1.4], w: 2.1, d: 2.1 },
+  spinner: { at: [4.6, 3.48], r: 0.72 },
+  belt: { z: 3.76, from: 5.2, press: 6.7, bagger: 8.5, end: 10.35, w: 0.36 },
+  /** Halls in build order: slots 0, 1 and 3. */
+  halls: [
+    { at: [9.6, 1.4], w: 2.5, d: 2.1, h: 1.15 },
+    { at: [7.9, 8.3], w: 5.0, d: 1.9, h: 0.95 },
+    { at: [8.4, 11.2], w: 4.6, d: 1.5, h: 0.9 },
+  ],
+  cane: { at: [2.55, 5.17], w: 3.1, d: 1.2 },
+  /** What the mill makes besides sugar. */
+  extra: { at: [5.2, 5.17], w: 1.6, d: 1.2 },
+  /** Pallets of sacks: the first from the start, then slot 5. */
+  pallets: [
+    { at: [8.5, 5.17], w: 4.5, d: 1.2 },
+    { at: [8.4, 13.05], w: 4.6, d: 1.3 },
+  ],
+  /** The cane field, slot 2. */
+  field: { at: [2.7, 8.0], w: 3.3, d: 3.1 },
+  /** The cane juice stall, slot 4. */
+  stall: { at: [3.3, 12.1], w: 4.8, d: 3.2 },
+} as const;
+
+export function sugarFootprints(): Rect[] {
+  const { crusher, carrier, fibre, pan, boiler, spinner, belt, halls, cane, extra, pallets, field, stall } = SUGAR;
+  const of = (name: string, p: { at: readonly [number, number]; w: number; d: number }) => rect(name, p.at[0], p.at[1], p.w, p.d);
+  return [
+    of('crusher', crusher),
+    of('carrier', carrier),
+    of('fibre', fibre),
+    rect('pan', pan.at[0], pan.at[1], pan.r * 2, pan.r * 2),
+    of('boiler house', boiler),
+    rect('spinner', spinner.at[0], spinner.at[1], spinner.r * 2, spinner.r * 2),
+    { name: 'belt', minX: spinner.at[0] + spinner.r, maxX: belt.end + 0.35, minZ: belt.z - 0.36, maxZ: belt.z + 0.36 },
+    ...halls.map((p, i) => of(`hall ${i}`, p)),
+    of('cane yard', cane),
+    of('by-product', extra),
+    ...pallets.map((p, i) => of(`pallets ${i}`, p)),
+    of('cane field', field),
+    of('juice stall', stall),
     ...bays(),
   ];
 }

@@ -509,3 +509,55 @@ export function FuelTruck(props: { cab: string; accent: string; fuel: Fuel; __sr
     </group>
   );
 }
+
+/** Flatbed of a sugar mill, nose along +x, stacked with sacks of sugar. */
+export function SugarTruck(props: { cab: string; accent: string; __src?: string }) {
+  const { cab, accent, __src } = useDraft(props);
+  return (
+    <group userData={__src ? { src: __src } : undefined}>
+      <Static moving single>
+        <FlatbedBase cab={cab} accent={accent} />
+        {[-0.92, -0.6, -0.28, 0.04, 0.34].flatMap((x, i) => [-0.25, 0, 0.25].flatMap((z) => [0, 1, 2].filter((y) => y < 2 || (z === 0 && i > 0 && i < 4)).map((y) => <Pack key={`${x}${z}${y}`} kind="sack" accent={accent} at={[x, 0.51 + y * 0.215, z]} size={1.02} />)))}
+      </Static>
+    </group>
+  );
+}
+
+const CANE_LOAD = ['#9cbb4c', '#b3cb62', '#7f9f3c', '#8d6a86'];
+
+/** Truck bringing sugar cane to the mill, nose along +x, loaded far higher and longer than it should be. */
+export function CaneTruck(props: { cab: string; accent: string; __src?: string }) {
+  const { cab, accent, __src } = useDraft(props);
+  return (
+    <group userData={__src ? { src: __src } : undefined}>
+      <Static moving single>
+        <FlatbedBase cab={cab} accent={accent} />
+        {[-0.95, -0.3, 0.32].flatMap((x) => [-0.42, 0.42].map((z) => <Box key={`${x}${z}`} size={[0.06, 0.62, 0.05]} at={[x, 0.5, z]} color={accent} />))}
+        {[6, 6, 7, 6, 4].flatMap((n, y) =>
+          Array.from({ length: n }, (_, i) => {
+            const long = 1.62 + ((i * 7 + y * 3) % 5) * 0.09;
+            return <Cyl key={`${y}${i}`} r={0.075} h={long} at={[-0.38 - ((i + y) % 3) * 0.07, 0.6 + y * 0.135, (i - (n - 1) / 2) * 0.135]} rot={[0, 0, Math.PI / 2]} color={CANE_LOAD[(i * 5 + y * 2) % CANE_LOAD.length]} low center shadow={y > 2} />;
+          }),
+        )}
+        {[-0.8, -0.1].map((x) => (
+          <Box key={x} size={[0.05, 0.03, 0.62]} at={[x, 1.22, 0]} color="#d8b98a" shadow={false} />
+        ))}
+      </Static>
+    </group>
+  );
+}
+
+function FlatbedBase({ cab, accent }: { cab: string; accent: string }) {
+  return (
+    <>
+      <Box size={[2.3, 0.18, 0.8]} at={[0, 0.26, 0]} color="#454e56" />
+      <Box size={[0.58, 0.78, 0.8]} at={[0.88, 0.44, 0]} color={cab} rounded={0.08} />
+      <Box size={[0.08, 0.3, 0.6]} at={[1.18, 0.82, 0]} color="#cfe9f7" shadow={false} />
+      <Box size={[1.64, 0.07, 0.86]} at={[-0.33, 0.44, 0]} color={accent} />
+      <Box size={[0.07, 0.5, 0.8]} at={[0.53, 0.5, 0]} color="#454e56" />
+      {[-0.85, -0.4, 0.85].map((x) => (
+        <Cyl key={x} r={0.2} h={0.9} at={[x, 0.2, 0]} rot={[Math.PI / 2, 0, 0]} color="#2c2c34" low center shadow={false} />
+      ))}
+    </>
+  );
+}

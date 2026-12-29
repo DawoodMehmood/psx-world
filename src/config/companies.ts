@@ -1,7 +1,7 @@
 import { logPosition } from '../engine/size';
 import { SECTOR_BY_ID, type SectorId } from './sectors';
 
-export type Archetype = 'bank' | 'oil' | 'cement' | 'tech' | 'power' | 'fertilizer' | 'auto' | 'textile' | 'food' | 'pharma' | 'steel' | 'fuel';
+export type Archetype = 'bank' | 'oil' | 'cement' | 'tech' | 'power' | 'fertilizer' | 'auto' | 'textile' | 'food' | 'pharma' | 'steel' | 'fuel' | 'sugar';
 
 /** What an automobile plant builds: it shows on its line, in its yard and on its transporters. */
 export type Makes = 'cars' | 'bikes' | 'tractors' | 'trucks';
@@ -20,6 +20,9 @@ export type Tech = 'software' | 'telecom' | 'phones';
 
 /** What a fuel company sells: it shows in its main tank, in its yard and on its trucks. `gas` is a pipeline network, `cylinders` bottled gas, `oils` engine oil. */
 export type Fuel = 'petrol' | 'gas' | 'cylinders' | 'oils';
+
+/** What a sugar mill makes besides sugar: it shows in a corner of its yard. Every mill has molasses left over; it stands for those that only sell that. */
+export type Sugar = 'molasses' | 'ethanol' | 'power' | 'paper';
 
 export interface CompanyDefinition {
   ticker: string;
@@ -43,6 +46,8 @@ export interface CompanyDefinition {
   steel?: Steel;
   /** Fuel companies only: what it sells. */
   fuel?: Fuel;
+  /** Sugar companies only: what it makes besides sugar. */
+  sugar?: Sugar;
   /** Tech companies only: what it does. */
   tech?: Tech;
 }
@@ -58,7 +63,7 @@ export function accentFor(ticker: string): string {
   return `hsl(${hue}, 62%, 46%)`;
 }
 
-const ARCHETYPE_OF: Record<SectorId, Archetype> = { banks: 'bank', oil: 'oil', cement: 'cement', tech: 'tech', power: 'power', fertilizer: 'fertilizer', autos: 'auto', textiles: 'textile', food: 'food', pharma: 'pharma', steel: 'steel', fuel: 'fuel' };
+const ARCHETYPE_OF: Record<SectorId, Archetype> = { banks: 'bank', oil: 'oil', cement: 'cement', tech: 'tech', power: 'power', fertilizer: 'fertilizer', autos: 'auto', textiles: 'textile', food: 'food', pharma: 'pharma', steel: 'steel', fuel: 'fuel', sugar: 'sugar' };
 
 /**
  * Every company the city can show: the candidates for each district's lots.
@@ -195,6 +200,18 @@ const RAW_COMPANIES: RawCompany[] = [
   { ticker: 'HTL', name: 'Hi-Tech Lubricants', sectorId: 'fuel', marketCap: 4.8, accent: '#7a3fa0', sharesOutstanding: 139204800, fuel: 'oils' },
   { ticker: 'BPL', name: 'Burshane LPG', sectorId: 'fuel', marketCap: 3, accent: '#d94f70', sharesOutstanding: 26986680, fuel: 'cylinders' },
   { ticker: 'OBOY', name: 'Oilboy Energy', sectorId: 'fuel', marketCap: 0.6, accent: '#8a5a2b', sharesOutstanding: 50000000, fuel: 'petrol' },
+
+  // sugar: the nine largest under PSX's Sugar & Allied Industries, and Mirpurkhas for its paper (price × shares, dps.psx.com.pk, 30 Dec 2026)
+  { ticker: 'TSML', name: 'Tandlianwala Sugar Mills', sectorId: 'sugar', marketCap: 57.9, accent: '#d9483b', sharesOutstanding: 117706300, sugar: 'ethanol' },
+  { ticker: 'JDWS', name: 'JDW Sugar Mills', sectorId: 'sugar', marketCap: 52.8, accent: '#2f7fc4', sharesOutstanding: 57776661, sugar: 'power' },
+  { ticker: 'KPUS', name: 'Khairpur Sugar Mills', sectorId: 'sugar', marketCap: 15.5, accent: '#7a55c0', sharesOutstanding: 16017500, sugar: 'molasses' },
+  { ticker: 'TICL', name: 'Thal Industries', sectorId: 'sugar', marketCap: 13.4, accent: '#b8662a', sharesOutstanding: 15023200, sugar: 'molasses' },
+  { ticker: 'AABS', name: 'Al-Abbas Sugar Mills', sectorId: 'sugar', marketCap: 12.9, accent: '#169a8c', sharesOutstanding: 17362300, sugar: 'ethanol' },
+  { ticker: 'HABSM', name: 'Habib Sugar Mills', sectorId: 'sugar', marketCap: 11.4, accent: '#e0982a', sharesOutstanding: 135000000, sugar: 'ethanol' },
+  { ticker: 'SML', name: 'Shakarganj', sectorId: 'sugar', marketCap: 10.5, accent: '#c2487f', sharesOutstanding: 125000000, sugar: 'ethanol' },
+  { ticker: 'SHSML', name: 'Shahmurad Sugar Mills', sectorId: 'sugar', marketCap: 7, accent: '#4a68c8', sharesOutstanding: 21118663, sugar: 'ethanol' },
+  { ticker: 'MRNS', name: 'Mehran Sugar Mills', sectorId: 'sugar', marketCap: 4.3, accent: '#8f9a2a', sharesOutstanding: 74927989, sugar: 'molasses' },
+  { ticker: 'MIRKS', name: 'Mirpurkhas Sugar Mills', sectorId: 'sugar', marketCap: 1.8, accent: '#3f9a58', sharesOutstanding: 66557888, sugar: 'paper' },
 ];
 
 /** Scale is each company's place in its sector's cap range, so UBL (Rs 1,026B) reads bigger than MEBL (Rs 955B), and TRG far smaller than a placeholder would have said. */
@@ -241,6 +258,7 @@ export const SITE_TIERS: Record<Archetype, SiteTier[]> = {
   pharma: STANDARD_TIERS,
   steel: STANDARD_TIERS,
   fuel: STANDARD_TIERS,
+  sugar: STANDARD_TIERS,
 };
 
 export const siteTier = (c: CompanyDefinition, tier: number) => SITE_TIERS[c.archetype][Math.min(tier, SITE_TIERS[c.archetype].length) - 1];

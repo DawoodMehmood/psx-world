@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LOT_SIZE } from '../src/config/layout';
 import { cornerOffset, cornerPost, eventPosts, POST_BASE_R, spotIsFree } from '../src/world/effects/posts';
-import { bankFloors, bankTop, cityHeight, stackHeight, techFloors, techTowerHeight, towerHeight, capsuleHeight, fuelTankHeight, furnaceHeight, labFloors, dryingTowerHeight, millFloors, towerFloors, derrickBands, derrickHeight, flareHeight, FEED_BELT, HOPPER, HOPPER_OPENING, KILN_CX, KILN_LEN, KILN_START, PREHEATER_X, STOCKPILES, BURNER_X, cementFootprints, cementSilos, cementSpots, hides, KILN_Z, prillTowerBands, prillTowerHeight, siloBands, siloHeight, preheaterFloors, preheaterHeight, kitchenFloors, siloTall, spiralHeight, spiralTurns } from '../src/world/buildings/sitePlan';
+import { bankFloors, bankTop, cityHeight, stackHeight, techFloors, techTowerHeight, towerHeight, capsuleHeight, fuelTankHeight, furnaceHeight, panHeight, labFloors, dryingTowerHeight, millFloors, towerFloors, derrickBands, derrickHeight, flareHeight, FEED_BELT, HOPPER, HOPPER_OPENING, KILN_CX, KILN_LEN, KILN_START, PREHEATER_X, STOCKPILES, BURNER_X, cementFootprints, cementSilos, cementSpots, hides, KILN_Z, prillTowerBands, prillTowerHeight, siloBands, siloHeight, preheaterFloors, preheaterHeight, kitchenFloors, siloTall, spiralHeight, spiralTurns } from '../src/world/buildings/sitePlan';
 
 describe('cement layout: nothing low hides behind a silo', () => {
   const spots = cementSpots();
@@ -48,7 +48,7 @@ describe('size shows in the number of bands', () => {
 });
 
 describe('event poles', () => {
-  const archetypes = ['cement', 'bank', 'oil', 'tech', 'power', 'fertilizer', 'auto', 'textile', 'food', 'pharma', 'steel', 'fuel'] as const;
+  const archetypes = ['cement', 'bank', 'oil', 'tech', 'power', 'fertilizer', 'auto', 'textile', 'food', 'pharma', 'steel', 'fuel', 'sugar'] as const;
 
   it.each(archetypes.flatMap((a) => [6, 10, 14].map((d) => [a, d] as const)))('%s at depth %d: three distinct poles, each inside the pad and clear of every part', (archetype, depth) => {
     const { lightA, lightB, siren } = eventPosts(archetype, depth);
@@ -209,6 +209,13 @@ describe('fuel sizes and upgrades', () => {
   it('a bigger company has a taller tank, and the upgrade raises it', () => {
     expect(fuelTankHeight(0.99, false)).toBeGreaterThan(fuelTankHeight(0.3, false));
     expect(fuelTankHeight(0.5, true)).toBeGreaterThan(fuelTankHeight(0.5, false));
+  });
+});
+
+describe('sugar sizes and upgrades', () => {
+  it('a bigger company has a taller boiling pan, and the upgrade raises it', () => {
+    expect(panHeight(0.99, false)).toBeGreaterThan(panHeight(0.3, false));
+    expect(panHeight(0.5, true)).toBeGreaterThan(panHeight(0.5, false));
   });
 });
 

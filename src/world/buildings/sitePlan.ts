@@ -231,6 +231,11 @@ export const labFloors = (scale: number) => 1 + Math.round(scale * 3);
 /** The furnace, from the ground to the top of its shaft: taller for a bigger company; the level-3 upgrade raises it. */
 export const furnaceHeight = (scale: number, upgraded: boolean) => 3.7 + scale * 1.6 + (upgraded ? 1 : 0);
 
+// ── sugar ────────────────────────────────────────────────────────────────────
+
+/** The boiling pan, from the ground to the foot of its dome: taller for a bigger company; the level-3 upgrade raises it. */
+export const panHeight = (scale: number, upgraded: boolean) => 3.3 + scale * 1.5 + (upgraded ? 0.9 : 0);
+
 // ── fuel ─────────────────────────────────────────────────────────────────────
 
 /** The main tank: taller for a bigger company; the level-3 upgrade raises it. */
