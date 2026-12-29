@@ -374,6 +374,20 @@ function ThreadSpool({ color }: { color: string }) {
 }
 
 const POT_PUFFS = 7;
+/** The logs under the pot, turned so that none hides behind the front lamp: [heading, length, radius, height of the middle]. */
+const LOGS: [number, number, number, number][] = [
+  [0.75, 4.5, 0.24, 0.38],
+  [1.8, 4.2, 0.21, 0.5],
+  [2.8, 4.6, 0.25, 0.4],
+];
+/** A few stones between them: [direction, distance out, size]. */
+const STONES: [number, number, number][] = [
+  [0.9, 1.75, 0.2],
+  [1.85, 1.65, 0.3],
+  [2.95, 1.7, 0.24],
+  [4.0, 1.7, 0.32],
+  [5.95, 1.7, 0.24],
+];
 const dummy = new Object3D();
 
 /** Food: a giant degh of rice over a wood fire, the pot every big Pakistani meal is cooked in. The ladle goes round, and more steam rises, when the district is busy. */
@@ -399,13 +413,15 @@ function CookingPot({ color }: { color: string }) {
     <group>
       <Static>
         <Cyl r={2.05} h={0.14} color="#a59a8b" />
-        {/* the fire: a ring of stones, logs and flames */}
-        {Array.from({ length: 12 }, (_, i) => {
-          const a = (i / 12) * Math.PI * 2;
-          return <Blob key={i} size={[0.3, 0.24, 0.26]} at={[Math.cos(a) * 1.55, 0.26, Math.sin(a) * 1.55]} color={i % 2 ? '#8f887e' : '#7b756d'} />;
-        })}
-        {[0, 1, 2, 3, 4].map((i) => (
-          <Cyl key={i} r={0.13} h={2.5} at={[0, 0.3 + (i % 2) * 0.1, 0]} rot={[0, (i / 5) * Math.PI, Math.PI / 2]} color={i % 2 ? '#8a5a34' : '#744a2a'} low center />
+        {/* the fire: thick logs laid across each other, their pale cut ends well out past the pot, and a few odd stones */}
+        {LOGS.map(([turn, length, r, y], i) => (
+          <group key={i} position={[0, y, 0]} rotation={[0, turn, 0]}>
+            <Cyl r={r} h={length} rot={[0, 0, Math.PI / 2]} color={i % 2 ? '#8a5a34' : '#744a2a'} center />
+            <Cyl r={r * 0.78} h={length + 0.04} rot={[0, 0, Math.PI / 2]} color="#d9ab72" center shadow={false} />
+          </group>
+        ))}
+        {STONES.map(([a, r, size], i) => (
+          <Blob key={i} size={[size, size * 0.7, size * 0.85]} at={[Math.cos(a) * r, 0.14 + size * 0.4, Math.sin(a) * r]} rot={[0, a * 3, 0]} color={i % 2 ? '#8f887e' : '#7b756d'} />
         ))}
         {Array.from({ length: 9 }, (_, i) => {
           const a = (i / 9) * Math.PI * 2 + 0.2;
