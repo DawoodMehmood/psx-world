@@ -954,8 +954,12 @@ function Charpai({ at }: { at: Vec3 }) {
 }
 
 /** The press on the cart: how far along it, and the height of its two rollers. The cane goes in between them. */
-const PRESS = { x: -0.45, lower: 1.08, upper: 1.34, r: 0.12 };
+const PRESS = { x: 0.5, lower: 1.08, upper: 1.34, r: 0.12 };
 const CANE_IN = (PRESS.lower + PRESS.upper) / 2;
+/** Crushed cane drops off the end of the chute onto a heap beside the cart: how far along both are, and the bits in the air. */
+const CHUTE_END = PRESS.x + 0.68;
+const HEAP = 1.36;
+const CHIPS = 6;
 
 /** A glass of juice, the one size there is. */
 function JuiceGlass({ at }: { at: Vec3 }) {
@@ -983,11 +987,12 @@ function Roller() {
   );
 }
 
-/** Fresh cane juice from a cart: stalks lie in a tray and go between two rollers, turned by the big wheel behind them; the juice runs into a glass, the crushed cane into a basket, and people drink it on rope beds in front. */
+/** Fresh cane juice from a cart: stalks lie in a tray and go between two rollers, turned by the big wheel behind them; the juice runs into a glass, the crushed cane drops onto a heap on the ground, and people drink it on rope beds in front. */
 function JuiceStall({ accent, health }: ArchetypeProps) {
   const motion = useMotion();
   const upper = useRef<Group>(null);
   const lower = useRef<Group>(null);
+  const chips = useRef<InstancedMesh>(null);
   const queue = useRef<(Group | null)[]>([]);
   const sitters = useRef<(Group | null)[]>([]);
   const on = HEALTH.indexOf(health) > 0;
@@ -996,6 +1001,17 @@ function JuiceStall({ accent, health }: ArchetypeProps) {
     if (on) {
       if (upper.current) upper.current.rotation.z = motion.t * 1.6;
       if (lower.current) lower.current.rotation.z = -motion.t * 1.6;
+      if (chips.current) {
+        for (let i = 0; i < CHIPS; i++) {
+          const q = (motion.t * 0.8 + i / CHIPS) % 1;
+          dummy.position.set(CHUTE_END + (HEAP - CHUTE_END) * q, 0.84 - q * q * 0.6, Math.sin(i * 2.4) * 0.1);
+          dummy.rotation.set(i, i * 2, q * 5);
+          dummy.scale.set(0.11, 0.02, 0.04);
+          dummy.updateMatrix();
+          chips.current.setMatrixAt(i, dummy.matrix);
+        }
+        chips.current.instanceMatrix.needsUpdate = true;
+      }
     }
     const n = on ? agentCount(motion, QUEUE, 1) : 0;
     queue.current.forEach((g, i) => {
@@ -1035,46 +1051,54 @@ function JuiceStall({ accent, health }: ArchetypeProps) {
           <Box size={[0.46, 0.05, 0.46]} at={[PRESS.x, 0.92, 0]} color={STEEL} />
           <Box size={[0.13, 0.04, 0.14]} at={[PRESS.x, 0.92, 0.29]} color={STEEL} shadow={false} />
           <Box size={[0.12, PRESS.upper - 0.65, 0.05]} at={[PRESS.x, 0.73, -0.25]} color={STEEL_DARK} />
-          {/* the tray the cane lies in, with legs down to the ground, and the chute out the other side */}
-          <Box size={[0.68, 0.03, 0.36]} at={[-0.96, CANE_IN - 0.07, 0]} color={WOOD} />
+          {/* the tray the cane lies in, on its legs, and the chute that hangs out over the end of the cart */}
+          <Box size={[0.68, 0.03, 0.36]} at={[PRESS.x - 0.51, CANE_IN - 0.07, 0]} color={WOOD} />
           {[-0.18, 0.18].map((z) => (
-            <Box key={z} size={[0.68, 0.08, 0.03]} at={[-0.96, CANE_IN - 0.07, z]} color="#7e4f28" shadow={false} />
+            <Box key={z} size={[0.68, 0.08, 0.03]} at={[PRESS.x - 0.51, CANE_IN - 0.07, z]} color="#7e4f28" shadow={false} />
           ))}
           {[-0.15, 0.15].map((z) => (
-            <Box key={z} size={[0.05, CANE_IN - 0.07, 0.05]} at={[-1.24, 0, z]} color="#7e4f28" />
+            <Box key={z} size={[0.05, CANE_IN - 0.8, 0.05]} at={[PRESS.x - 0.79, 0.73, z]} color="#7e4f28" />
           ))}
-          <Box size={[0.36, 0.03, 0.34]} at={[-0.19, 1.05, 0]} rot={[0, 0, -0.5]} color={STEEL} shadow={false} />
-          <Cyl r={0.16} h={0.22} at={[0.1, 0.73, 0]} color="#b9824c" low />
+          <Box size={[0.64, 0.03, 0.34]} at={[PRESS.x + 0.4, 1.0, 0]} rot={[0, 0, -0.5]} color={STEEL} shadow={false} />
           {/* a tray of lemons: four side by side and one in the hollow between them */}
-          <Box size={[0.36, 0.03, 0.36]} at={[0.6, 0.73, -0.16]} color="#7e4f28" shadow={false} />
+          <Box size={[0.36, 0.03, 0.36]} at={[-0.72, 0.73, -0.12]} color="#7e4f28" shadow={false} />
           {[-0.18, 0.18].flatMap((o) => [
-            <Box key={`x${o}`} size={[0.03, 0.08, 0.39]} at={[0.6 + o, 0.73, -0.16]} color="#7e4f28" shadow={false} />,
-            <Box key={`z${o}`} size={[0.39, 0.08, 0.03]} at={[0.6, 0.73, -0.16 + o]} color="#7e4f28" shadow={false} />,
+            <Box key={`x${o}`} size={[0.03, 0.08, 0.39]} at={[-0.72 + o, 0.73, -0.12]} color="#7e4f28" shadow={false} />,
+            <Box key={`z${o}`} size={[0.39, 0.08, 0.03]} at={[-0.72, 0.73, -0.12 + o]} color="#7e4f28" shadow={false} />,
           ])}
           {on && (
             <>
               {[-0.1, 0, 0.1].map((z, i) => (
-                <Rope key={z} from={[-1.42 + i * 0.07, CANE_IN, z]} to={[PRESS.x, CANE_IN, z]} r={0.04} color={CANE[[0, 3, 1][i]]} shadow />
+                <Rope key={z} from={[PRESS.x - 0.92 + i * 0.05, CANE_IN, z]} to={[PRESS.x, CANE_IN, z]} r={0.04} color={CANE[[0, 3, 1][i]]} shadow />
               ))}
               {[-0.09, 0, 0.09].map((z) => (
-                <Box key={z} size={[0.42, 0.02, 0.07]} at={[-0.2, 1.085, z]} rot={[0, 0, -0.5]} color="#ead7a6" shadow={false} />
+                <Box key={z} size={[0.7, 0.02, 0.07]} at={[PRESS.x + 0.4, 1.035, z]} rot={[0, 0, -0.5]} color="#ead7a6" shadow={false} />
               ))}
-              <Blob size={[0.15, 0.1, 0.15]} at={[0.1, 0.95, 0]} color={FIBRE} shadow={false} />
+              {/* the heap, with strips of cane lying on it */}
+              <Cone r={0.36} h={0.3} at={[HEAP, 0, 0]} color={FIBRE} />
+              {Array.from({ length: 26 }, (_, i) => {
+                const out = 0.05 + 0.36 * Math.sqrt((i + 0.5) / 26);
+                return (
+                  <group key={i} position={[HEAP, 0, 0]} rotation={[0, i * 2.4, 0]}>
+                    <Box size={[0.24, 0.022, 0.06]} at={[out, Math.max(0.02, 0.33 - out * 0.8), 0]} rot={[0, ((i * 7) % 5) * 0.4 - 0.8, out > 0.36 ? -0.1 : -0.55]} color={['#f0dfb0', '#c9ae72', '#e2cc94', '#b7c274'][i % 4]} shadow={i % 3 === 0} />
+                  </group>
+                );
+              })}
               <Box size={[0.4, 0.015, 0.4]} at={[PRESS.x, 0.965, 0]} color={JUICE} glow={0.15} shadow={false} />
               <Box size={[0.08, 0.015, 0.14]} at={[PRESS.x, 0.955, 0.295]} color={JUICE} glow={0.15} shadow={false} />
               {/* one glass filling under the spout, the rest in a row */}
               <Cyl r={0.022} h={0.12} at={[PRESS.x, 0.84, 0.36]} color={JUICE} low shadow={false} />
-              {[PRESS.x, 0.16, 0.36, 0.56, 0.76].map((x) => (
+              {[PRESS.x, -0.8, -0.6, -0.4, -0.2].map((x) => (
                 <JuiceGlass key={x} at={[x, 0.73, x === PRESS.x ? 0.36 : 0.28]} />
               ))}
               {[[-0.075, 0, -0.075], [0.075, 0, -0.075], [-0.075, 0, 0.075], [0.075, 0, 0.075], [0, 0.106, 0]].map(([x, y, z], i) => (
-                <Ball key={i} r={0.075} at={[0.6 + x, 0.835 + y, -0.16 + z]} color="#f4d63c" shadow={false} />
+                <Ball key={i} r={0.075} at={[-0.72 + x, 0.835 + y, -0.12 + z]} color="#f4d63c" shadow={false} />
               ))}
             </>
           )}
         </group>
         {/* cane for the day, stood in a tub beside the cart */}
-        <group position={[cart[0] + 1.32, cart[1], cart[2] - 0.28]}>
+        <group position={[cart[0] - 1.23, cart[1], cart[2] - 0.05]}>
           <Cyl r={0.19} h={0.36} color="#b9824c" low />
           <Cyl r={0.2} h={0.06} at={[0, 0.24, 0]} color="#7e4f28" low shadow={false} />
           {on &&
@@ -1086,6 +1110,11 @@ function JuiceStall({ accent, health }: ArchetypeProps) {
         <Charpai at={[1.55, 0.06, -0.7]} />
         <Charpai at={[1.2, 0.06, 0.8]} />
       </Static>
+      {on && (
+        <group position={cart}>
+          <Many ref={chips} args={[GEO.box, mat('#ead7a6'), CHIPS]} frustumCulled={false} />
+        </group>
+      )}
       <group ref={upper} position={[cart[0] + PRESS.x, cart[1] + PRESS.upper, cart[2]]}>
         <Static moving single>
           <Roller />
@@ -1111,7 +1140,7 @@ function JuiceStall({ accent, health }: ArchetypeProps) {
         </Static>
       </group>
       {on && (
-        <group position={[cart[0] + 1.2, cart[1], cart[2] + 0.14]} rotation={[0, -1.1, 0]}>
+        <group position={[cart[0] + 0.98, cart[1], cart[2] + 0.72]} rotation={[0, -1.1, 0]}>
           <OfficeWorker shirt="#ffffff" hair="#ffffff" />
         </group>
       )}
