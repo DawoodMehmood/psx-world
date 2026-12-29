@@ -2,9 +2,10 @@ import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { BufferGeometry, Color, ExtrudeGeometry, Float32BufferAttribute, LatheGeometry, Object3D, Shape, TorusGeometry, Vector2, type Group, type InstancedMesh } from 'three';
 import { mergeBufferGeometries } from 'three-stdlib';
-import { Ball, Blob, Box, Cyl, GEO, mat, Rope } from '../kit';
+import { Ball, Blob, Box, Cone, Cyl, GEO, mat, Rope } from '../kit';
 import { Many } from '../movers';
 import { useMotion } from '../motion';
+import { wobble } from '../calm';
 import { Static } from '../Static';
 
 /* Park landmarks with a story of their own (SPEC §11). Each works faster when its district is busy. */
@@ -397,193 +398,222 @@ const HEAP = Array.from({ length: 22 }, (_, i): [number, number, number] => {
   return [Math.cos(a) * r * 0.648, 2.02 + 0.302 * Math.sqrt(1 - r * r), Math.sin(a) * r * 0.432];
 });
 
-// ── oil and gas: a nodding pumpjack ──────────────────────────────────────────
+// ── oil and gas: a platform at sea ───────────────────────────────────────────
 
-const BARREL = { r: 1.15, h: 2.6, wall: 0.09 };
-/** An open steel barrel, 1.15 in radius: up its outside, over the rim and down its inside. */
-const BARREL_SHELL = new LatheGeometry(
+const POOL = { r: 2.3, inner: 2.1, wall: 0.42, water: 0.3 };
+/** The pool's wall: up its outside, across its rim and down to the water. */
+const POOL_WALL = new LatheGeometry(
   [
-    [0, 0],
-    [BARREL.r, 0],
-    [BARREL.r, BARREL.h],
-    [BARREL.r - BARREL.wall, BARREL.h],
-    [BARREL.r - BARREL.wall, BARREL.h - 0.45],
+    [POOL.r, 0],
+    [POOL.r, POOL.wall],
+    [POOL.inner, POOL.wall],
+    [POOL.inner, 0.1],
   ].map(([r, y]) => new Vector2(r, y)),
-  24,
+  28,
 );
-/** The painted band between the hoops, with the same facets as the shell so that nothing shows through. */
-const BARREL_BAND = new LatheGeometry([BARREL.h / 3, (BARREL.h * 2) / 3].map((y) => new Vector2(BARREL.r + 0.015, y)), 24);
-const BARREL_RIM = new TorusGeometry(BARREL.r, 0.055, 6, 24).rotateX(Math.PI / 2);
-/** The two swellings round it that a barrel rolls on. */
-const BARREL_HOOP = new TorusGeometry(BARREL.r, 0.075, 6, 24).rotateX(Math.PI / 2);
-const CRUDE = '#241c1a';
-/** A barrel's steel: its shell, rim, hoops and painted band. `lid` closes it. */
-function Barrel({ paint, band, lid = false }: { paint: string; band: string; lid?: boolean }) {
-  const { r, h } = BARREL;
-  return (
-    <>
-      <mesh geometry={BARREL_SHELL} material={mat(paint)} castShadow receiveShadow />
-      {[0.03, h].map((y) => (
-        <mesh key={y} geometry={BARREL_RIM} material={mat('#4b4f52')} position={[0, y, 0]} castShadow />
-      ))}
-      {[h / 3, (h * 2) / 3].map((y) => (
-        <mesh key={y} geometry={BARREL_HOOP} material={mat(paint)} position={[0, y, 0]} castShadow receiveShadow />
-      ))}
-      <mesh geometry={BARREL_BAND} material={mat(band)} receiveShadow />
-      {lid && (
-        <>
-          <Cyl r={r - 0.04} h={0.06} at={[0, h - 0.1, 0]} color={paint} />
-          <Cyl r={0.15} h={0.07} at={[0.6, h - 0.05, 0.2]} color="#4b4f52" low />
-        </>
-      )}
-    </>
-  );
-}
+const RIPPLE = new TorusGeometry(1, 0.07, 4, 16).rotateX(Math.PI / 2);
+/** The platform stands on four legs; its deck is this high. */
+const DECK = { x: 0.85, z: 0.6, y: 1.45, w: 2.3, d: 1.7 };
+const LEGS: [number, number][] = [
+  [1, 1],
+  [-1, 1],
+  [-1, -1],
+  [1, -1],
+];
+const RIPPLES = LEGS.length * 2;
+/** The mast on the deck: where it stands, how tall it is, and half its width at its foot and its top. */
+const MAST = { x: 0.1, z: -0.2, h: 1.9, foot: 0.42, top: 0.13 };
+const SAIL = 1.76;
 
-/** The pumpjack, seen from its side: where its beam rocks, how far the head and the tail reach, and the crank that drives it. */
-const PUMP = { x: -0.1, y: 2.75, head: 1.5, tail: 1.25, crankX: -1.35, crankY: 1.0, throw: 0.36, arm: 1.75 };
-/** The head: its front is an arc round the pivot, so the cable over it always hangs straight down into the well. */
-const HORSE_HEAD = (() => {
-  const shape = new Shape();
-  shape.moveTo(1.0, 0.15);
-  shape.lineTo(1.12, 0.6);
-  for (let i = 0; i <= 10; i++) {
-    const a = 0.46 - (i / 10) * 1.0;
-    shape.lineTo(Math.cos(a) * PUMP.head, Math.sin(a) * PUMP.head);
-  }
-  shape.lineTo(1.0, -0.15);
-  return new ExtrudeGeometry(shape, { depth: 0.36, bevelEnabled: false }).translate(0, 0, -0.18);
-})();
-/** Where the pipe from the well lets the oil out, over the barrel. */
-const TAP = { y: 1.2, z: 0.82, long: 0.6 };
-
-/** Oil and gas: a giant nodding pumpjack. Its crank turns, its beam rocks, and each lift of the rod sends oil into a barrel. */
-export function Pumpjack({ color }: { color: string }) {
+/** Oil and gas: an oil platform in a round pool of sea. A supply boat sails round it, its crane swings, and the flame on its boom grows when the district is busy. */
+export function OilPlatform({ color }: { color: string }) {
   const motion = useMotion();
-  const beam = useRef<Group>(null);
-  const crank = useRef<Group>(null);
-  const arms = useRef<Group>(null);
-  const rod = useRef<Group>(null);
-  const cable = useRef<Group>(null);
-  const oil = useRef<Group>(null);
+  const boat = useRef<Group>(null);
+  const hull = useRef<Group>(null);
+  const crane = useRef<Group>(null);
+  const drill = useRef<Group>(null);
+  const flame = useRef<Group>(null);
+  const ripples = useRef<InstancedMesh>(null);
   useFrame(() => {
-    const turn = motion.t * 1.3;
-    // the crank pushes the arms, the arms push the tail
-    const px = PUMP.crankX + Math.cos(turn) * PUMP.throw;
-    const py = PUMP.crankY + Math.sin(turn) * PUMP.throw;
-    const dx = PUMP.x - PUMP.tail - px;
-    const dy = Math.sqrt(PUMP.arm ** 2 - dx * dx);
-    const rock = Math.asin((PUMP.y - py - dy) / PUMP.tail);
-    const lift = rock * PUMP.head;
-    if (beam.current) beam.current.rotation.z = rock;
-    if (crank.current) crank.current.rotation.z = turn;
-    if (arms.current) {
-      arms.current.position.set(px, py, 0);
-      arms.current.rotation.z = -Math.atan2(dx, dy);
+    const t = motion.t;
+    if (boat.current) boat.current.rotation.y = -t * 0.28;
+    if (hull.current) {
+      hull.current.position.y = POOL.water + Math.sin(t * 2) * 0.02;
+      hull.current.rotation.x = Math.sin(t * 1.6) * 0.06;
+      hull.current.rotation.z = Math.sin(t * 2.1) * 0.05;
     }
-    if (rod.current) rod.current.position.y = 1.86 + lift;
-    if (cable.current) {
-      cable.current.position.y = 1.86 + lift;
-      cable.current.scale.y = PUMP.y - 1.86 - lift;
+    if (crane.current) crane.current.rotation.y = 0.1 + Math.sin(t * 0.5) * 0.75;
+    if (drill.current) drill.current.position.y = MAST.h * (0.42 + Math.cos(t * 0.8) * 0.2);
+    if (flame.current) {
+      const size = 0.7 + motion.intensity * 0.6;
+      const flicker = 1 + wobble(Math.sin(t * 9)) * 0.1;
+      flame.current.scale.set(size, size * flicker, size);
     }
-    if (oil.current) {
-      // it runs while the rod is on its way up, which is while the pin is on its way down
-      const flow = smooth(0.05, 0.5, -Math.cos(turn));
-      oil.current.visible = flow > 0.01;
-      oil.current.scale.set(0.4 + flow * 0.6, 1, 0.4 + flow * 0.6);
+    const m = ripples.current;
+    if (!m) return;
+    // rings spread from each leg and sink away
+    for (let i = 0; i < RIPPLES; i++) {
+      const [sx, sz] = LEGS[i % LEGS.length];
+      const p = (t * 0.35 + i * 0.29) % 1;
+      const r = 0.16 + p * 0.3;
+      dummy.position.set(sx * DECK.x, POOL.water + 0.012 - p * p * 0.035, sz * DECK.z);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(r, 0.25, r);
+      dummy.updateMatrix();
+      m.setMatrixAt(i, dummy.matrix);
     }
+    m.instanceMatrix.needsUpdate = true;
   });
   const steel = '#4b555d';
+  const yellow = '#f2b632';
   const cream = '#f4efe2';
-  const well = PUMP.x + PUMP.head;
+  const half = (f: number) => MAST.foot + (MAST.top - MAST.foot) * f;
   return (
     <group>
       <Static>
-        <Cyl r={2.25} h={0.14} color="#b8a888" />
-        <Cyl r={1.98} h={0.14} at={[0, 0.14, 0]} color="#dccfb2" />
+        <mesh geometry={POOL_WALL} material={mat('#d6cdb8')} castShadow receiveShadow />
+        <Cyl r={POOL.inner} h={POOL.water} color="#3d9fc6" shadow={false} />
       </Static>
-      <group position={[0, 0.28, 0]} rotation={[0, FACING - 0.3, 0]}>
+      <group rotation={[0, FACING - 0.38, 0]}>
         <Static>
-          {/* the frame it stands on, and the post that carries the beam */}
-          {[-0.42, 0.42].map((z) => (
-            <Box key={z} size={[2.7, 0.16, 0.18]} at={[-0.55, 0, z]} color={steel} />
+          {/* four legs with crossed braces, and the pipes that go down to the wells */}
+          {LEGS.map(([sx, sz], i) => {
+            const [x, z] = [sx * DECK.x, sz * DECK.z];
+            const [nx, nz] = LEGS[(i + 1) % 4];
+            const [x2, z2] = [nx * DECK.x, nz * DECK.z];
+            return (
+              <group key={i}>
+                <Cyl r={0.13} h={DECK.y} at={[x, 0, z]} color={yellow} />
+                <Rope from={[x, 0.45, z]} to={[x2, DECK.y - 0.1, z2]} r={0.04} color={yellow} shadow />
+                <Rope from={[x2, 0.45, z2]} to={[x, DECK.y - 0.1, z]} r={0.04} color={yellow} shadow />
+              </group>
+            );
+          })}
+          {[-0.12, 0.1, 0.32].map((x) => (
+            <Cyl key={x} r={0.05} h={DECK.y} at={[x, 0, MAST.z]} color={steel} low />
           ))}
-          {[-1.8, -0.55, 0.65].map((x) => (
-            <Box key={x} size={[0.16, 0.13, 0.9]} at={[x, 0, 0]} color={steel} />
-          ))}
-          {[-1, 1].map((s) => (
-            <group key={s}>
-              <Rope from={[PUMP.x - 0.5, 0.14, s * 0.42]} to={[PUMP.x, PUMP.y - 0.12, s * 0.2]} r={0.075} color={cream} shadow />
-              <Rope from={[PUMP.x + 0.6, 0.14, s * 0.42]} to={[PUMP.x, PUMP.y - 0.12, s * 0.2]} r={0.075} color={cream} shadow />
-              <Rope from={[PUMP.x - 0.27, 1.25, s * 0.32]} to={[PUMP.x + 0.33, 1.25, s * 0.32]} r={0.045} color={cream} />
+          <group position={[0, DECK.y, 0]}>
+            <Box size={[DECK.w, 0.18, DECK.d]} color={color} />
+            <Box size={[DECK.w - 0.08, 0.03, DECK.d - 0.08]} at={[0, 0.17, 0]} color="#8f979c" shadow={false} />
+          </group>
+          <group position={[0, DECK.y + 0.18, 0]}>
+            {/* a rail along the two sides you see */}
+            {[-1.1, -0.55, 0, 0.55, 1.1].map((x) => (
+              <Box key={x} size={[0.04, 0.2, 0.04]} at={[x, 0, 0.82]} color={cream} shadow={false} />
+            ))}
+            <Box size={[2.24, 0.04, 0.04]} at={[0, 0.18, 0.82]} color={cream} shadow={false} />
+            {[-0.8, -0.27, 0.27].map((z) => (
+              <Box key={z} size={[0.04, 0.2, 0.04]} at={[1.12, 0, z]} color={cream} shadow={false} />
+            ))}
+            <Box size={[0.04, 0.04, 1.64]} at={[1.12, 0.18, 0]} color={cream} shadow={false} />
+            {/* the crew's house, with the helicopter pad on its roof */}
+            <Box size={[0.72, 0.78, 1.1]} at={[-0.74, 0, -0.18]} color={cream} />
+            {[0.16, 0.48].map((y) => (
+              <group key={y}>
+                <Box size={[0.56, 0.14, 0.03]} at={[-0.74, y, 0.375]} color="#4f7f9f" shadow={false} />
+                <Box size={[0.03, 0.14, 0.9]} at={[-0.375, y, -0.18]} color="#4f7f9f" shadow={false} />
+              </group>
+            ))}
+            <Cyl r={0.68} h={0.08} at={[-0.78, 0.8, -0.14]} color="#4c9a5a" />
+            <Cyl r={0.5} h={0.02} at={[-0.78, 0.88, -0.14]} color={cream} shadow={false} />
+            <Cyl r={0.43} h={0.03} at={[-0.78, 0.88, -0.14]} color="#4c9a5a" shadow={false} />
+            <group position={[-0.78, 0.9, -0.14]} rotation={[0, 0.38, 0]}>
+              {[-0.13, 0.13].map((x) => (
+                <Box key={x} size={[0.07, 0.025, 0.42]} at={[x, 0, 0]} color={cream} shadow={false} />
+              ))}
+              <Box size={[0.24, 0.025, 0.07]} color={cream} shadow={false} />
             </group>
-          ))}
-          <Cyl r={0.13} h={0.56} at={[PUMP.x, PUMP.y - 0.06, 0]} rot={[Math.PI / 2, 0, 0]} color={steel} center />
-          {/* the gearbox that turns the cranks */}
-          <Box size={[0.5, 0.5, 0.4]} at={[PUMP.crankX, 0.13, 0]} color={steel} />
-          <Box size={[0.62, 0.56, 0.42]} at={[PUMP.crankX, 0.62, 0]} color="#5f6a73" rounded={0.08} />
-          <Cyl r={0.1} h={0.76} at={[PUMP.crankX, PUMP.crankY, 0]} rot={[Math.PI / 2, 0, 0]} color="#39424a" low center />
-          {/* the well, and its pipe to the barrel */}
-          <Cyl r={0.3} h={0.1} at={[well, 0, 0]} color={steel} />
-          <Cyl r={0.15} h={1.24} at={[well, 0.1, 0]} color="#59646d" />
-          <Cyl r={0.22} h={0.1} at={[well, 0.55, 0]} color={steel} />
-          <Cyl r={0.2} h={0.12} at={[well, 1.28, 0]} color={steel} />
-          <Rope from={[well, TAP.y, 0]} to={[well, TAP.y, TAP.z]} r={0.075} color="#59646d" shadow />
-          <Ball r={0.085} at={[well, TAP.y, TAP.z]} color="#59646d" />
-          <Cyl r={0.085} h={0.16} at={[well, TAP.y - 0.16, TAP.z]} color="#59646d" />
-          <group position={[well, 0, TAP.z]} scale={0.31}>
-            <Barrel paint="#3f6f8f" band={cream} />
-            <Cyl r={BARREL.r - BARREL.wall} h={0.04} at={[0, BARREL.h - 0.42, 0]} color={CRUDE} shadow={false} />
+            {/* the drilling mast */}
+            <group position={[MAST.x, 0, MAST.z]}>
+              {[0, 1, 2, 3].flatMap((k) => {
+                const [f0, f1] = [k / 4, (k + 1) / 4];
+                const [r0, r1] = [half(f0), half(f1)];
+                const paint = k % 2 ? cream : '#d8463b';
+                return LEGS.map(([sx, sz], i) => {
+                  const [nx, nz] = LEGS[(i + 1) % 4];
+                  return (
+                    <group key={`${k}${i}`}>
+                      <Rope from={[sx * r0, f0 * MAST.h, sz * r0]} to={[sx * r1, f1 * MAST.h, sz * r1]} r={0.045} color={paint} shadow />
+                      <Rope from={[sx * r1, f1 * MAST.h, sz * r1]} to={[nx * r1, f1 * MAST.h, nz * r1]} r={0.028} color={paint} />
+                    </group>
+                  );
+                });
+              })}
+              <Box size={[0.36, 0.12, 0.36]} at={[0, MAST.h, 0]} color={steel} />
+              <Cyl r={0.03} h={MAST.h} color="#dfe4e6" low />
+            </group>
+            {/* the boom that holds the flame out over the water */}
+            {[-0.1, 0.1].map((z) => (
+              <Rope key={z} from={[1.0, 0.02, -0.62 + z]} to={[1.75, 0.95, -0.62 + z * 0.3]} r={0.035} color={steel} shadow />
+            ))}
+            <Rope from={[1.0, 0.5, -0.62]} to={[1.75, 0.95, -0.62]} r={0.035} color={steel} />
+            <Cyl r={0.04} h={0.5} at={[1.0, 0, -0.62]} color={steel} low />
+            <Cyl r={0.09} h={0.14} at={[1.75, 0.9, -0.62]} color="#39424a" low />
+            {/* the crane's post, and drums on the deck */}
+            <Cyl r={0.13} h={0.42} at={[0.82, 0, 0.45]} color={steel} />
+            {[
+              [-0.12, 0.6, '#3f6f8f'],
+              [0.1, 0.62, '#d8463b'],
+              [0.0, 0.42, '#3f6f8f'],
+            ].map(([x, z, c]) => (
+              <Cyl key={`${x}`} r={0.1} h={0.24} at={[x as number, 0, z as number]} color={c as string} low />
+            ))}
           </group>
         </Static>
-        <group ref={beam} position={[PUMP.x, PUMP.y, 0]}>
-          <Static moving>
-            <Box size={[2.45, 0.3, 0.26]} at={[-0.13, -0.05, 0]} color={color} />
-            <mesh geometry={HORSE_HEAD} material={mat(color)} castShadow receiveShadow />
-            <Box size={[0.16, 0.31, 0.27]} at={[0.72, -0.055, 0]} color={cream} shadow={false} />
-            <Cyl r={0.08} h={1.0} at={[-PUMP.tail, 0, 0]} rot={[Math.PI / 2, 0, 0]} color="#39424a" low center />
+        <group ref={drill} position={[MAST.x, 1, MAST.z]}>
+          {/* measured from the ground, so the deck is added here */}
+          <group position={[0, DECK.y + 0.18, 0]}>
+            <Static moving single>
+              <Box size={[0.24, 0.24, 0.24]} color={yellow} />
+            </Static>
+          </group>
+        </group>
+        <group ref={crane} position={[0.82, DECK.y + 0.6, 0.45]}>
+          <Static moving single>
+            <Box size={[0.32, 0.28, 0.3]} color={yellow} />
+            <Box size={[0.03, 0.14, 0.2]} at={[0.16, 0.1, 0]} color="#4f7f9f" />
+            <Rope from={[0.1, 0.24, 0]} to={[1.0, 0.72, 0]} r={0.045} color={yellow} />
+            <Rope from={[-0.08, 0.28, 0]} to={[-0.08, 0.6, 0]} r={0.03} color={yellow} />
+            <Rope from={[-0.08, 0.6, 0]} to={[1.0, 0.72, 0]} r={0.014} color="#2c2c34" />
+            <Rope from={[1.0, 0.72, 0]} to={[1.0, -0.3, 0]} r={0.014} color="#2c2c34" />
+            <Box size={[0.24, 0.2, 0.24]} at={[1.0, -0.5, 0]} color="#b98a52" />
           </Static>
         </group>
-        <group ref={arms}>
+        <group ref={flame} position={[1.75, DECK.y + 0.18 + 1.02, -0.62]}>
           <Static moving>
-            {[-0.46, 0.46].map((z) => (
-              <group key={z}>
-                <Box size={[0.09, PUMP.arm, 0.07]} at={[0, 0, z]} color={cream} />
-                <Cyl r={0.09} h={0.12} at={[0, 0, z]} rot={[Math.PI / 2, 0, 0]} color="#39424a" low center />
-              </group>
-            ))}
+            <Cone r={0.17} h={0.55} color="#ff8a24" glow={0.9} />
+            <Cone r={0.09} h={0.3} at={[0, 0, 0.1]} color="#ffd75a" glow={0.9} />
           </Static>
         </group>
-        <group ref={crank} position={[PUMP.crankX, PUMP.crankY, 0]}>
-          <Static moving>
-            {[-0.34, 0.34].map((z) => (
-              <group key={z}>
-                <Box size={[0.8, 0.18, 0.09]} at={[0.24, -0.09, z]} color="#39424a" />
-                {/* the heavy weights that balance the rod */}
-                <Box size={[0.36, 0.62, 0.14]} at={[0.5, -0.31, z]} color={color} rounded={0.06} />
-              </group>
-            ))}
-          </Static>
-        </group>
-        <group ref={cable} position={[well, 1.86, 0]}>
-          <Static moving>
-            {[-0.09, 0.09].map((z) => (
-              <Cyl key={z} r={0.025} h={1} at={[0.01, 0, z]} color="#2c2c34" low shadow={false} />
-            ))}
-          </Static>
-        </group>
-        <group ref={rod} position={[well, 1.86, 0]}>
-          <Static moving>
-            <Box size={[0.16, 0.1, 0.36]} at={[0, -0.05, 0]} color="#f2b632" />
-            <Cyl r={0.04} h={1.1} at={[0, -1.1, 0]} color="#dfe4e6" low />
-          </Static>
-        </group>
-        <group ref={oil} position={[well, TAP.y - 0.14 - TAP.long + 0.14, TAP.z]}>
-          <Static moving>
-            <Cyl r={0.055} h={TAP.long - 0.14} color={CRUDE} low shadow={false} />
-          </Static>
+      </group>
+      <Many ref={ripples} args={[RIPPLE, mat('#a9dcec'), RIPPLES]} frustumCulled={false} rotation={[0, FACING - 0.38, 0]} />
+      <group ref={boat}>
+        {/* its nose points the way it sails */}
+        <group ref={hull} position={[SAIL, POOL.water, 0]}>
+          <group rotation={[0, -Math.PI / 2, 0]}>
+            <Static moving single>
+              <mesh geometry={HULL} material={mat('#d8463b')} />
+              <Box size={[0.2, 0.2, 0.2]} at={[0.08, 0.14, 0]} color={cream} />
+              <Box size={[0.03, 0.08, 0.16]} at={[0.18, 0.23, 0]} color="#4f7f9f" />
+              <Box size={[0.24, 0.04, 0.24]} at={[0.08, 0.34, 0]} color={color} />
+              {[-0.09, -0.24].map((x) => (
+                <Cyl key={x} r={0.06} h={0.14} at={[x, 0.14, 0]} color="#3f6f8f" low />
+              ))}
+            </Static>
+          </group>
         </group>
       </group>
     </group>
   );
 }
+
+/** The boat's hull, nose along +x. */
+const HULL = (() => {
+  const shape = new Shape();
+  shape.moveTo(-0.34, -0.15);
+  shape.lineTo(0.16, -0.15);
+  shape.lineTo(0.42, 0);
+  shape.lineTo(0.16, 0.15);
+  shape.lineTo(-0.34, 0.15);
+  return new ExtrudeGeometry(shape, { depth: 0.2, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, -0.05, 0);
+})();

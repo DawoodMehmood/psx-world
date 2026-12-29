@@ -8,6 +8,7 @@ import { Ball, Box, Cone, Cyl, GEO, mat, Roof, Rope, type Vec3 } from '../kit';
 import { Static } from '../Static';
 import { useMotion } from '../motion';
 import { BAY_Z, BayLines, BayVehicles, BUILD_W, ClosedBay, DOCK_X, isBuilt, openBays, runningCount, Slots, TIER_BAYS, upgradeDone, Weeds, type SlotDesign } from './shared';
+import { Pumpjack, PumpjackBase } from './Pumpjack';
 import { UpgradeSite } from '../construction/UpgradeSite';
 import { OIL, OIL_PIPES } from './siteFootprints';
 import { derrickBands, derrickHeight, flareHeight, RIG_FLOOR } from './sitePlan';
@@ -66,7 +67,7 @@ const SLOTS: SlotDesign[] = [
     at: PUMPJACKS[1],
     w: 2.2,
     d: 1.0,
-    h: 1.8,
+    h: 2.2,
     crane: [7.4, 3.0],
     built: (p) => <PumpjackUnit index={1} {...p} />,
     partial: () => <PumpjackBase at={PUMPJACKS[1]} />,
@@ -75,7 +76,7 @@ const SLOTS: SlotDesign[] = [
     at: PUMPJACKS[2],
     w: 2.2,
     d: 1.0,
-    h: 1.8,
+    h: 2.2,
     crane: [2.8, 7.0],
     built: (p) => <PumpjackUnit index={2} {...p} />,
     partial: () => <PumpjackBase at={PUMPJACKS[2]} />,
@@ -93,7 +94,7 @@ const SLOTS: SlotDesign[] = [
     at: PUMPJACKS[3],
     w: 2.2,
     d: 1.0,
-    h: 1.8,
+    h: 2.2,
     crane: [5.0, 10.8],
     built: (p) => <PumpjackUnit index={3} {...p} />,
     partial: () => <PumpjackBase at={PUMPJACKS[3]} />,
@@ -357,64 +358,6 @@ function DrillingRig({ h, sections, accent, drilling }: { h: number; sections: n
 function PumpjackUnit({ index, accent, seed, health, slots }: ArchetypeProps & { index: number }) {
   const shutIn = index >= runningCount(HEALTH.indexOf(health), builtPumpjacks(slots));
   return <Pumpjack at={[PUMPJACKS[index][0], 0, PUMPJACKS[index][1]]} accent={accent} phase={seed + index * 1.9} shutIn={shutIn} />;
-}
-
-function PumpjackBase({ at }: { at: [number, number] }) {
-  return (
-    <group position={[at[0], 0, at[1]]}>
-      <Static>
-        <Box size={[2, 0.2, 0.7]} color="#6e675e" />
-        <Box size={[0.18, 1.0, 0.18]} at={[0, 0.2, 0]} color="#5b554d" />
-      </Static>
-    </group>
-  );
-}
-
-/**
- * Nodding pumpjack; its pace follows the plot's motion clock. A shut-in one
- * stands still with its head down, painted grey, with a red tag on the post.
- */
-function Pumpjack({ at, accent, phase, shutIn }: { at: Vec3; accent: string; phase: number; shutIn: boolean }) {
-  const motion = useMotion();
-  const beam = useRef<Group>(null);
-  const rod = useRef<Mesh>(null);
-  useFrame(() => {
-    const a = shutIn ? -0.22 : Math.sin(motion.t * 1.6 + phase) * 0.28;
-    if (beam.current) beam.current.rotation.z = a;
-    // the rod hangs from the head straight down into the well
-    const head = 1.35 + Math.sin(a) * 0.95 - 0.25;
-    if (rod.current) {
-      rod.current.position.y = (head + 0.75) / 2;
-      rod.current.scale.y = Math.max(0.01, head - 0.75);
-    }
-  });
-  return (
-    <group position={at}>
-      <Static>
-        <Box size={[2, 0.2, 0.7]} color="#6e675e" />
-        <Box size={[0.18, 1.2, 0.18]} at={[0, 0.2, -0.22]} rot={[0.18, 0, 0]} color="#5b554d" />
-        <Box size={[0.18, 1.2, 0.18]} at={[0, 0.2, 0.22]} rot={[-0.18, 0, 0]} color="#5b554d" />
-        {/* the wellhead, with its red valve */}
-        <Cyl r={0.09} h={0.55} at={[0.95, 0.2, 0]} color="#3f3a35" low />
-        <Box size={[0.3, 0.14, 0.14]} at={[0.95, 0.42, 0]} color="#d8463b" shadow={false} />
-        {shutIn && (
-          <group position={[-0.6, 0, 0.36]}>
-            <Box size={[0.06, 0.7, 0.06]} color="#5b554d" shadow={false} />
-            <Box size={[0.36, 0.24, 0.04]} at={[0, 0.5, 0.02]} color="#e8463a" shadow={false} />
-            <Box size={[0.24, 0.05, 0.05]} at={[0, 0.6, 0.04]} color="#ffffff" shadow={false} />
-          </group>
-        )}
-      </Static>
-      <Lone ref={rod} geometry={GEO.cylLow} material={mat('#cfd4d6')} position={[0.95, 0.9, 0]} scale={[0.03, 0.3, 0.03]} />
-      <group ref={beam} position={[0, 1.35, 0]}>
-        <Static moving single>
-          <Box size={[1.9, 0.18, 0.2]} at={[0, -0.09, 0]} color={shutIn ? '#9a948a' : accent} />
-          <Box size={[0.25, 0.55, 0.26]} at={[0.95, -0.35, 0]} color="#3f3a35" rounded={0.05} />
-          <Box size={[0.35, 0.3, 0.3]} at={[-0.85, -0.3, 0]} color="#3f3a35" />
-        </Static>
-      </group>
-    </group>
-  );
 }
 
 function Tank({ at, accent, rusty = false, bare = false }: { at: [number, number]; accent: string; rusty?: boolean; bare?: boolean }) {
