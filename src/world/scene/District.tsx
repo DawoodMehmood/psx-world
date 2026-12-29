@@ -374,19 +374,24 @@ function ThreadSpool({ color }: { color: string }) {
 }
 
 const POT_PUFFS = 7;
-/** The logs under the pot, turned so that none hides behind the front lamp: [heading, length, radius, height of the middle]. */
+/**
+ * Four logs pushed in under the pot from the front and the sides: [direction, how far out it reaches, radius, height of the middle].
+ * No two lie opposite each other, or they would look like one long log, and none hides behind the front lamp.
+ */
 const LOGS: [number, number, number, number][] = [
-  [0.75, 4.5, 0.24, 0.38],
-  [1.8, 4.2, 0.21, 0.5],
-  [2.8, 4.6, 0.25, 0.4],
+  [2.2, 2.2, 0.23, 0.37],
+  [1.34, 2.1, 0.21, 0.36],
+  [0.34, 2.3, 0.25, 0.39],
+  [-0.5, 2.15, 0.22, 0.36],
 ];
+const LOG_FROM = 0.45;
 /** A few stones between them: [direction, distance out, size]. */
 const STONES: [number, number, number][] = [
   [0.9, 1.75, 0.2],
   [1.85, 1.65, 0.3],
   [2.95, 1.7, 0.24],
   [4.0, 1.7, 0.32],
-  [5.95, 1.7, 0.24],
+  [5.3, 1.75, 0.24],
 ];
 const dummy = new Object3D();
 
@@ -413,11 +418,11 @@ function CookingPot({ color }: { color: string }) {
     <group>
       <Static>
         <Cyl r={2.05} h={0.14} color="#a59a8b" />
-        {/* the fire: thick logs laid across each other, their pale cut ends well out past the pot, and a few odd stones */}
-        {LOGS.map(([turn, length, r, y], i) => (
-          <group key={i} position={[0, y, 0]} rotation={[0, turn, 0]}>
-            <Cyl r={r} h={length} rot={[0, 0, Math.PI / 2]} color={i % 2 ? '#8a5a34' : '#744a2a'} center />
-            <Cyl r={r * 0.78} h={length + 0.04} rot={[0, 0, Math.PI / 2]} color="#d9ab72" center shadow={false} />
+        {/* the fire: four thick logs, their pale cut ends well out past the pot, and a few odd stones */}
+        {LOGS.map(([a, reach, r, y], i) => (
+          <group key={i} position={[(Math.cos(a) * (reach + LOG_FROM)) / 2, y, (Math.sin(a) * (reach + LOG_FROM)) / 2]} rotation={[0, -a, 0]}>
+            <Cyl r={r} h={reach - LOG_FROM} rot={[0, 0, Math.PI / 2]} color={i % 2 ? '#8a5a34' : '#744a2a'} center />
+            <Cyl r={r * 0.78} h={reach - LOG_FROM + 0.04} rot={[0, 0, Math.PI / 2]} color="#d9ab72" center shadow={false} />
           </group>
         ))}
         {STONES.map(([a, r, size], i) => (
