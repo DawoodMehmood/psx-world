@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import sharkCode from '../src/world/buildings/Shark.tsx?raw';
 import { applyChanges, applyConstChanges, deletePart, describePart, duplicatePart, evalConst, listConsts, listParts, tagParts } from '../tools/editorParts';
 
 const SRC = `import { Box, Cyl } from './kit';
@@ -268,5 +269,21 @@ describe('bay vehicles', () => {
     expect(() => applyChanges(FLEET, 1, { stripe: '#fff' })).toThrow(/computed/);
     expect(applyChanges(FLEET, 3, { cab: '#336699' })).toContain('<MixerTruck cab="#336699" />');
     expect(applyChanges(FLEET, 3, { cab: '#f2b632' })).toBe(FLEET);
+  });
+});
+
+describe('the shark', () => {
+  it('has a body and three kinds of fin, every value of which can be edited', () => {
+    const parts = listParts(sharkCode);
+    expect(parts.map((p) => p.name)).toEqual(['SharkFin', 'SharkBody', 'SharkFin', 'SharkFin']);
+    for (const p of parts) for (const [key, a] of Object.entries(describePart(sharkCode, p).attrs)) {
+      expect(a.kind, key).not.toBe('expr');
+      if (a.kind === 'array') expect(a.items.every((i) => i.kind === 'const'), key).toBe(true);
+    }
+  });
+
+  it('writes a new chest back into the source and nothing else', () => {
+    const next = applyChanges(sharkCode, 1, { chest: [0.25, null] });
+    expect(next).toBe(sharkCode.replace('chest={[0.216, ', 'chest={[0.25, '));
   });
 });

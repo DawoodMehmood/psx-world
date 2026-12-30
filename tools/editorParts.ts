@@ -11,8 +11,8 @@ import { parseAst } from 'vite';
  * shifts when a part is added or removed.
  */
 
-/** The kit pieces the editor can pick, move and recolor: the six shapes, the Blob crown shape, and the placed Tree, Car, wall of windows and the painted and coned-off parts of a vehicle bay, and the vehicles that use them. */
-export const SHAPES = new Set(['Box', 'Cyl', 'Cone', 'Dome', 'Ball', 'Roof', 'Blob', 'Tree', 'Car', 'ActivityWindows', 'BayLines', 'ClosedBay', 'BayVehicles', 'CashVan', 'Van', 'Tanker', 'MixerTruck']);
+/** The kit pieces the editor can pick, move and recolor: the six shapes, the Blob crown shape, and the placed Tree, Car, wall of windows and the painted and coned-off parts of a vehicle bay, the vehicles that use them, and the shark's body and fins. */
+export const SHAPES = new Set(['Box', 'Cyl', 'Cone', 'Dome', 'Ball', 'Roof', 'Blob', 'Tree', 'Car', 'ActivityWindows', 'BayLines', 'ClosedBay', 'BayVehicles', 'CashVan', 'Van', 'Tanker', 'MixerTruck', 'SharkBody', 'SharkFin']);
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Node = Record<string, any>;

@@ -167,7 +167,7 @@ export function Gallery() {
           {stats.meshes} meshes · {stats.triangles.toLocaleString()} triangles
         </div>
 
-        <Inspector />
+        <Inspector site={!!asset.site} />
 
         <h3>View</h3>
         <div className="g-row">

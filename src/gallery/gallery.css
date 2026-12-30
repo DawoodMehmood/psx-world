@@ -207,3 +207,10 @@
 .g-warn {
   color: #b3261e;
 }
+
+/* a narrow window: the asset itself gets the room */
+@media (max-width: 1200px) {
+  .g-root {
+    grid-template-columns: 170px 1fr 300px;
+  }
+}

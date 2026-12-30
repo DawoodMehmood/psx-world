@@ -5,6 +5,7 @@ import { SiteGround } from '../world/walkways';
 import { StandingBear } from '../world/buildings/Bear';
 import { ChargingBull } from '../world/buildings/Bull';
 import { Seesaw } from '../world/buildings/Seesaw';
+import { Shark } from '../world/buildings/Shark';
 import { Exchange } from '../world/buildings/Exchange';
 import { ToLet } from '../world/buildings/shared';
 import { Scaffold, TowerCrane } from '../world/construction/ConstructionSlot';
@@ -315,6 +316,18 @@ export const ASSETS: AssetDef[] = [
     symbol: 'Trees',
     // the same tree model as above, so editing a tree here (trunk, crowns) changes every tree in the city's forest
     render: () => <Trees trees={FOREST} />,
+  },
+  {
+    id: 'shark',
+    name: 'Shark',
+    group: 'Props',
+    file: '/src/world/buildings/Shark.tsx',
+    symbol: 'Shark',
+    render: () => (
+      <group position={[0, 0.3, 0]}>
+        <Shark />
+      </group>
+    ),
   },
   {
     id: 'to-let',

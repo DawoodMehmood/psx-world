@@ -1,11 +1,12 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { BufferGeometry, ExtrudeGeometry, Float32BufferAttribute, LatheGeometry, Object3D, Shape, TorusGeometry, Vector2, type Group, type InstancedMesh } from 'three';
+import { BufferGeometry, Float32BufferAttribute, Object3D, TorusGeometry, type Group, type InstancedMesh } from 'three';
 import { wobble } from '../calm';
 import { Ball, Bend, bendPoints, Box, Cyl, GEO, mat, Rope, type Vec3 } from '../kit';
 import { useMotion } from '../motion';
 import { Many } from '../movers';
 import { Static } from '../Static';
+import { Shark, SharkBackFin } from './Shark';
 import { REFINERY } from './siteFootprints';
 
 /*
@@ -124,45 +125,6 @@ const CURL = new TorusGeometry(0.11, 0.011, 4, 10, Math.PI * 0.75).rotateZ(Math.
 const CURLS = 9;
 const PULSES = 4;
 const dummy = new Object3D();
-
-/** A shark's body from its nose back, thick through the head and chest and thin at the tail: how far along, half its height, half its width. */
-const SHARK_LINES: [x: number, tall: number, wide: number][] = [
-  [0.31, 0.001, 0.001],
-  [0.3, 0.032, 0.04],
-  [0.25, 0.068, 0.076],
-  [0.16, 0.102, 0.106],
-  [0.05, 0.108, 0.108],
-  [-0.07, 0.078, 0.074],
-  [-0.18, 0.042, 0.034],
-  [-0.27, 0.02, 0.013],
-  [-0.29, 0.001, 0.001],
-];
-/** Part of the body, between two angles round it: the grey back or the white belly. */
-function sharkSkin(from: number, turn: number) {
-  const g = new LatheGeometry(SHARK_LINES.map(([x]) => new Vector2(1, x)), 10, from, turn);
-  const at = g.attributes.position;
-  for (let i = 0; i < at.count; i++) {
-    const [x, tall, wide] = SHARK_LINES[i % SHARK_LINES.length];
-    at.setXYZ(i, x, at.getX(i) * tall, at.getZ(i) * wide);
-  }
-  g.computeVertexNormals();
-  return g;
-}
-const SHARK_BACK = sharkSkin(-0.25, Math.PI + 0.5);
-const SHARK_BELLY = sharkSkin(Math.PI + 0.25, Math.PI - 0.5);
-/** A thin fin, drawn from the side: its front edge curves back to the tip, its back edge is hollow. */
-function fin(draw: (s: Shape) => void, thick: number) {
-  const outline = new Shape();
-  draw(outline);
-  return new ExtrudeGeometry(outline, { depth: thick, bevelEnabled: false, curveSegments: 6 }).translate(0, 0, -thick / 2);
-}
-const BACK_FIN = fin((o) => o.moveTo(0.09, 0.055).quadraticCurveTo(0.02, 0.15, -0.06, 0.2).quadraticCurveTo(-0.045, 0.11, -0.07, 0.045).closePath(), 0.018);
-const TAIL_FIN = fin(
-  (o) => o.moveTo(-0.2, 0.026).quadraticCurveTo(-0.3, 0.05, -0.4, 0.19).quadraticCurveTo(-0.36, 0.06, -0.325, 0).quadraticCurveTo(-0.34, -0.05, -0.355, -0.1).quadraticCurveTo(-0.28, -0.04, -0.2, -0.026).closePath(),
-  0.016,
-);
-const SIDE_FIN = fin((o) => o.moveTo(0.14, 0).quadraticCurveTo(0.08, 0.13, -0.04, 0.21).quadraticCurveTo(-0.01, 0.08, 0.02, 0).closePath(), 0.014);
-const SHARK_GREY = '#6f8794';
 
 /** Its hunts over open water, clear of the ship, the hose and the buoy: where the fin comes up, then where it leaps from and to. */
 const HUNTS: [fin: [number, number], from: [number, number], to: [number, number]][] = [
@@ -364,25 +326,14 @@ export function SeaTerminal({ accent }: { accent: string }) {
       {/* all that shows of the shark until it leaps: its fin */}
       <group ref={stalk} visible={false}>
         <Static moving single cast={false}>
-          <mesh geometry={BACK_FIN} material={mat(SHARK_GREY)} />
+          <group position={[0, -0.03, 0]}>
+            <SharkBackFin />
+          </group>
         </Static>
       </group>
       <group ref={shark} visible={false}>
         <Static moving single>
-          <mesh geometry={SHARK_BACK} material={mat(SHARK_GREY)} />
-          <mesh geometry={SHARK_BELLY} material={mat(WHITE)} />
-          <mesh geometry={BACK_FIN} material={mat(SHARK_GREY)} position={[0, 0.03, 0]} />
-          <mesh geometry={TAIL_FIN} material={mat(SHARK_GREY)} />
-          {[-1, 1].map((side) => (
-            <group key={side}>
-              <mesh geometry={SIDE_FIN} material={mat(SHARK_GREY)} position={[0.02, -0.045, side * 0.07]} rotation={[side * (Math.PI / 2 + 0.35), 0, 0]} />
-              <Ball r={0.013} at={[0.235, 0.026, side * 0.076]} color="#1d2429" shadow={false} />
-              {[0.13, 0.155, 0.18].map((x) => (
-                <Box key={x} size={[0.007, 0.06, 0.014]} at={[x, -0.02, side * 0.1]} color={DARK} shadow={false} />
-              ))}
-              <Box size={[0.075, 0.01, 0.014]} at={[0.24, -0.032, side * 0.069]} rot={[0, side * 0.46, 0.12]} color="#7c3038" shadow={false} />
-            </group>
-          ))}
+          <Shark />
         </Static>
       </group>
       <Many ref={ripples} args={[RIPPLE, mat(FOAM), 2]} frustumCulled={false} />

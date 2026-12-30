@@ -100,7 +100,7 @@ export function Selection({ root }: { root: RefObject<Object3D | null> }) {
       object={target}
       mode={mode}
       size={0.8}
-      translationSnap={0.05}
+      translationSnap={fields.find((f) => f.key === 'at')?.step ?? 0.05}
       rotationSnap={Math.PI / 12}
       onMouseDown={() => {
         gizmo.busy = true;

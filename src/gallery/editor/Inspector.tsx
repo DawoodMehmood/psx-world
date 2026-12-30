@@ -136,7 +136,7 @@ function BayLayout() {
 }
 
 /** The editor's panel: switch editing on, then click a part in the view to change it. */
-export function Inspector() {
+export function Inspector({ site }: { site: boolean }) {
   const { enabled, mode, selected, info, copies, parent, instancedOnly, message, busy } = useEditor();
   const drafts = useDraftStore((s) => s.drafts);
   const draft = selected ? drafts[selected] : undefined;
@@ -152,7 +152,7 @@ export function Inspector() {
       </label>
       {enabled && (
         <div className="g-edit">
-          {!selected && <p className="g-note">Click a box, cylinder, cone, dome, ball, roof, blob, tree, car, a wall of windows, a bay's lines or cones, or a vehicle (and the fleet that drives them). A click picks the smallest part; use the up arrow to pick what it sits in. Parts are shown unmerged while editing, so counts above are higher than in the city.</p>}
+          {!selected && <p className="g-note">Click a box, cylinder, cone, dome, ball, roof, blob, tree, car, a wall of windows, a bay's lines or cones, a vehicle (and the fleet that drives them), or the shark's body or a fin. A click picks the smallest part; use the up arrow to pick what it sits in. Parts are shown unmerged while editing, so counts above are higher than in the city.</p>}
           {selected && !info && <p className="g-note">Loading…</p>}
           {selected && info && (
             <>
@@ -191,7 +191,7 @@ export function Inspector() {
               </div>
             </>
           )}
-          <BayLayout />
+          {site && <BayLayout />}
           <div className="g-row g-actions">
             <button className="g-btn primary" disabled={!dirty || busy} onClick={() => void save()}>
               Save{dirty ? ` (${dirty})` : ''}
