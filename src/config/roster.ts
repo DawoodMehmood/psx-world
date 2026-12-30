@@ -8,7 +8,7 @@ import { SECTORS, type SectorId } from './sectors';
  * first. The default city uses up to six of them, fewer in a sector with fewer
  * companies, to keep some open ground; a viewer can fill them all. The default ones are hand-picked for variety of
  * size, not the biggest N, and stand with the biggest at the back so nobody is
- * hidden (SPEC §3). A viewer can swap any lot for another company of the same
+ * hidden (SPEC §3), except the refineries, which are placed by hand. A viewer can swap any lot for another company of the same
  * sector from its card, and move companies and whole sectors in the map editor
  * (ui/MapEditor.tsx, store/useRosterStore.ts).
  */
@@ -19,7 +19,7 @@ export const LOTS_PER_DISTRICT = LOT_COUNT;
 export type Roster = Record<SectorId, (string | null)[]>;
 
 /** The companies on the map by default. Their order here doesn't matter. */
-const PICKS: Record<SectorId, string[]> = {
+const PICKS: Record<Exclude<SectorId, 'refinery'>, string[]> = {
   banks: ['MEBL', 'HBL', 'UBL', 'MCB', 'BAFL', 'BOP'],
   oil: ['OGDC', 'PPL', 'MARI', 'POL'],
   cement: ['LUCK', 'DGKC', 'FCCL', 'BWCL', 'MLCF', 'CHCC'],
@@ -33,7 +33,6 @@ const PICKS: Record<SectorId, string[]> = {
   steel: ['ISL', 'MUGHAL', 'INIL', 'ASL', 'PECO', 'ASTL'],
   fuel: ['PSO', 'APL', 'SNGP', 'WAFI', 'SSGC', 'HTL'],
   sugar: ['TSML', 'JDWS', 'KPUS', 'AABS', 'HABSM', 'MIRKS'],
-  refinery: ['ATRL', 'CNERGY', 'PRL', 'NRL'],
 };
 
 /**
@@ -49,7 +48,10 @@ function backToFront(sectorId: SectorId, tickers: string[]): string[] {
   return out;
 }
 
-export const DEFAULT_ROSTER: Roster = Object.fromEntries(SECTORS.map((s) => [s.id, backToFront(s.id, PICKS[s.id])])) as Roster;
+/** The refineries' default lots are chosen by hand, not by size: null is the empty one. */
+const REFINERIES = ['CNERGY', 'ATRL', 'NRL', null, 'PRL'];
+
+export const DEFAULT_ROSTER: Roster = Object.fromEntries(SECTORS.map((s) => [s.id, s.id === 'refinery' ? REFINERIES : backToFront(s.id, PICKS[s.id])])) as Roster;
 
 export const cloneRoster = (r: Roster): Roster => Object.fromEntries(SECTORS.map((s) => [s.id, [...r[s.id]]])) as Roster;
 

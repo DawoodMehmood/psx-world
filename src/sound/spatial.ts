@@ -28,8 +28,8 @@ export const closeness = (l: Listener) => smooth(clamp01((l.zoom - OPENING.zoom)
 
 /** The least that can be heard, in tiles from a lot's centre: one lot and its corners. Zooming in further must not shrink it, or a site falls silent under the camera. */
 const ONE_LOT = 17.3;
-/** Over open ground it stretches up to this far: from the park past two empty lots to the nearest company. */
-const NEXT_LOTS = 34;
+/** Over open ground it stretches up to this far: from the park past empty lots on both sides to the nearest company. */
+const NEXT_LOTS = 51;
 
 /** How far away something can still be heard, in tiles: a district at zoom 2, one lot from about 2.8 on. */
 export const earshot = (l: Listener) => Math.max(ONE_LOT, 140 / (l.zoom * l.zoom));

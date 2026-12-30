@@ -125,16 +125,16 @@ const CURLS = 9;
 const PULSES = 4;
 const dummy = new Object3D();
 
-/** A shark's body from its nose back: how far along, half its height, half its width. */
+/** A shark's body from its nose back, thick through the head and chest and thin at the tail: how far along, half its height, half its width. */
 const SHARK_LINES: [x: number, tall: number, wide: number][] = [
   [0.31, 0.001, 0.001],
-  [0.295, 0.02, 0.026],
-  [0.24, 0.045, 0.05],
-  [0.14, 0.07, 0.07],
-  [0.03, 0.078, 0.074],
-  [-0.09, 0.06, 0.054],
-  [-0.19, 0.034, 0.026],
-  [-0.27, 0.018, 0.012],
+  [0.3, 0.032, 0.04],
+  [0.25, 0.068, 0.076],
+  [0.16, 0.102, 0.106],
+  [0.05, 0.108, 0.108],
+  [-0.07, 0.078, 0.074],
+  [-0.18, 0.042, 0.034],
+  [-0.27, 0.02, 0.013],
   [-0.29, 0.001, 0.001],
 ];
 /** Part of the body, between two angles round it: the grey back or the white belly. */
@@ -369,16 +369,16 @@ export function SeaTerminal({ accent }: { accent: string }) {
         <Static moving single>
           <mesh geometry={SHARK_BACK} material={mat(SHARK_GREY)} />
           <mesh geometry={SHARK_BELLY} material={mat(WHITE)} />
-          <mesh geometry={BACK_FIN} material={mat(SHARK_GREY)} />
+          <mesh geometry={BACK_FIN} material={mat(SHARK_GREY)} position={[0, 0.03, 0]} />
           <mesh geometry={TAIL_FIN} material={mat(SHARK_GREY)} />
           {[-1, 1].map((side) => (
             <group key={side}>
-              <mesh geometry={SIDE_FIN} material={mat(SHARK_GREY)} position={[0, -0.03, side * 0.045]} rotation={[side * (Math.PI / 2 + 0.35), 0, 0]} />
-              <Ball r={0.011} at={[0.235, 0.016, side * 0.046]} color="#1d2429" shadow={false} />
+              <mesh geometry={SIDE_FIN} material={mat(SHARK_GREY)} position={[0.02, -0.045, side * 0.07]} rotation={[side * (Math.PI / 2 + 0.35), 0, 0]} />
+              <Ball r={0.013} at={[0.235, 0.026, side * 0.076]} color="#1d2429" shadow={false} />
               {[0.13, 0.155, 0.18].map((x) => (
-                <Box key={x} size={[0.007, 0.05, 0.01]} at={[x, -0.02, side * 0.066]} color={DARK} shadow={false} />
+                <Box key={x} size={[0.007, 0.06, 0.014]} at={[x, -0.02, side * 0.1]} color={DARK} shadow={false} />
               ))}
-              <Box size={[0.06, 0.008, 0.012]} at={[0.235, -0.024, side * 0.043]} rot={[0, side * 0.35, 0.12]} color="#7c3038" shadow={false} />
+              <Box size={[0.075, 0.01, 0.014]} at={[0.24, -0.032, side * 0.069]} rot={[0, side * 0.46, 0.12]} color="#7c3038" shadow={false} />
             </group>
           ))}
         </Static>

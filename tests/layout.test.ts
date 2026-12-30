@@ -17,7 +17,7 @@ describe('city layout', () => {
   it('gives every district room for eight lots and a default roster of up to six distinct companies of its own sector', () => {
     expect(LOT_COUNT).toBe(LOTS_PER_DISTRICT);
     for (const s of SECTORS) {
-      const lots = DEFAULT_ROSTER[s.id];
+      const lots = DEFAULT_ROSTER[s.id].filter((t) => t !== null);
       expect(lots.length).toBeGreaterThan(0);
       expect(lots.length).toBeLessThanOrEqual(6);
       expect(new Set(lots).size).toBe(lots.length);

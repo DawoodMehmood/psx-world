@@ -10,17 +10,21 @@ import { historySeed } from '../src/sim/capSeeds';
 describe('roster', () => {
   it('puts up to six distinct companies of the right sector in every district, and all of them where a sector has no more', () => {
     for (const s of SECTORS) {
-      const lots = DEFAULT_ROSTER[s.id];
+      const lots = DEFAULT_ROSTER[s.id].filter((t) => t !== null);
       expect(lots).toHaveLength(Math.min(6, candidatesOf(s.id).length));
       expect(new Set(lots).size).toBe(lots.length);
       for (const t of placedTickers(DEFAULT_ROSTER).filter((x) => lots.includes(x))) expect(candidatesOf(s.id).some((c) => c.ticker === t)).toBe(true);
     }
-    expect(new Set(placedTickers(DEFAULT_ROSTER)).size).toBe(SECTORS.reduce((n, s) => n + DEFAULT_ROSTER[s.id].length, 0));
+    expect(new Set(placedTickers(DEFAULT_ROSTER)).size).toBe(SECTORS.reduce((n, s) => n + DEFAULT_ROSTER[s.id].filter((t) => t !== null).length, 0));
   });
 
-  it('stands bigger companies behind smaller ones, so nobody is hidden', () => {
+  it('keeps the refineries where the user placed them', () => {
+    expect(DEFAULT_ROSTER.refinery).toEqual(['CNERGY', 'ATRL', 'NRL', null, 'PRL']);
+  });
+
+  it('stands bigger companies behind smaller ones, so nobody is hidden, except the refineries placed by hand', () => {
     const cap = (t: string | null) => COMPANIES.find((c) => c.ticker === t)!.marketCap;
-    for (const s of SECTORS)
+    for (const s of SECTORS.filter((x) => x.id !== 'refinery'))
       DEFAULT_ROSTER[s.id].forEach((a, i) =>
         DEFAULT_ROSTER[s.id].forEach((b, j) => {
           if (lotDepth(s.id, i) < lotDepth(s.id, j)) expect(cap(a), `${a} behind ${b}`).toBeGreaterThanOrEqual(cap(b));

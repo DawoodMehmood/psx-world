@@ -91,6 +91,7 @@ describe('proximity', () => {
   it('hears only the company the camera has flown to', () => {
     for (const s of SECTORS)
       DEFAULT_ROSTER[s.id].forEach((ticker, plot) => {
+        if (!ticker) return;
         const l = at(s.id, plot, 3.4);
         expect(hear(l, l.x, l.z).gain).toBe(1);
         DEFAULT_ROSTER[s.id].forEach((_, other) => other !== plot && expect(hear(l, ...lotCenter(s.id, other)).gain).toBeLessThan(0.05));
@@ -101,12 +102,13 @@ describe('proximity', () => {
 
   it('never goes quiet as the camera zooms further in, wherever on the district it looks', () => {
     for (const s of SECTORS) {
-      const sites = DEFAULT_ROSTER[s.id].flatMap((_, plot) => {
+      const sites = DEFAULT_ROSTER[s.id].flatMap((ticker, plot) => {
+        if (!ticker) return [];
         const [x, z] = lotCenter(s.id, plot);
         // the middle, the corners, and the ground behind a tall building whose top is in the middle of the screen
         return [[0, 0], [7, 7], [-7, 7], [7, -7], [-7, -7], [-8, -8]].map(([dx, dz]) => [x + dx, z + dz]);
       });
-      const open = Array.from({ length: LOT_COUNT - DEFAULT_ROSTER[s.id].length }, (_, i) => lotCenter(s.id, DEFAULT_ROSTER[s.id].length + i));
+      const open = Array.from({ length: LOT_COUNT }, (_, plot) => plot).filter((plot) => !DEFAULT_ROSTER[s.id][plot]).map((plot) => lotCenter(s.id, plot));
       const gain = ([x, z]: number[], zoom: number) => loud(siteMix({ x, z, zoom }, DEFAULT_ROSTER, all), s.id);
       for (const zoom of [3.4, 4.5, 6, 10, 16]) {
         for (const p of sites) expect(gain(p, zoom), `${s.id} ${p} at ${zoom}`).toBeGreaterThan(0.4);
