@@ -1007,12 +1007,14 @@ function RoadWork({ accent }: { accent: string }) {
   const motion = useMotion();
   const roller = useRef<Group>(null);
   const drum = useRef<Group>(null);
+  const fire = useRef<Group>(null);
   const steam = useRef<InstancedMesh>(null);
   useFrame(() => {
     const p = (1 - Math.cos(motion.t * 0.5)) / 2;
     const x = -0.15 + p * 1.55;
     if (roller.current) roller.current.position.x = x;
     if (drum.current) drum.current.rotation.z = -x / 0.27;
+    if (fire.current) fire.current.scale.y = 1 + wobble(Math.sin(motion.t * 9) * 0.1 + Math.sin(motion.t * 14.3) * 0.06);
     const m = steam.current;
     if (!m) return;
     for (let i = 0; i < 9; i++) {
@@ -1044,16 +1046,18 @@ function RoadWork({ accent }: { accent: string }) {
             <Cyl r={0.08} h={0.05} at={[0, 0.13, 0]} color="#ffffff" low shadow={false} />
           </group>
         ))}
-        {/* the melting pot on wheels: a tank over a fire box, with a tap */}
+        {/* the melting pot on wheels: a tank over a fire box */}
         <group position={[-1.35, 0, -0.85]}>
           <Cyl r={0.3} h={1.15} at={[0, 0.62, 0]} rot={[0, 0, Math.PI / 2]} color={CRUDE} center />
           {[-0.4, 0.4].map((x) => (
             <Cyl key={x} r={0.315} h={0.08} at={[x, 0.62, 0]} rot={[0, 0, Math.PI / 2]} color={accent} center shadow={false} />
           ))}
-          <Box size={[0.95, 0.22, 0.5]} at={[0, 0.14, 0]} color={STEEL_DARK} />
-          <Box size={[0.6, 0.12, 0.04]} at={[0, 0.18, 0.25]} color="#ff8a2a" glow={0.9} shadow={false} />
+          <Box size={[1.2, 0.3, 0.5]} at={[0, 0.1, 0]} color={STEEL_DARK} />
+          {/* the mouth of the fire box, in a steel frame */}
+          <Box size={[0.58, 0.27, 0.02]} at={[0, 0.115, 0.25]} color={STEEL} shadow={false} />
+          <Box size={[0.5, 0.2, 0.02]} at={[0, 0.15, 0.257]} color="#1d1a19" shadow={false} />
           <Cyl r={0.06} h={0.42} at={[-0.35, 0.86, 0]} color={DARK} low />
-          {[-0.3, 0.3].flatMap((x) => [-0.27, 0.27].map((z) => <Cyl key={`${x}${z}`} r={0.14} h={0.08} at={[x, 0.14, z]} rot={[Math.PI / 2, 0, 0]} color="#2c2c34" low center shadow={false} />))}
+          {[-0.46, 0.46].flatMap((x) => [-0.27, 0.27].map((z) => <Cyl key={`${x}${z}`} r={0.14} h={0.08} at={[x, 0.14, z]} rot={[Math.PI / 2, 0, 0]} color="#2c2c34" low center shadow={false} />))}
         </group>
         {/* drums of bitumen, black to the brim, clear of the road's gravel edge */}
         {[[0.0, -1.03], [0.46, -1.03], [0.92, -1.03], [0.23, -0.66], [0.69, -0.66]].map(([x, z]) => (
@@ -1061,6 +1065,16 @@ function RoadWork({ accent }: { accent: string }) {
         ))}
         <Drum at={[0.46, DRUM_H + 0.01, -0.88]} color={accent} oil={CRUDE} />
       </Static>
+      <group ref={fire} position={[-1.35, 0.155, -0.575]}>
+        <Static moving single cast={false}>
+          {[[-0.17, 0.13], [-0.055, 0.18], [0.06, 0.15], [0.17, 0.17]].map(([x, h]) => (
+            <group key={x} position={[x, 0, 0]}>
+              <mesh geometry={FLAME} material={mat('#ff8a2a', 0.6)} scale={[0.062, h, 0.03]} />
+              <mesh geometry={FLAME} material={mat('#ffe27a', 0.8)} position={[0, 0, 0.018]} scale={[0.036, h * 0.6, 0.02]} />
+            </group>
+          ))}
+        </Static>
+      </group>
       <group position={[1.75, 0, -0.75]} rotation={[0, 0.2, 0]}>
         <Worker />
       </group>
