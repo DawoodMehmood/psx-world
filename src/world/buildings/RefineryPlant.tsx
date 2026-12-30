@@ -12,7 +12,7 @@ import { Ball, Blob, Box, Cone, Cyl, Dome, GEO, mat, Rope, type Vec3 } from '../
 import { useMotion } from '../motion';
 import { Many } from '../movers';
 import { Static } from '../Static';
-import { Airliner, BODY_Y } from './Airliner';
+import { Airliner, BODY_Y, ENGINE_X } from './Airliner';
 import { BAY_Z, BayLines, BayVehicles, ClosedBay, isBuilt, openBays, runningCount, Slots, TIER_BAYS, TrafficCone, upgradeDone, Weeds, type SlotDesign } from './shared';
 import { REFINERY } from './siteFootprints';
 import { COLUMN_FOOT, columnHeight, columnLayers, LAYERS } from './sitePlan';
@@ -1261,7 +1261,7 @@ function Refuelling({ accent }: { accent: string }) {
       {[-1, 1].map((s, i) => (
         <group
           key={s}
-          position={[0.49, BODY_Y - 0.33, -0.1 + s * 0.6]}
+          position={[0.15 - (ENGINE_X - 0.22), BODY_Y - 0.33, -0.1 + s * 0.6]}
           ref={(el) => {
             fans.current[i] = el;
           }}
@@ -1275,9 +1275,6 @@ function Refuelling({ accent }: { accent: string }) {
           </Static>
         </group>
       ))}
-      <group position={[-0.85, 0.05, 0.85]} rotation={[0, Math.PI * 0.55, 0]}>
-        <Worker helmet="#ffffff" />
-      </group>
       <Many ref={pulses} args={[GEO.ball, mat(JET, 0.1), 5]} frustumCulled={false} />
     </>
   );

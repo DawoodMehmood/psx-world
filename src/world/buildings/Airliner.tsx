@@ -15,6 +15,8 @@ const TYRE = '#2c2c34';
 
 /** How high the body's middle is. */
 export const BODY_Y = 0.62;
+/** How far back the engines' middles are: under the wings, their mouths just at the front edge. */
+export const ENGINE_X = 0.23;
 /** The body along its length: how far back, how thick, and how far its middle is off the straight. The nose droops a little; the tail sweeps up, its top staying level. */
 const STATIONS: [x: number, r: number, off: number][] = [
   [-1.74, 0.001, -0.075],
@@ -65,8 +67,28 @@ function paint(x0: number, x1: number, a0: number, a1: number, along = 1): Buffe
   g.computeVertexNormals();
   return g;
 }
-/** The windscreen's six panes round the nose. */
-const WINDSCREEN = [0.03, 0.42, 0.81].flatMap((a) => [paint(-1.56 + a * 0.05, -1.36 + a * 0.05, a, a + 0.35, 3), paint(-1.56 + a * 0.05, -1.36 + a * 0.05, -a - 0.35, -a, 3)]);
+type Corner = [x: number, angle: number];
+/** One cockpit window laid on the nose by its corners, on the +z side or (−1) mirrored to the other. */
+function pane([topFront, topBack, lowFront, lowBack]: [Corner, Corner, Corner, Corner], side: number): BufferGeometry {
+  const g = new PlaneGeometry(1, 1, 4, 4);
+  const at = g.attributes.position;
+  for (let i = 0; i < at.count; i++) {
+    const u = 0.5 + at.getX(i) * side;
+    const v = 0.5 - at.getY(i);
+    const mix = (k: 0 | 1) => (topFront[k] * (1 - u) + topBack[k] * u) * (1 - v) + (lowFront[k] * (1 - u) + lowBack[k] * u) * v;
+    const [x, a] = [mix(0), mix(1)];
+    const [r, off] = station(x);
+    at.setXYZ(i, x, off + Math.cos(a) * (r + 0.006), Math.sin(a) * (r + 0.006) * side);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+/** The cockpit: a low band of windows, level round the nose. Each side has a front pane and two side ones, getting smaller. */
+const WINDSCREEN = [1, -1].flatMap((side) => [
+  pane([[-1.47, 0.04], [-1.41, 0.55], [-1.6, 0.06], [-1.53, 0.72]], side),
+  pane([[-1.395, 0.62], [-1.28, 0.86], [-1.515, 0.8], [-1.36, 1.08]], side),
+  pane([[-1.26, 0.9], [-1.17, 1.02], [-1.335, 1.12], [-1.2, 1.21]], side),
+]);
 const WINDOWS = Array.from({ length: 11 }, (_, i) => -0.98 + i * 0.2).flatMap((x) => [paint(x, x + 0.09, 1.22, 1.54), paint(x, x + 0.09, -1.54, -1.22)]);
 const STRIPES = [paint(-1.5, 1.75, 1.78, 2.08, 24), paint(-1.5, 1.75, -2.08, -1.78, 24)];
 
@@ -107,9 +129,9 @@ export function Airliner({ accent }: { accent: string }) {
       {[-1, 1].map((s) => (
         <group key={s}>
           {/* an engine under each wing, and a wheel by its root */}
-          <Cyl r={0.13} h={0.4} at={[-0.12, BODY_Y - 0.33, s * 0.6]} rot={[0, 0, Math.PI / 2]} color={STEEL} center />
-          <Cyl r={0.1} h={0.02} at={[-0.325, BODY_Y - 0.33, s * 0.6]} rot={[0, 0, Math.PI / 2]} color="#3c454b" center shadow={false} />
-          <Box size={[0.26, 0.08, 0.05]} at={[0.02, BODY_Y - 0.24, s * 0.6]} color={WING} shadow={false} />
+          <Cyl r={0.13} h={0.4} at={[ENGINE_X, BODY_Y - 0.33, s * 0.6]} rot={[0, 0, Math.PI / 2]} color={STEEL} center />
+          <Cyl r={0.1} h={0.02} at={[ENGINE_X - 0.205, BODY_Y - 0.33, s * 0.6]} rot={[0, 0, Math.PI / 2]} color="#3c454b" center shadow={false} />
+          <Box size={[0.26, 0.08, 0.05]} at={[ENGINE_X + 0.04, BODY_Y - 0.24, s * 0.6]} color={WING} shadow={false} />
           <Cyl r={0.09} h={0.09} at={[0.28, 0.14, s * 0.22]} rot={[Math.PI / 2, 0, 0]} color={TYRE} low center shadow={false} />
           <Box size={[0.05, 0.25, 0.05]} at={[0.28, 0.14, s * 0.18]} color={STEEL_DARK} shadow={false} />
         </group>
