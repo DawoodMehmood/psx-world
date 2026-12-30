@@ -366,7 +366,7 @@ Level 1 is the core site and always exists. **Footprint** (rows of the 14×14 lo
 | 6 | U | second furnace chamber |
 | 7 | B + site | pond with ducks, fed by the plant's cleaned water |
 | 8 | B | two more tanks: jet fuel, gas |
-| 9 | B | drums on pallets |
+| 9 | B | drums and gas cylinders on pallets |
 | 10 | U | stair with lamps, winding up the column |
 
 ### Adding another sector

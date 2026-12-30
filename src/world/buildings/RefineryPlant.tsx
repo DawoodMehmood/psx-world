@@ -991,7 +991,8 @@ function Pond({ health }: ArchetypeProps) {
   );
 }
 
-const PALLETS = [-1.72, -0.57, 0.57, 1.72];
+/** A pallet to each fuel, in the layers' order: four of drums, and gas in cylinders. */
+const PALLETS = [-2.3, -1.15, 0, 1.15, 2.3];
 
 function DrumBase() {
   const { w, d } = REFINERY.drums;
@@ -1033,7 +1034,23 @@ function Drum({ at, color, oil }: { at: Vec3; color: string; oil?: string }) {
   );
 }
 
-/** Drums waiting next to the tankers, a pallet to each liquid fuel. Under sheets when no one buys them. */
+/** A gas cylinder: a foot ring, a body with round shoulders, a band, and a collar that guards the valve. */
+const BOTTLE = drumPart([[0.1, 0], [0.1, 0.035], [0.135, 0.075], [0.142, 0.12], [0.142, 0.33], [0.125, 0.385], [0.075, 0.425], [0, 0.435]]);
+const BOTTLE_BAND = drumPart([[0.145, 0.17], [0.145, 0.27]]);
+const BOTTLE_COLLAR = drumPart([[0.08, 0.41], [0.08, 0.5], [0.064, 0.5], [0.064, 0.42]]);
+
+function GasBottle({ at }: { at: Vec3 }) {
+  return (
+    <group position={at}>
+      <mesh geometry={BOTTLE} material={mat('#ffffff')} castShadow receiveShadow />
+      <mesh geometry={BOTTLE_BAND} material={mat(HOT)} receiveShadow />
+      <mesh geometry={BOTTLE_COLLAR} material={mat(DARK)} receiveShadow />
+      <Cyl r={0.026} h={0.06} at={[0, 0.42, 0]} color={SAFETY} low shadow={false} />
+    </group>
+  );
+}
+
+/** Drums waiting next to the tankers, a pallet to each liquid fuel, and a pallet of gas cylinders. Under sheets when no one buys them. */
 function Drums({ health, seed }: ArchetypeProps) {
   const unsold = HEALTH.indexOf(health) <= 0;
   const { at } = REFINERY.drums;
@@ -1045,6 +1062,8 @@ function Drums({ health, seed }: ArchetypeProps) {
           <group key={x} position={[x, 0.13, 0]}>
             {unsold ? (
               <Box size={[0.96, 0.58, 0.96]} color="#b5b0a2" rounded={0.08} />
+            ) : LAYERS[p].color === GAS ? (
+              [-0.31, 0, 0.31].flatMap((dx) => [-0.31, 0, 0.31].map((dz) => <GasBottle key={`${dx}${dz}`} at={[dx, 0, dz]} />))
             ) : (
               <>
                 {[-0.235, 0.235].flatMap((dx) => [-0.235, 0.235].map((dz) => <Drum key={`${dx}${dz}`} at={[dx, 0, dz]} color={LAYERS[p].color} />))}

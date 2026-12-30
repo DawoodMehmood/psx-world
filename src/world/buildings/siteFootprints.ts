@@ -714,8 +714,8 @@ export const REFINERY = {
   fire: { at: [2.7, 8.0], w: 3.4, d: 3.1 },
   /** The pond where the plant's water is cleaned, slot 3. */
   pond: { at: [2.7, 12.05], w: 3.5, d: 3.2 },
-  /** Drums, slot 5. */
-  drums: { at: [8.4, 13.1], w: 4.6, d: 1.2 },
+  /** Drums and gas cylinders, slot 5. */
+  drums: { at: [7.83, 13.1], w: 5.75, d: 1.2 },
 } as const;
 
 export function refineryFootprints(): Rect[] {
