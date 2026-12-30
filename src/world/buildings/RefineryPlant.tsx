@@ -66,11 +66,11 @@ const FLAME = new LatheGeometry(
   8,
 );
 
+/** Where people walk. None in front of the crude tank: they would cover what the refinery is known for. */
 const LANES: Lane[][] = [
   [
     [11.15, 3.6, 11.15, 5.8],
     [5.6, 5.3, 10.8, 5.3],
-    [0.6, 2.95, 5.2, 2.95],
   ],
   [
     [11.15, 6.6, 11.15, 9.6],
@@ -214,7 +214,7 @@ export function RefineryPlant(props: ArchetypeProps) {
 
       <Slots designs={SLOTS} props={props} />
 
-      <Workers lanes={LANES.slice(0, tier).flat()} max={crewMax(4 + tier * 3, h)} />
+      <Workers lanes={LANES.slice(0, tier).flat()} max={crewMax(2 + tier * 3, h)} />
       {poor && <Weeds depth={SITE_TIERS.refinery[tier - 1].depth} seed={seed} />}
     </group>
   );
