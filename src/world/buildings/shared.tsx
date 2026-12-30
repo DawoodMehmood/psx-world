@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { CanvasTexture, LatheGeometry, Object3D, SRGBColorSpace, Vector2, type Group, type InstancedMesh } from 'three';
+import { CanvasTexture, CylinderGeometry, LatheGeometry, MeshStandardMaterial, Object3D, SphereGeometry, SRGBColorSpace, Vector2, type Group, type InstancedMesh } from 'three';
 import { createRng } from '../../engine/rng';
 import { HEALTH, type SlotState } from '../../engine/types';
 import { CREW, movingVehicles, openBayCount, runningCount } from '../../engine/visual';
@@ -276,6 +276,58 @@ export function ToLet({ at, face = 'z', w = 1.2 }: { at: Vec3; face?: 'x' | 'z';
       </mesh>
     </group>
   );
+}
+
+/** How wide a painted word is, along the curve; it is a quarter as tall. */
+const WORD_W = 1.3;
+const paints = new Map<string, MeshStandardMaterial>();
+const wraps = new Map<string, CylinderGeometry | SphereGeometry>();
+
+/** A cached material with one word painted in `ink` and nothing behind it. */
+function paintedWord(text: string, ink: string): MeshStandardMaterial {
+  const key = `${text}|${ink}`;
+  let m = paints.get(key);
+  if (m) return m;
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 128;
+  const ctx = c.getContext('2d')!;
+  const t = new CanvasTexture(c);
+  t.colorSpace = SRGBColorSpace;
+  t.anisotropy = 8;
+  const draw = () => {
+    ctx.clearRect(0, 0, 512, 128);
+    ctx.fillStyle = ink;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '700 104px Fredoka, system-ui, sans-serif';
+    ctx.fillText(text, 256, 68, 500);
+    t.needsUpdate = true;
+  };
+  draw();
+  document.fonts?.load('700 104px Fredoka').then(draw);
+  m = new MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, roughness: 0.9 });
+  paints.set(key, m);
+  return m;
+}
+
+/** A strip of a round wall, or of a ball a little above its middle, that faces the camera. */
+function wrap(r: number, ball: boolean) {
+  const key = `${r}|${ball}`;
+  let g = wraps.get(key);
+  if (g) return g;
+  const arc = WORD_W / r;
+  const tall = WORD_W / 4;
+  g = ball
+    ? new SphereGeometry(r, 20, 6, (Math.PI * 3) / 4 - arc / 2, arc, Math.PI / 2 - 0.42 - tall / r / 2, tall / r)
+    : new CylinderGeometry(r, r, tall, 20, 1, true, Math.PI / 4 - arc / 2, arc);
+  wraps.set(key, g);
+  return g;
+}
+
+/** A word painted round a tank, on the side the camera sees. `at` is the middle of the word on a wall, or the middle of a `ball`. */
+export function TankLabel({ text, r, at, ink, ball = false }: { text: string; r: number; at: Vec3; ink: string; ball?: boolean }) {
+  return <mesh geometry={wrap(r, ball)} material={paintedWord(text, ink)} position={at} />;
 }
 
 // ── windows ──────────────────────────────────────────────────────────────────

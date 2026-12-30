@@ -13,7 +13,7 @@ import { useMotion } from '../motion';
 import { Many } from '../movers';
 import { Static } from '../Static';
 import { Airliner, BODY_Y, ENGINE_X } from './Airliner';
-import { BAY_Z, BayLines, BayVehicles, ClosedBay, isBuilt, openBays, runningCount, Slots, TIER_BAYS, TrafficCone, upgradeDone, Weeds, type SlotDesign } from './shared';
+import { BAY_Z, BayLines, BayVehicles, ClosedBay, isBuilt, openBays, runningCount, Slots, TankLabel, TIER_BAYS, TrafficCone, upgradeDone, Weeds, type SlotDesign } from './shared';
 import { REFINERY } from './siteFootprints';
 import { COLUMN_FOOT, columnHeight, columnLayers, LAYERS } from './sitePlan';
 import type { ArchetypeProps } from './types';
@@ -93,6 +93,10 @@ const STORED = [
 ];
 /** The middle of a group's `i`th tank, from the group's own middle. */
 const storeX = (index: number, i: number) => ((i + 0.5) / STORED[index].length - 0.5) * REFINERY.stores[index].w;
+
+/** The name painted on a fuel's tank, and white paint where the tank is dark. */
+const nameOf = (color: string) => LAYERS.find((l) => l.color === color)!.fuel.toUpperCase();
+const inkOn = (color: string) => (color === BITUMEN || color === PETROL ? '#ffffff' : '#2f3437');
 
 const storeSlot = (index: number, crane: [number, number]): SlotDesign => {
   const { at, w, d } = REFINERY.stores[index];
@@ -673,6 +677,7 @@ function Stores({ index, health, slots }: ArchetypeProps & { index: number }) {
               <Ball r={0.7} at={[0, 1.0, 0]} color={paint} />
               <Cyl r={0.715} h={0.09} at={[0, 0.96, 0]} color={running ? STEEL : '#8f8f8c'} shadow={false} />
               <Cyl r={0.12} h={0.12} at={[0, 1.66, 0]} color={DARK} low shadow={false} />
+              <TankLabel ball text={nameOf(color)} r={0.72} at={[0, 1.0, 0]} ink={inkOn(color)} />
             </group>
           ) : (
             <group key={color} position={[x, 0, 0]}>
@@ -680,8 +685,9 @@ function Stores({ index, health, slots }: ArchetypeProps & { index: number }) {
               <Cyl r={r + 0.015} h={h * 0.5} at={[0, 0.05 + h * 0.2, 0]} color={paint} shadow={false} />
               <Cyl r={r + 0.03} h={0.08} at={[0, h, 0]} color={STEEL} />
               <mesh geometry={GEO.cone} material={mat(paint)} position={[0, h + 0.17, 0]} scale={[r, 0.2, r]} castShadow receiveShadow />
-              {/* a ladder up the front */}
-              <group rotation={[0, Math.PI / 4, 0]}>
+              <TankLabel text={nameOf(color)} r={r + 0.03} at={[0, 0.05 + h * 0.45, 0]} ink={inkOn(color)} />
+              {/* a ladder up the side, clear of the name */}
+              <group rotation={[0, Math.PI / 4 + 1.15, 0]}>
                 {[-0.1, 0.1].map((o) => (
                   <Box key={o} size={[0.035, h, 0.035]} at={[o, 0.05, r + 0.05]} color={DARK} shadow={false} />
                 ))}
