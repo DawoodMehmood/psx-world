@@ -35,8 +35,9 @@ const MAX_SHADE = 0.45;
 /**
  * Sunlit or shaded ground over a `w` × `d` area centered at `at`. Reads the
  * enclosing plot's `motion.pool` (−1…+1), which the plot eases each frame.
+ * `shade` is how dark it gets when everything is down.
  */
-export function LightPool({ at, w, d }: { at: [number, number, number]; w: number; d: number }) {
+export function LightPool({ at, w, d, shade: darkest = MAX_SHADE }: { at: [number, number, number]; w: number; d: number; shade?: number }) {
   const motion = useMotion();
   const light = useRef<Mesh>(null);
   const shade = useRef<Mesh>(null);
@@ -46,7 +47,7 @@ export function LightPool({ at, w, d }: { at: [number, number, number]; w: numbe
   useFrame(() => {
     const p = motion.pool;
     lightMat.opacity = Math.max(0, p) * MAX_LIGHT;
-    shadeMat.opacity = Math.max(0, -p) * MAX_SHADE;
+    shadeMat.opacity = Math.max(0, -p) * darkest;
     if (light.current) light.current.visible = lightMat.opacity > 0.004;
     if (shade.current) shade.current.visible = shadeMat.opacity > 0.004;
   });

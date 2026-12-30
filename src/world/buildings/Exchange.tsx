@@ -122,7 +122,8 @@ export function Exchange() {
 
         <Sign at={[GARDEN + 3.2, GARDEN + 3.2]} text="Pakistan Stock Exchange" color={GREEN} />
 
-        <LightPool at={[0, 0.14, 0]} w={PAVED} d={PAVED} />
+        {/* a lighter shadow than a plot's: over this much paving the usual one looks like asphalt */}
+        <LightPool at={[0, 0.14, 0]} w={PAVED} d={PAVED} shade={0.3} />
         <group position={[0, 0.08, 0]}>
           <Workers lanes={LANES} max={36} min={3} office />
         </group>
