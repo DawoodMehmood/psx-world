@@ -12,7 +12,7 @@ import { Ball, Blob, Box, Cone, Cyl, Dome, GEO, mat, Rope, type Vec3 } from '../
 import { useMotion } from '../motion';
 import { Many } from '../movers';
 import { Static } from '../Static';
-import { BAY_Z, BayLines, BayVehicles, ClosedBay, isBuilt, openBays, runningCount, Slots, TIER_BAYS, upgradeDone, Weeds, type SlotDesign } from './shared';
+import { BAY_Z, BayLines, BayVehicles, ClosedBay, isBuilt, openBays, runningCount, Slots, TIER_BAYS, TrafficCone, upgradeDone, Weeds, type SlotDesign } from './shared';
 import { REFINERY } from './siteFootprints';
 import { COLUMN_FOOT, columnHeight, columnLayers, LAYERS } from './sitePlan';
 import type { ArchetypeProps } from './types';
@@ -1040,12 +1040,8 @@ function RoadWork({ accent }: { accent: string }) {
         {[-1, 1].map((s) => (
           <Box key={s} size={[1.95, 0.012, 0.05]} at={[-1.28, 0.1, ROAD.z + s * (ROAD.w / 2 - 0.08)]} color="#f2c94c" shadow={false} />
         ))}
-        {[2.05, 2.15].map((x, i) => (
-          <group key={x} position={[x, 0.05, ROAD.z + (i ? 0.5 : -0.5)]}>
-            <Cone r={0.11} h={0.32} color="#ff7a1a" />
-            <Cyl r={0.08} h={0.05} at={[0, 0.13, 0]} color="#ffffff" low shadow={false} />
-          </group>
-        ))}
+        <TrafficCone at={[2.08, 0.05, ROAD.z - 0.5]} turn={0.2} />
+        <TrafficCone at={[2.1, 0.05, ROAD.z + 0.5]} turn={-0.12} />
         {/* the melting pot on wheels: a tank over a fire box */}
         <group position={[-1.35, 0, -0.85]}>
           <Cyl r={0.3} h={1.15} at={[0, 0.62, 0]} rot={[0, 0, Math.PI / 2]} color={CRUDE} center />

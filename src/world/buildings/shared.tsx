@@ -1,11 +1,11 @@
 import { useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { CanvasTexture, Object3D, SRGBColorSpace, type Group, type InstancedMesh } from 'three';
+import { CanvasTexture, LatheGeometry, Object3D, SRGBColorSpace, Vector2, type Group, type InstancedMesh } from 'three';
 import { createRng } from '../../engine/rng';
 import { HEALTH, type SlotState } from '../../engine/types';
 import { CREW, movingVehicles, openBayCount, runningCount } from '../../engine/visual';
 import { ConstructionSlot } from '../construction/ConstructionSlot';
-import { Box, Cone, Cyl, GEO, mat, type Vec3 } from '../kit';
+import { Box, Cone, GEO, mat, type Vec3 } from '../kit';
 import { Static } from '../Static';
 import { useMotion } from '../motion';
 import { useDraft } from '../editDraft';
@@ -101,15 +101,33 @@ export function openBays<T>(h: number, bays: T[]): T[] {
   return bays.slice(0, openBayCount(h, bays.length));
 }
 
+/** How wide a traffic cone is at a height: it tapers to a blunt top. */
+const coneR = (y: number) => 0.118 - 0.22 * (y - 0.035);
+const conePart = (points: [number, number][]) => new LatheGeometry(points.map(([x, y]) => new Vector2(x, y)), 14);
+const CONE_BODY = conePart([[coneR(0.035), 0.035], [coneR(0.42), 0.42], [0, 0.42]]);
+/** The white bands, on the cone's own slope. */
+const CONE_BANDS = ([[0.13, 0.21], [0.28, 0.335]] as const).map(([a, b]) => conePart([[coneR(a) + 0.003, a], [coneR(b) + 0.003, b]]));
+
+/** An orange traffic cone on its square foot. */
+export function TrafficCone({ at, turn = 0 }: { at: Vec3; turn?: number }) {
+  return (
+    <group position={at} rotation={[0, turn, 0]}>
+      <Box size={[0.3, 0.035, 0.3]} color="#e8601a" />
+      <mesh geometry={CONE_BODY} material={mat('#ff6a14')} castShadow receiveShadow />
+      {CONE_BANDS.map((g, i) => (
+        <mesh key={i} geometry={g} material={mat('#ffffff')} receiveShadow />
+      ))}
+    </group>
+  );
+}
+
 /** Cones and a striped bar across the mouth of a closed bay (the bay runs along x, its mouth faces the street). */
 export function ClosedBay(props: { z: number; x?: number; __src?: string }) {
   const { z, x = 13.95, __src } = useDraft(props);
   return (
     <group position={[x, 0, z]} userData={__src ? { src: __src } : undefined}>
-      <Cone r={0.13} h={0.38} at={[0, 0, -0.45]} color="#ff7a1a" />
-      <Cyl r={0.1} h={0.06} at={[0, 0.16, -0.45]} color="#ffffff" low shadow={false} />
-      <Cone r={0.13} h={0.38} at={[0, 0, 0.45]} color="#ff7a1a" />
-      <Cyl r={0.1} h={0.06} at={[0, 0.16, 0.45]} color="#ffffff" low shadow={false} />
+      <TrafficCone at={[0, 0, -0.45]} />
+      <TrafficCone at={[0, 0, 0.45]} />
       <Box size={[0.06, 0.08, 0.9]} at={[0, 0.3, 0]} color="#e8463a" shadow={false} />
       <Box size={[0.07, 0.085, 0.2]} at={[0, 0.3, 0]} color="#ffffff" shadow={false} />
     </group>
