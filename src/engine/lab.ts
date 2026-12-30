@@ -51,6 +51,23 @@ export function applyOverride(c: CompanyState, o: Override | undefined): Company
   return out;
 }
 
+/** A finished site at the top of the ladder. */
+const FULL: LabBuild = { level: MAX_LEVEL, mode: 'idle', q: 0 };
+
+export const isFullGrown = (o: Override | undefined): boolean => o?.build?.level === MAX_LEVEL && o.build.mode === 'idle';
+
+/** The overrides with every one of `tickers` shown fully grown, or (off) with their sites back to the simulation's. Whatever else is forced on them stays. Pure. */
+export function withAllGrown(overrides: Record<string, Override>, tickers: readonly string[], on: boolean): Record<string, Override> {
+  const out = { ...overrides };
+  for (const t of tickers) {
+    const { build: _build, ...rest } = out[t] ?? {};
+    if (on) out[t] = { ...rest, build: FULL };
+    else if (Object.keys(rest).length) out[t] = rest;
+    else delete out[t];
+  }
+  return out;
+}
+
 export interface TourStep extends LabBuild {
   label: string;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyOverride, labSite, labTour, LAB_EVENTS } from '../src/engine/lab';
+import { applyOverride, isFullGrown, labSite, labTour, LAB_EVENTS, withAllGrown } from '../src/engine/lab';
 import { MAX_LEVEL, SLOT_COUNT } from '../src/engine/ladder';
 import type { CompanyState } from '../src/engine/types';
 import { simulate } from '../src/sim/run';
@@ -57,5 +57,17 @@ describe('applyOverride', () => {
     const out = applyOverride(base, { events: LAB_EVENTS });
     expect(new Set(out.events.map((e) => e.id)).size).toBe(LAB_EVENTS.length);
     for (const e of out.events) expect(e.durationTicks).toBeGreaterThan(1e6);
+  });
+});
+
+describe('every company fully grown', () => {
+  it('grows them all, keeps what else is forced, and takes only the growth back', () => {
+    const before = { LUCK: { halted: true }, HBL: { build: { level: 3, mode: 'up' as const, q: 0.5 } } };
+    const on = withAllGrown(before, ['LUCK', 'HBL', 'ATRL'], true);
+    expect(Object.values(on).every(isFullGrown)).toBe(true);
+    expect(on.LUCK.halted).toBe(true);
+    expect(applyOverride(base, on.LUCK).level).toBe(MAX_LEVEL);
+    expect(withAllGrown(on, ['LUCK', 'HBL', 'ATRL'], false)).toEqual({ LUCK: { halted: true } });
+    expect(before.HBL.build.level).toBe(3);
   });
 });

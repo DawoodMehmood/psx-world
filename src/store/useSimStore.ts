@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import type { CompanyState, Snapshot } from '../engine/types';
 import { TICKS_PER_DAY } from '../engine/types';
-import { applyOverride, type Override } from '../engine/lab';
+import { applyOverride, type Override, withAllGrown } from '../engine/lab';
 import { companyVisual, indexLight } from '../engine/visual';
 import { simulate } from '../sim/run';
 import { SCENARIOS } from '../sim/scenarios';
@@ -30,6 +30,9 @@ interface SimState {
   setSpeed: (speed: number) => void;
   reset: () => void;
   setOverride: (ticker: string, patch: Override | null) => void;
+  /** Shows every one of these companies fully grown, or takes that back. */
+  showAllGrown: (tickers: readonly string[], on: boolean) => void;
+  clearOverrides: () => void;
 }
 
 const first = SCENARIOS[0];
@@ -71,6 +74,8 @@ export const useSimStore = create<SimState>((set, get) => ({
     else delete overrides[ticker];
     set({ overrides });
   },
+  showAllGrown: (tickers, on) => set({ overrides: withAllGrown(get().overrides, tickers, on) }),
+  clearOverrides: () => set({ overrides: {} }),
 }));
 
 /** The company's state at the current tick, with any demo override applied. */

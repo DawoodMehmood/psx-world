@@ -19,7 +19,7 @@ The bottom dock starts folded into a small bar with play and the time. Click the
 
 - **Player** plays the scenario (one tick = 45 simulated minutes, 2.5 s at 1×). Step by tick or by day, change speed, scrub, or reset. The caption says what to watch for that day, and a "Sites:" line lists what was started, finished or wound down.
 - **Edit map** shows the city flat from above. Drag a company or the park to another lot of its sector, a sector's name to another block, or a company on or off the map (up to eight per sector). Save applies it; it is kept in your browser only. *Default city* undoes everything.
-- **Lab** forces any state on the selected company: level 1–10, any building or wind-down stage, health, activity, direction, volatility, a halt and any event. The arrows step through every state of the ladder in order. Playback pauses while it is open.
+- **Lab** forces any state on the selected company: level 1–10, any building or wind-down stage, health, activity, direction, volatility, a halt and any event. The arrows step through every state of the ladder in order. One button shows every company fully grown at once. Playback pauses while it is open.
 
 A company's card also has **Company on this lot** (swap in another company of the sector, saved in your browser only) and **Force state (demo)**. A banner shows while anything is forced.
 

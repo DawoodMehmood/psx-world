@@ -4,6 +4,7 @@ import { candidatesOf, isDefaultCity } from '../config/roster';
 import { usePlot, useRosterStore } from '../store/useRosterStore';
 import { SECTOR_BY_ID } from '../config/sectors';
 import { ACTIVITY, DIRECTION, HEALTH, VOLATILITY } from '../engine/types';
+import { isFullGrown } from '../engine/lab';
 import { useCompany, useSimStore, type Override } from '../store/useSimStore';
 import { useWorldStore } from '../store/useWorldStore';
 import { EVENT_LABEL, explain } from './explain';
@@ -228,13 +229,15 @@ function ForceState({ ticker, override }: { ticker: string; override?: Override 
 /** Banner shown whenever any company is showing forced demo state instead of the simulation. */
 export function OverrideBanner() {
   const overrides = useSimStore((s) => s.overrides);
-  const setOverride = useSimStore((s) => s.setOverride);
+  const clear = useSimStore((s) => s.clearOverrides);
   const tickers = Object.keys(overrides);
   if (!tickers.length) return null;
   return (
     <div className="override-banner">
-      Override active: {tickers.join(', ')} showing forced state
-      <button onClick={() => tickers.forEach((t) => setOverride(t, null))}>Clear</button>
+      {tickers.length <= 4
+        ? `Override active: ${tickers.join(', ')} showing forced state`
+        : `${tickers.length} companies ${tickers.every((t) => isFullGrown(overrides[t])) ? 'shown fully grown' : 'showing forced state'}`}
+      <button onClick={clear}>Clear</button>
     </div>
   );
 }

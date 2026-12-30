@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { COMPANY_BY_TICKER } from '../config/companies';
 import { placedTickers } from '../config/roster';
 import { useRosterStore } from '../store/useRosterStore';
-import { applyOverride, LAB_EVENTS, labTour, type BuildMode, type LabBuild, type Override } from '../engine/lab';
+import { applyOverride, isFullGrown, LAB_EVENTS, labTour, type BuildMode, type LabBuild, type Override } from '../engine/lab';
 import { kindOf, MAX_LEVEL } from '../engine/ladder';
 import { ACTIVITY, DIRECTION, HEALTH, VOLATILITY } from '../engine/types';
 import { useSimStore } from '../store/useSimStore';
@@ -50,6 +50,8 @@ export function LabBody() {
   const raw = useSimStore((s) => s.snapshots[s.index].companies[ticker]);
   const setOverride = useSimStore((s) => s.setOverride);
   const setPlaying = useSimStore((s) => s.setPlaying);
+  const showAllGrown = useSimStore((s) => s.showAllGrown);
+  const allGrown = useSimStore((s) => placed.every((t) => isFullGrown(s.overrides[t])));
   const tour = useMemo(labTour, []);
   const [step, setStep] = useState(0);
 
@@ -94,6 +96,12 @@ export function LabBody() {
     <div className="lab-body" aria-label="Lab">
       <div className="lab-col">
       <p className="lab-note">Forces what you pick on the plot. Simulation time is paused; press B to switch tabs.</p>
+
+      <div className="lab-chips">
+        <button className={allGrown ? 'on' : ''} aria-pressed={allGrown} onClick={() => showAllGrown(placed, !allGrown)}>
+          Show every company fully grown
+        </button>
+      </div>
 
       <label className="lab-row">
         Company

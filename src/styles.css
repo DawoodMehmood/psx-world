@@ -1326,6 +1326,7 @@ body {
   }
   .override-banner {
     top: 138px;
+    width: max-content;
     max-width: calc(100% - 24px);
     white-space: normal;
   }
@@ -1336,6 +1337,10 @@ body {
     bottom: calc(var(--demo-h, 120px) + 24px);
     width: auto;
     max-height: calc(100% - var(--demo-h, 120px) - 166px);
+  }
+  /* the forced-state label sits where a tall card would start */
+  :has(> .override-banner) > .info {
+    max-height: calc(100% - var(--demo-h, 120px) - 226px);
   }
   .demo {
     bottom: 12px;
