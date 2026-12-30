@@ -5,6 +5,7 @@ import { createRng } from '../../engine/rng';
 import { useRosterStore } from '../../store/useRosterStore';
 import { avenues, inflate, overlaps, parkRect, lotRect, districtStreets, center, blockRect, BLOCKS, openBlocks, outward, signSpot, LANES_IN, LOT_SIZE, SQUARE_HALF, type Rect } from '../../config/layout';
 import { PAVED } from '../buildings/Exchange';
+import { STREET_X } from '../buildings/sitePlan';
 import { SECTORS, type SectorId } from '../../config/sectors';
 import { Blob, Box, Car, Cone, Cyl, Trees, type Vec3 } from '../kit';
 import { Static } from '../Static';
@@ -40,6 +41,15 @@ function blockedRects(taken: string[]): Rect[] {
   });
   const water = ponds().flatMap(({ x, z, size }) => POND.map(([px, pz, r]) => inflate({ minX: x + px * size, maxX: x + px * size, minZ: z + pz * size, maxZ: z + pz * size }, r * size)));
   return [...plots, plaza, ...roads, ...signs, ...landmarks, ...bushes, ...water].map((r) => inflate(r, 0.7));
+}
+
+/** Where vehicles come and go: from each taken lot's bays, along its right side, out to the street. A crown reaches 0.9 round its trunk. */
+function driveways(taken: string[]): Rect[] {
+  return taken.map((lot) => {
+    const [id, plot] = lot.split(' ');
+    const r = lotRect(id as SectorId, Number(plot));
+    return inflate({ minX: r.maxX, maxX: r.minX + STREET_X + 1.8, minZ: r.minZ, maxZ: r.maxZ }, 0.9);
+  });
 }
 
 /** Trees on each block, before the roads and sites take their share: more where nothing stands. */
@@ -108,7 +118,11 @@ export function Scenery() {
   const trees = useMemo(() => {
     const blocked = blockedRects(taken.split('|'));
     const open = new Set(openBlocks().map((b) => b.join()));
-    return [[0, 0] as [number, number], ...BLOCKS].flatMap((b, i) => scatter(blockRect(b), open.has(b.join()) ? FOREST.open : FOREST.district, 42 + i, blocked));
+    const ways = driveways(taken.split('|'));
+    // taken out afterwards, so that every other tree stays where it was
+    return [[0, 0] as [number, number], ...BLOCKS]
+      .flatMap((b, i) => scatter(blockRect(b), open.has(b.join()) ? FOREST.open : FOREST.district, 42 + i, blocked))
+      .filter(({ at: [x, , z] }) => !ways.some((w) => x > w.minX && x < w.maxX && z > w.minZ && z < w.maxZ));
   }, [taken]);
 
   return (
