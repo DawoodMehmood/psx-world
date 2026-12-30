@@ -4,7 +4,8 @@ import { Object3D, type InstancedMesh } from 'three';
 import { SITE_TIERS } from '../../config/companies';
 import { HEALTH, type SlotState } from '../../engine/types';
 import { crewMax } from '../../engine/visual';
-import { SackTruck, Workers, type Lane } from '../agents';
+import { SackTruck, Workers } from '../agents';
+import type { Lane } from '../walkways';
 import { UpgradeSite } from '../construction/UpgradeSite';
 import { Ball, Blob, Box, Cone, Cyl, GEO, mat, Roof, Rope } from '../kit';
 import { agentCount, useMotion } from '../motion';
@@ -42,7 +43,7 @@ const { w: HALL_W, d: HALL_D, h: HALL_H } = FERT.hall;
 const SACK = '#f6f3e8';
 const STEEL = '#aeb9bd';
 
-const LANES: Lane[][] = [
+export const LANES: Lane[][] = [
   [
     [11.15, 1.7, 11.15, 6.5],
     [3.5, 6.83, 10.6, 6.83],
@@ -57,14 +58,13 @@ const LANES: Lane[][] = [
   ],
 ];
 
-const hallSlot = (index: number, crane: [number, number]): SlotDesign => {
+const hallSlot = (index: number): SlotDesign => {
   const [x, z] = FERT.halls[index];
   return {
     at: [x, z],
     w: HALL_W,
     d: HALL_D,
     h: HALL_H + 0.6,
-    crane,
     built: (p) => <BaggingHall index={index} {...p} />,
     partial: () => (
       <group position={[x, 0, z]}>
@@ -79,14 +79,13 @@ const hallSlot = (index: number, crane: [number, number]): SlotDesign => {
   };
 };
 
-const sphereSlot = (index: number, crane: [number, number]): SlotDesign => {
+const sphereSlot = (index: number): SlotDesign => {
   const [x, z] = FERT.spheres[index];
   return {
     at: [x, z],
     w: FERT.sphereR * 2,
     d: FERT.sphereR * 2,
     h: 2.7,
-    crane,
     built: (p) => <Sphere index={index} {...p} />,
     partial: () => (
       <group position={[x, 0, z]}>
@@ -99,18 +98,17 @@ const sphereSlot = (index: number, crane: [number, number]): SlotDesign => {
   };
 };
 
-const SLOTS: SlotDesign[] = [
-  hallSlot(1, [5.3, 6.15]),
-  sphereSlot(0, [3.55, 7.2]),
-  hallSlot(2, [5.85, 7.4]),
-  hallSlot(3, [5.95, 10.9]),
-  sphereSlot(1, [3.5, 10.4]),
+export const SLOTS: SlotDesign[] = [
+  hallSlot(1),
+  sphereSlot(0),
+  hallSlot(2),
+  hallSlot(3),
+  sphereSlot(1),
   {
     at: [FERT.field.at[0], FERT.field.at[1]],
     w: FERT.field.w,
     d: FERT.field.d,
     h: 0.7,
-    crane: [5.95, 10.2],
     built: (p) => <TestField dry={HEALTH.indexOf(p.health) <= 0} />,
     partial: () => <TestField bare />,
   },

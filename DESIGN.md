@@ -383,7 +383,7 @@ B is a function of the data. What is *displayed* is a construction timeline deri
 4. **D is computed by a bounded replay:** fold the last 60 trading days of the B series, assuming D = B at the window start. Same data → same D, with no stored state. If B reverses mid-project, the replay reaches the same answer every time.
 5. A large jump (a re-rating) simply queues several projects; the city visibly catches up over weeks.
 
-Stage visuals follow SPEC §8: stakes and rope → slab and rebar → scaffold, crane and frame → finished. Construction is independent of Health.
+Stage visuals follow SPEC §8: stakes and rope → slab and rebar → scaffold, crane and frame → finished. Construction is independent of Health. Cranes, stacks of boards and walking paths are never placed by eye: `world/walkways.ts` finds open ground for them from each site's plan and cuts paths where something stands, and `tests/walkways.test.ts` fails if anyone on a company's site would walk through a building, a crane or the boards.
 
 ## 6. Visual vocabulary
 

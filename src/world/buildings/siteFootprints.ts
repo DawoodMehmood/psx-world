@@ -705,17 +705,17 @@ export const REFINERY = {
   control: { at: [10.3, 1.35], w: 1.9, d: 2.0 },
   /** What the refinery is known for. */
   extra: { at: [2.7, 4.5], w: 4.6, d: 2.5 },
-  /** Bigger tanks in build order: slots 1 and 4. */
+  /** Bigger tanks in build order: slots 1 and 4. These two rows and the drums start and end in line, clear of the fire station and the pond. */
   stores: [
-    { at: [7.9, 8.3], w: 5.0, d: 2.1 },
-    { at: [7.65, 11.1], w: 6.1, d: 1.7 },
+    { at: [8.12, 8.3], w: 5.66, d: 2.1 },
+    { at: [8.12, 11.1], w: 5.66, d: 1.7 },
   ],
   /** The fire station, slot 2. */
   fire: { at: [2.7, 8.0], w: 3.4, d: 3.1 },
   /** The pond where the plant's water is cleaned, slot 3. */
   pond: { at: [2.7, 12.05], w: 3.5, d: 3.2 },
   /** Drums and gas cylinders, slot 5. */
-  drums: { at: [7.83, 13.1], w: 5.75, d: 1.2 },
+  drums: { at: [8.12, 13.1], w: 5.66, d: 1.2 },
 } as const;
 
 export function refineryFootprints(): Rect[] {

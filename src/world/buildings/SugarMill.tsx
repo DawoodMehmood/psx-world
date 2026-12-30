@@ -4,7 +4,8 @@ import { CylinderGeometry, MeshStandardMaterial, Object3D, TorusGeometry, type G
 import { SITE_TIERS, type Sugar } from '../../config/companies';
 import { HEALTH, type SlotState } from '../../engine/types';
 import { crewMax } from '../../engine/visual';
-import { CaneTractor, OfficeWorker, SugarTruck, Worker, Workers, type Lane } from '../agents';
+import { CaneTractor, OfficeWorker, SugarTruck, Worker, Workers } from '../agents';
+import type { Lane } from '../walkways';
 import { wobble } from '../calm';
 import { UpgradeSite } from '../construction/UpgradeSite';
 import { Ball, Bend, Blob, Box, Cone, Cyl, Dome, GEO, mat, Rope, type Vec3 } from '../kit';
@@ -64,7 +65,7 @@ const RING = '#e3e6b4';
 
 const GLASS = new MeshStandardMaterial({ color: '#e6f6fa', transparent: true, opacity: 0.24, depthWrite: false, roughness: 0.3, flatShading: true });
 
-const LANES: Lane[][] = [
+export const LANES: Lane[][] = [
   [
     [11.15, 3.6, 11.15, 5.8],
     [1.7, 4.36, 10.6, 4.36],
@@ -81,14 +82,13 @@ const LANES: Lane[][] = [
 
 const dummy = new Object3D();
 
-const hallSlot = (index: number, crane: [number, number]): SlotDesign => {
+const hallSlot = (index: number): SlotDesign => {
   const { at, w, d, h } = SUGAR.halls[index];
   return {
     at: [at[0], at[1]],
     w,
     d,
     h: h + 0.5,
-    crane,
     built: (p) => <Hall index={index} {...p} />,
     partial: () => (
       <group position={[at[0], 0, at[1]]}>
@@ -104,15 +104,14 @@ const hallSlot = (index: number, crane: [number, number]): SlotDesign => {
   };
 };
 
-const SLOTS: SlotDesign[] = [
-  hallSlot(0, [8.15, 2.95]),
-  hallSlot(1, [5.1, 7.2]),
+export const SLOTS: SlotDesign[] = [
+  hallSlot(0),
+  hallSlot(1),
   {
     at: [SUGAR.stall.at[0], SUGAR.stall.at[1]],
     w: SUGAR.stall.w,
     d: SUGAR.stall.d,
     h: 1.5,
-    crane: [4.75, 9.5],
     built: (p) => <JuiceStall {...p} />,
     partial: () => (
       <group position={[SUGAR.stall.at[0], 0, SUGAR.stall.at[1]]}>
@@ -130,7 +129,6 @@ const SLOTS: SlotDesign[] = [
     w: SUGAR.field.w,
     d: SUGAR.field.d,
     h: 1.1,
-    crane: [4.75, 13.4],
     built: (p) => <Field {...p} />,
     partial: () => (
       <group position={[SUGAR.field.at[0], 0, SUGAR.field.at[1]]}>
@@ -140,13 +138,12 @@ const SLOTS: SlotDesign[] = [
       </group>
     ),
   },
-  hallSlot(2, [5.95, 10.3]),
+  hallSlot(2),
   {
     at: [SUGAR.pallets[1].at[0], SUGAR.pallets[1].at[1]],
     w: SUGAR.pallets[1].w,
     d: SUGAR.pallets[1].d,
     h: 0.7,
-    crane: [10.95, 12.3],
     built: (p) => <Pallets site={SUGAR.pallets[1]} index={1} kind="cube" carton="sack" {...p} />,
     partial: () => <PalletBase site={SUGAR.pallets[1]} />,
   },

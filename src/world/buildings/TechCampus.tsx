@@ -4,7 +4,8 @@ import { DoubleSide, MeshBasicMaterial, MeshStandardMaterial, TorusGeometry, typ
 import { SITE_TIERS } from '../../config/companies';
 import { HEALTH } from '../../engine/types';
 import { crewMax } from '../../engine/visual';
-import { OfficeWorker, Van, Workers, type Lane } from '../agents';
+import { OfficeWorker, Van, Workers } from '../agents';
+import type { Lane } from '../walkways';
 import { blink, wobble } from '../calm';
 import { UpgradeSite } from '../construction/UpgradeSite';
 import { Ball, Box, Car, Cone, Cyl, GEO, mat, Rope, Tree, type Vec3 } from '../kit';
@@ -50,7 +51,7 @@ const DARK = '#2c3742';
 
 const CARS = ['#e9e9ef', '#d65a5a', '#3a3f4a', '#f0c94a'];
 
-const LANES: Lane[][] = [
+export const LANES: Lane[][] = [
   [
     [4.1, 3.1, 9.3, 3.1],
     [2.1, 4.1, 2.1, 5.8],
@@ -70,7 +71,7 @@ const LANES: Lane[][] = [
 const CLOSE_ORDER = [4, 3, 2, 1, 0];
 const closed = (p: ArchetypeProps, slot: number) => closedByDecline(p, slot, CLOSE_ORDER);
 
-const dataCenterSlot = (index: 0 | 1, slot: number, crane: [number, number]): SlotDesign => {
+const dataCenterSlot = (index: 0 | 1, slot: number): SlotDesign => {
   const at = TECH.dataCenters[index];
   const { w, d, h } = TECH.dataCenter;
   return {
@@ -78,7 +79,6 @@ const dataCenterSlot = (index: 0 | 1, slot: number, crane: [number, number]): Sl
     w,
     d,
     h,
-    crane,
     built: (p) => <DataCenter at={at} {...p} seed={p.seed + index * 5} closed={closed(p, slot)} />,
     partial: () => (
       <group position={[at[0], 0, at[1]]}>
@@ -94,14 +94,13 @@ const dataCenterSlot = (index: 0 | 1, slot: number, crane: [number, number]): Sl
   };
 };
 
-const SLOTS: SlotDesign[] = [
-  dataCenterSlot(0, 0, [4.15, 3.1]),
+export const SLOTS: SlotDesign[] = [
+  dataCenterSlot(0, 0),
   {
     at: [TECH.office.at[0], TECH.office.at[1]],
     w: TECH.office.w,
     d: TECH.office.d,
     h: 4,
-    crane: [3.9, 6.3],
     built: (p) => <SecondOffice {...p} closed={closed(p, 1)} />,
     partial: () => (
       <group position={[TECH.office.at[0], 0, TECH.office.at[1]]}>
@@ -119,7 +118,6 @@ const SLOTS: SlotDesign[] = [
     w: TECH.shop.w,
     d: TECH.shop.d,
     h: 1.4,
-    crane: [4.1, 9.7],
     built: (p) => (
       <>
         {p.tech === 'telecom' || p.tech === 'phones' ? (
@@ -139,13 +137,12 @@ const SLOTS: SlotDesign[] = [
       </group>
     ),
   },
-  dataCenterSlot(1, 3, [4.6, 10.4]),
+  dataCenterSlot(1, 3),
   {
     at: [TECH.dishes.at[0], TECH.dishes.at[1]],
     w: TECH.dishes.w,
     d: TECH.dishes.d,
     h: 1.8,
-    crane: [10.4, 10.6],
     built: (p) => <Dishes {...p} closed={closed(p, 4)} />,
     partial: () => (
       <group position={[TECH.dishes.at[0], 0, TECH.dishes.at[1]]}>
@@ -162,7 +159,6 @@ const SLOTS: SlotDesign[] = [
     w: TECH.cricket.w,
     d: TECH.cricket.d,
     h: 0.5,
-    crane: [4.9, 13.5],
     built: (p) => <CricketPitch playing={HEALTH.indexOf(p.health) > 0} />,
     partial: () => (
       <group position={[TECH.cricket.at[0], 0, TECH.cricket.at[1]]}>

@@ -7,6 +7,7 @@ import { LOT_SIZE, lotBackCorner } from '../config/layout';
 import { effectiveCompany, useCompanyVisual, useSimStore } from '../store/useSimStore';
 import { useWorldStore } from '../store/useWorldStore';
 import { ARCHETYPES, archetypeHeight } from './buildings';
+import { standing, workSpots } from './buildings/plans';
 import { upgradeDone } from './buildings/shared';
 import { columnHeight } from './buildings/sitePlan';
 import { EventEffects } from './effects/EventEffects';
@@ -18,6 +19,7 @@ import { pace } from '../engine/visual';
 import { createMotion, MotionContext } from './motion';
 import { ambient, wobble } from './calm';
 import { ReservedLand, SiteExpansion } from './site';
+import { SiteGround } from './walkways';
 
 /**
  * One company's lot (the lot is the place, the company is whoever the roster puts there): its current site (as deep as its tier) with buildings,
@@ -42,6 +44,8 @@ export function CompanyPlot({ company, plot, index }: { company: CompanyDefiniti
   const depth = siteTier(company, visual.tier).depth;
   const nextDepth = siteTier(company, visual.tier + 1).depth;
   const grading = visual.expansionStage === 'FOUNDATION' || visual.expansionStage === 'FRAME';
+
+  const ground = useMemo(() => ({ parts: standing(company.archetype, visual.tier, slots), spots: workSpots(company.archetype) }), [company.archetype, visual.tier, slots]);
 
   const seed = index * 17 + 3;
   const motion = useMemo(createMotion, []);
@@ -73,6 +77,7 @@ export function CompanyPlot({ company, plot, index }: { company: CompanyDefiniti
 
   return (
     <MotionContext.Provider value={motion}>
+      <SiteGround.Provider value={ground}>
       <group position={[bx, 0, bz]}>
         <StaticScope>
         <ReservedLand depth={depth} clearTo={grading ? nextDepth : depth} seed={seed} />
@@ -109,6 +114,7 @@ export function CompanyPlot({ company, plot, index }: { company: CompanyDefiniti
         {(selected || hovered) && <SelectionRing w={LOT_SIZE} d={depth} strong={selected} />}
         </StaticScope>
       </group>
+      </SiteGround.Provider>
     </MotionContext.Provider>
   );
 }

@@ -4,7 +4,8 @@ import { LatheGeometry, MeshStandardMaterial, Object3D, Vector2, type Group, typ
 import { SITE_TIERS, type Refinery } from '../../config/companies';
 import { HEALTH } from '../../engine/types';
 import { crewMax } from '../../engine/visual';
-import { FuelTruck, GasTruck, Worker, Workers, type Lane } from '../agents';
+import { FuelTruck, GasTruck, Worker, Workers } from '../agents';
+import type { Lane } from '../walkways';
 import { wobble } from '../calm';
 import { dropMark } from '../dropMark';
 import { UpgradeSite } from '../construction/UpgradeSite';
@@ -68,17 +69,17 @@ const FLAME = new LatheGeometry(
 );
 
 /** Where people walk. None in front of the crude tank: they would cover what the refinery is known for. */
-const LANES: Lane[][] = [
+export const LANES: Lane[][] = [
   [
-    [11.15, 3.6, 11.15, 5.8],
+    [11.28, 3.6, 11.28, 5.8],
     [5.6, 5.3, 10.8, 5.3],
   ],
   [
-    [11.15, 6.6, 11.15, 9.6],
-    [5.0, 6.6, 10.4, 6.6],
+    [11.22, 6.6, 11.22, 9.6],
+    [5.7, 6.6, 10.4, 6.6],
   ],
   [
-    [11.15, 10.4, 11.15, 13.6],
+    [11.22, 10.4, 11.22, 13.6],
     [6.3, 12.2, 10.6, 12.2],
   ],
 ];
@@ -94,18 +95,17 @@ const STORED = [
 /** The middle of a group's `i`th tank, from the group's own middle. */
 const storeX = (index: number, i: number) => ((i + 0.5) / STORED[index].length - 0.5) * REFINERY.stores[index].w;
 
-/** The name painted on a fuel's tank, and white paint where the tank is dark. */
+/** The name painted on a fuel's tank, always in the same dark paint on the tank's white part. */
 const nameOf = (color: string) => LAYERS.find((l) => l.color === color)!.fuel.toUpperCase();
-const inkOn = (color: string) => (color === BITUMEN || color === PETROL ? '#ffffff' : '#2f3437');
+const NAME_INK = '#2f3437';
 
-const storeSlot = (index: number, crane: [number, number]): SlotDesign => {
+const storeSlot = (index: number): SlotDesign => {
   const { at, w, d } = REFINERY.stores[index];
   return {
     at: [at[0], at[1]],
     w,
     d,
     h: 1.9,
-    crane,
     built: (p) => <Stores index={index} {...p} />,
     partial: () => (
       <group position={[at[0], 0, at[1]]}>
@@ -120,13 +120,12 @@ const storeSlot = (index: number, crane: [number, number]): SlotDesign => {
   };
 };
 
-const SLOTS: SlotDesign[] = [
+export const SLOTS: SlotDesign[] = [
   {
     at: [REFINERY.control.at[0], REFINERY.control.at[1]],
     w: REFINERY.control.w,
     d: REFINERY.control.d,
     h: 1.7,
-    crane: [11.1, 2.95],
     built: (p) => <ControlRoom {...p} />,
     partial: () => (
       <group position={[REFINERY.control.at[0], 0, REFINERY.control.at[1]]}>
@@ -138,13 +137,12 @@ const SLOTS: SlotDesign[] = [
       </group>
     ),
   },
-  storeSlot(0, [5.1, 7.2]),
+  storeSlot(0),
   {
     at: [REFINERY.fire.at[0], REFINERY.fire.at[1]],
     w: REFINERY.fire.w,
     d: REFINERY.fire.d,
     h: 1.8,
-    crane: [4.8, 9.5],
     built: (p) => <FireStation {...p} />,
     partial: () => (
       <group position={[REFINERY.fire.at[0], 0, REFINERY.fire.at[1]]}>
@@ -163,7 +161,6 @@ const SLOTS: SlotDesign[] = [
     w: REFINERY.pond.w,
     d: REFINERY.pond.d,
     h: 1.1,
-    crane: [4.85, 13.4],
     built: (p) => <Pond {...p} />,
     partial: () => (
       <group position={[REFINERY.pond.at[0], 0, REFINERY.pond.at[1]]}>
@@ -174,13 +171,12 @@ const SLOTS: SlotDesign[] = [
       </group>
     ),
   },
-  storeSlot(1, [5.95, 10.0]),
+  storeSlot(1),
   {
     at: [REFINERY.drums.at[0], REFINERY.drums.at[1]],
     w: REFINERY.drums.w,
     d: REFINERY.drums.d,
     h: 0.9,
-    crane: [10.95, 12.3],
     built: (p) => <Drums {...p} />,
     partial: () => (
       <group position={[REFINERY.drums.at[0], 0, REFINERY.drums.at[1]]}>
@@ -677,15 +673,15 @@ function Stores({ index, health, slots }: ArchetypeProps & { index: number }) {
               <Ball r={0.7} at={[0, 1.0, 0]} color={paint} />
               <Cyl r={0.715} h={0.09} at={[0, 0.96, 0]} color={running ? STEEL : '#8f8f8c'} shadow={false} />
               <Cyl r={0.12} h={0.12} at={[0, 1.66, 0]} color={DARK} low shadow={false} />
-              <TankLabel ball text={nameOf(color)} r={0.72} at={[0, 1.0, 0]} ink={inkOn(color)} />
+              <TankLabel ball text={nameOf(color)} r={0.72} at={[0, 1.0, 0]} ink={NAME_INK} />
             </group>
           ) : (
             <group key={color} position={[x, 0, 0]}>
               <Cyl r={r} h={h} at={[0, 0.05, 0]} color={WHITE} />
-              <Cyl r={r + 0.015} h={h * 0.5} at={[0, 0.05 + h * 0.2, 0]} color={paint} shadow={false} />
+              <Cyl r={r + 0.015} h={h * 0.5} at={[0, 0.05 + h * 0.1, 0]} color={paint} shadow={false} />
               <Cyl r={r + 0.03} h={0.08} at={[0, h, 0]} color={STEEL} />
               <mesh geometry={GEO.cone} material={mat(paint)} position={[0, h + 0.17, 0]} scale={[r, 0.2, r]} castShadow receiveShadow />
-              <TankLabel text={nameOf(color)} r={r + 0.03} at={[0, 0.05 + h * 0.45, 0]} ink={inkOn(color)} />
+              <TankLabel text={nameOf(color)} r={r + 0.02} at={[0, 0.03 + h * 0.8, 0]} ink={NAME_INK} />
               {/* a ladder up the side, clear of the name */}
               <group rotation={[0, Math.PI / 4 + 1.15, 0]}>
                 {[-0.1, 0.1].map((o) => (
@@ -1005,7 +1001,7 @@ function Pond({ health }: ArchetypeProps) {
 }
 
 /** A pallet to each fuel, in the layers' order: four of drums, and gas in cylinders. */
-const PALLETS = [-2.3, -1.15, 0, 1.15, 2.3];
+const PALLETS = [-2.28, -1.14, 0, 1.14, 2.28];
 
 function DrumBase() {
   const { w, d } = REFINERY.drums;

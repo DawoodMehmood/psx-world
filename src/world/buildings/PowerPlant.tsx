@@ -4,7 +4,8 @@ import { LatheGeometry, Object3D, Vector2, type Group, type InstancedMesh } from
 import { SITE_TIERS } from '../../config/companies';
 import { HEALTH, type SlotState } from '../../engine/types';
 import { crewMax } from '../../engine/visual';
-import { CoalTruck, Workers, type Lane } from '../agents';
+import { CoalTruck, Workers } from '../agents';
+import type { Lane } from '../walkways';
 import { UpgradeSite } from '../construction/UpgradeSite';
 import { Blob, Box, Cone, Cyl, GEO, mat, Rope, type Vec3 } from '../kit';
 import { agentCount, useMotion } from '../motion';
@@ -41,10 +42,10 @@ const { w: HALL_W, d: HALL_D, h: HALL_H } = POWER.hall;
 /** The later cooling towers are a little shorter than the first. */
 const LATER_TOWER = 0.86;
 
-const LANES: Lane[][] = [
+export const LANES: Lane[][] = [
   [
     [11.1, 1.7, 11.1, 5.6],
-    [1.6, 5.85, 10.6, 5.85],
+    [1.6, 5.86, 10.6, 5.86],
   ],
   [
     [11.15, 6.4, 11.15, 9.6],
@@ -56,14 +57,13 @@ const LANES: Lane[][] = [
   ],
 ];
 
-const hallSlot = (index: number, crane: [number, number]): SlotDesign => {
+const hallSlot = (index: number): SlotDesign => {
   const [x, z] = POWER.halls[index];
   return {
     at: [x, z],
     w: HALL_W,
     d: HALL_D,
     h: HALL_H,
-    crane,
     built: (p) => <Hall index={index} {...p} />,
     partial: () => (
       <group position={[x, 0, z]}>
@@ -78,14 +78,13 @@ const hallSlot = (index: number, crane: [number, number]): SlotDesign => {
   };
 };
 
-const towerSlot = (index: number, crane: [number, number]): SlotDesign => {
+const towerSlot = (index: number): SlotDesign => {
   const { at, r } = POWER.towers[index];
   return {
     at: [at[0], at[1]],
     w: r * 2,
     d: r * 2,
     h: 3.8,
-    crane,
     built: (p) => <Tower index={index} {...p} />,
     partial: () => (
       <group position={[at[0], 0, at[1]]}>
@@ -98,18 +97,17 @@ const towerSlot = (index: number, crane: [number, number]): SlotDesign => {
   };
 };
 
-const SLOTS: SlotDesign[] = [
-  hallSlot(1, [9.9, 4.2]),
-  towerSlot(1, [3.9, 6.7]),
-  hallSlot(2, [6.0, 6.8]),
-  hallSlot(3, [6.0, 10.8]),
-  towerSlot(2, [3.7, 10.2]),
+export const SLOTS: SlotDesign[] = [
+  hallSlot(1),
+  towerSlot(1),
+  hallSlot(2),
+  hallSlot(3),
+  towerSlot(2),
   {
     at: [POWER.solar.at[0], POWER.solar.at[1]],
     w: POWER.solar.w,
     d: POWER.solar.d,
     h: 0.9,
-    crane: [6.0, 10.2],
     built: () => <SolarField />,
     partial: () => <SolarField bare />,
   },

@@ -4,7 +4,8 @@ import { CylinderGeometry, DoubleSide, MeshStandardMaterial, Object3D, type Grou
 import { SITE_TIERS, type Fuel } from '../../config/companies';
 import { HEALTH, type SlotState } from '../../engine/types';
 import { crewMax, movingVehicles } from '../../engine/visual';
-import { FuelTruck, OfficeWorker, Workers, type Lane } from '../agents';
+import { FuelTruck, OfficeWorker, Workers } from '../agents';
+import type { Lane } from '../walkways';
 import { UpgradeSite } from '../construction/UpgradeSite';
 import { Ball, Bend as BentPipe, Box, Cone, Cyl, GEO, mat, Rope, type Vec3 } from '../kit';
 import { agentCount, useMotion } from '../motion';
@@ -59,7 +60,7 @@ const TARMAC = '#8a8c90';
 const IDLE = '#a5a6a5';
 const RUST = '#a8835e';
 
-const LANES: Lane[][] = [
+export const LANES: Lane[][] = [
   [
     [11.15, 0.8, 11.15, 4.6],
     [4.0, 3.5, 9.6, 3.5],
@@ -88,38 +89,35 @@ const pad = (p: { at: readonly [number, number]; w: number; d: number }, childre
   </group>
 );
 
-const tankSlot = (index: number, h: number, crane: [number, number]): SlotDesign => {
+const tankSlot = (index: number, h: number): SlotDesign => {
   const p = FUEL.tanks[index];
   return {
     at: [p.at[0], p.at[1]],
     w: p.w,
     d: p.d,
     h,
-    crane,
     built: (props) => <Tanks index={index} {...props} />,
     partial: () => pad(p, (index === 0 ? [0] : [-1, 1]).map((x) => <Cyl key={x} r={index === 0 ? 0.95 : 0.8} h={0.6} at={[x, 0.06, 0]} color={STEEL} />)),
   };
 };
 
-const SLOTS: SlotDesign[] = [
-  tankSlot(0, 2.4, [6.75, 2.35]),
+export const SLOTS: SlotDesign[] = [
+  tankSlot(0, 2.4),
   {
     at: [FUEL.wash.at[0], FUEL.wash.at[1]],
     w: FUEL.wash.w,
     d: FUEL.wash.d,
     h: 1.5,
-    crane: [5.1, 9.7],
     built: (p) => <CarWash {...p} />,
     partial: () => pad(FUEL.wash, [-1.3, 0, 1.3].flatMap((x) => [-0.95, 0.05].map((z) => <Box key={`${x}${z}`} size={[0.12, 0.8, 0.12]} at={[x, 0.06, z]} color={STEEL} />))),
   },
-  tankSlot(1, 1.6, [4.95, 7.2]),
-  tankSlot(2, 1.5, [6.4, 10.3]),
+  tankSlot(1, 1.6),
+  tankSlot(2, 1.5),
   {
     at: [FUEL.shop.at[0], FUEL.shop.at[1]],
     w: FUEL.shop.w,
     d: FUEL.shop.d,
     h: 1.5,
-    crane: [5.95, 13.6],
     built: (p) => <Shop {...p} />,
     partial: () => pad(FUEL.shop, <Box size={[2.6, 0.5, 0.14]} at={[-0.7, 0.06, -1.3]} color="#e6d9c2" />),
   },
@@ -128,7 +126,6 @@ const SLOTS: SlotDesign[] = [
     w: FUEL.yards[1].w,
     d: FUEL.yards[1].d,
     h: 0.7,
-    crane: [11.0, 12.5],
     built: (p) => <Yard index={1} {...p} />,
     partial: () => pad(FUEL.yards[1]),
   },

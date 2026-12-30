@@ -1,5 +1,7 @@
 import { useMemo, type ReactNode } from 'react';
 import { ARCHETYPES } from '../world/buildings';
+import { standing, workSpots } from '../world/buildings/plans';
+import { SiteGround } from '../world/walkways';
 import { StandingBear } from '../world/buildings/Bear';
 import { ChargingBull } from '../world/buildings/Bull';
 import { Seesaw } from '../world/buildings/Seesaw';
@@ -92,6 +94,7 @@ function SitePreview({ archetype, ctx }: { archetype: Archetype; ctx: StateCtx }
   const depth = SITE_TIERS[archetype][ctx.tier - 1].depth;
   const pad = SECTOR_BY_ID[COMPANIES.find((c) => c.archetype === archetype)!.sectorId].pad;
   const slots = useMemo<SlotState[]>(() => Array.from({ length: 6 }, () => ({ stage: ctx.slotStage, paused: ctx.paused })), [ctx.slotStage, ctx.paused]);
+  const ground = useMemo(() => ({ parts: standing(archetype, ctx.tier, slots), spots: workSpots(archetype) }), [archetype, ctx.tier, slots]);
   const upgrades = useMemo<SlotState[]>(() => Array.from({ length: 3 }, () => ({ stage: ctx.upgradeStage, paused: ctx.paused })), [ctx.upgradeStage, ctx.paused]);
   const buildings = useMemo(
     () => <Buildings scale={ctx.scale} accent={ctx.accent} seed={3} health={ctx.health} tier={ctx.tier} slots={slots} upgrades={upgrades} makes={COMPANY_BY_TICKER[ctx.company]?.makes} packs={COMPANY_BY_TICKER[ctx.company]?.packs} doses={COMPANY_BY_TICKER[ctx.company]?.doses} steel={COMPANY_BY_TICKER[ctx.company]?.steel} fuel={COMPANY_BY_TICKER[ctx.company]?.fuel} sugar={COMPANY_BY_TICKER[ctx.company]?.sugar} refinery={COMPANY_BY_TICKER[ctx.company]?.refinery} tech={COMPANY_BY_TICKER[ctx.company]?.tech} />,
@@ -104,7 +107,9 @@ function SitePreview({ archetype, ctx }: { archetype: Archetype; ctx: StateCtx }
         <Box size={[LOT_SIZE, 0.14, depth]} at={[LOT_SIZE / 2, 0, depth / 2]} color="#d6cdb8" rounded={0.06} shadow={false} />
         <Box size={[LOT_SIZE - 0.4, 0.06, depth - 0.4]} at={[LOT_SIZE / 2, 0.12, depth / 2]} color={pad} shadow={false} />
       </Static>
-      <group position={[0, 0.18, 0]}>{buildings}</group>
+      <SiteGround.Provider value={ground}>
+        <group position={[0, 0.18, 0]}>{buildings}</group>
+      </SiteGround.Provider>
     </group>
   );
 }

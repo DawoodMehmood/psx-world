@@ -4,7 +4,8 @@ import { CylinderGeometry, ExtrudeGeometry, LatheGeometry, Object3D, Path, Shape
 import { SITE_TIERS } from '../../config/companies';
 import { HEALTH } from '../../engine/types';
 import { crewMax } from '../../engine/visual';
-import { CashVan, OfficeWorker, Workers, type Lane } from '../agents';
+import { CashVan, OfficeWorker, Workers } from '../agents';
+import type { Lane } from '../walkways';
 import { wobble } from '../calm';
 import { UpgradeSite } from '../construction/UpgradeSite';
 import { Ball, Blob, Box, Car, Cyl, mat, Roof, TreeModel } from '../kit';
@@ -55,7 +56,7 @@ const SHUT = '#a7a196';
 
 const CARS = ['#e9e9ef', '#f0c94a', '#3a3f4a', '#c94a4a'];
 
-const LANES: Lane[][] = [
+export const LANES: Lane[][] = [
   [
     [0.6, 3.3, 3.6, 3.3],
     [11.25, 3.4, 11.25, 5.75],
@@ -73,14 +74,13 @@ const LANES: Lane[][] = [
 
 const dummy = new Object3D();
 
-const branchSlot = (index: 0 | 1, slot: number, crane: [number, number]): SlotDesign => {
+const branchSlot = (index: 0 | 1, slot: number): SlotDesign => {
   const { at, w, d } = BANK.branches[index];
   return {
     at: [at[0], at[1]],
     w,
     d,
     h: 1.5,
-    crane,
     built: (p) => <Branch index={index} {...p} closed={closed(p, slot)} />,
     partial: () => (
       <group position={[at[0], 0, at[1]]}>
@@ -96,13 +96,12 @@ const branchSlot = (index: 0 | 1, slot: number, crane: [number, number]): SlotDe
   };
 };
 
-const SLOTS: SlotDesign[] = [
+export const SLOTS: SlotDesign[] = [
   {
     at: [BANK.hall.at[0], BANK.hall.at[1]],
     w: BANK.hall.w,
     d: BANK.hall.d,
     h: 2.6,
-    crane: [7.4, 2.7],
     built: (p) => <BankingHall {...p} closed={closed(p, 0)} />,
     partial: () => (
       <group position={[BANK.hall.at[0], 0, BANK.hall.at[1]]}>
@@ -116,13 +115,12 @@ const SLOTS: SlotDesign[] = [
       </group>
     ),
   },
-  branchSlot(0, 1, [5.1, 7.2]),
+  branchSlot(0, 1),
   {
     at: [BANK.garden.at[0], BANK.garden.at[1]],
     w: BANK.garden.w,
     d: BANK.garden.d,
     h: 0.8,
-    crane: [5.1, 9.6],
     built: (p) => <Garden {...p} />,
     partial: () => (
       <group position={[BANK.garden.at[0], 0, BANK.garden.at[1]]}>
@@ -132,13 +130,12 @@ const SLOTS: SlotDesign[] = [
       </group>
     ),
   },
-  branchSlot(1, 3, [5.55, 10.4]),
+  branchSlot(1, 3),
   {
     at: [BANK.office.at[0], BANK.office.at[1]],
     w: BANK.office.w,
     d: BANK.office.d,
     h: 2.1,
-    crane: [5.5, 13.3],
     built: (p) => <RegionalOffice {...p} closed={closed(p, 4)} />,
     partial: () => (
       <group position={[BANK.office.at[0], 0, BANK.office.at[1]]}>
@@ -155,7 +152,6 @@ const SLOTS: SlotDesign[] = [
     w: BANK.pallets[1].w,
     d: BANK.pallets[1].d,
     h: 0.7,
-    crane: [11.0, 12.3],
     built: (p) => <Riches index={1} {...p} />,
     partial: () => <PalletRow index={1} />,
   },

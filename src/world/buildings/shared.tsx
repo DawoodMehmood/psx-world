@@ -41,8 +41,6 @@ export interface SlotDesign {
   w: number;
   d: number;
   h: number;
-  /** Where the tower crane stands during FRAME. */
-  crane: [number, number];
   /** Finished building, in site coordinates. */
   built: (p: ArchetypeProps) => ReactNode;
   /** Half-built version, in site coordinates. */
@@ -69,7 +67,7 @@ export function Slots({ designs, props }: { designs: SlotDesign[]; props: Archet
           w={design.w}
           d={design.d}
           h={design.h}
-          crane={design.crane}
+          index={i}
           partial={<group position={[-design.at[0], -0.2, -design.at[1]]}>{design.partial(props)}</group>}
         >
           {design.built(props)}

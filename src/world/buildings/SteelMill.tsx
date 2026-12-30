@@ -4,7 +4,8 @@ import { Color, CylinderGeometry, MeshBasicMaterial, Object3D, type Group, type 
 import { SITE_TIERS, type Steel } from '../../config/companies';
 import { HEALTH, type SlotState } from '../../engine/types';
 import { crewMax } from '../../engine/visual';
-import { SteelTruck, Worker, Workers, type Lane } from '../agents';
+import { SteelTruck, Worker, Workers } from '../agents';
+import type { Lane } from '../walkways';
 import { UpgradeSite } from '../construction/UpgradeSite';
 import { Box, Cone, Cyl, GEO, mat, type Vec3 } from '../kit';
 import { agentCount, useMotion } from '../motion';
@@ -53,10 +54,10 @@ const CONCRETE = '#b9bab6';
 const MOLTEN = '#ffa22e';
 const HOT = '#ff6a1f';
 
-const LANES: Lane[][] = [
+export const LANES: Lane[][] = [
   [
     [11.15, 3.6, 11.15, 5.8],
-    [1.2, 4.36, 10.6, 4.36],
+    [1.2, 4.31, 10.6, 4.31],
   ],
   [
     [11.15, 6.6, 11.15, 9.6],
@@ -75,14 +76,13 @@ const BUCKET = new CylinderGeometry(1, 0.78, 1, 14);
 /** Metal that gives its own light; its color is set per instance. */
 const GLOWING = new MeshBasicMaterial({ color: '#ffffff', toneMapped: false });
 
-const hallSlot = (index: number, crane: [number, number]): SlotDesign => {
+const hallSlot = (index: number): SlotDesign => {
   const { at, w, d, h } = STEEL.halls[index];
   return {
     at: [at[0], at[1]],
     w,
     d,
     h: h + 0.5,
-    crane,
     built: (p) => <Hall index={index} {...p} />,
     partial: () => (
       <group position={[at[0], 0, at[1]]}>
@@ -107,25 +107,23 @@ const pad = (p: { at: readonly [number, number]; w: number; d: number }, childre
   </group>
 );
 
-const SLOTS: SlotDesign[] = [
-  hallSlot(0, [8.15, 2.95]),
-  hallSlot(1, [5.1, 7.2]),
+export const SLOTS: SlotDesign[] = [
+  hallSlot(0),
+  hallSlot(1),
   {
     at: [STEEL.magnet.at[0], STEEL.magnet.at[1]],
     w: STEEL.magnet.w,
     d: STEEL.magnet.d,
     h: 1.6,
-    crane: [4.75, 9.5],
     built: (p) => <MagnetYard {...p} />,
     partial: () => pad(STEEL.magnet, <Cyl r={0.4} h={0.5} at={[-1.1, 0.06, -0.95]} color={IRON_LIGHT} />),
   },
-  hallSlot(2, [5.95, 10.3]),
+  hallSlot(2),
   {
     at: [STEEL.frame.at[0], STEEL.frame.at[1]],
     w: STEEL.frame.w,
     d: STEEL.frame.d,
     h: 2,
-    crane: [5.95, 13.4],
     built: (p) => <SteelFrame {...p} />,
     partial: () => pad(STEEL.frame, [-1.6, 0, 1.6].map((x) => <Box key={x} size={[0.12, 0.7, 0.12]} at={[x, 0.06, -0.9]} color={BRICK} />)),
   },
@@ -134,7 +132,6 @@ const SLOTS: SlotDesign[] = [
     w: STEEL.yards[1].w,
     d: STEEL.yards[1].d,
     h: 0.7,
-    crane: [10.95, 12.3],
     built: (p) => <Yard index={1} {...p} />,
     partial: () => pad(STEEL.yards[1]),
   },

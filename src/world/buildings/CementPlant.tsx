@@ -4,7 +4,8 @@ import { MeshStandardMaterial, Vector3, type Group, type Mesh } from 'three';
 import { beltBasis } from '../belt';
 import { SITE_TIERS } from '../../config/companies';
 import { HEALTH, type SlotState } from '../../engine/types';
-import { MixerTruck, Workers, type Lane } from '../agents';
+import { MixerTruck, Workers } from '../agents';
+import type { Lane } from '../walkways';
 import { Bend, Box, Cone, Cyl, GEO, mat, Roof, Rope, TARP_BLUE, type Vec3 } from '../kit';
 import { Static } from '../Static';
 import { agentCount, useMotion } from '../motion';
@@ -52,10 +53,10 @@ function builtKilns(slots: SlotState[]): number {
 }
 
 /** Walking lanes each tier adds: between the kilns and the silos, and between the kiln rows. */
-const LANES: Lane[][] = [
+export const LANES: Lane[][] = [
   [
     [9.4, 0.5, 9.4, 5.6],
-    [2.2, 2.4, 9.0, 2.4],
+    [2.2, 2.32, 9.0, 2.32],
     [6.2, 5.5, 9.0, 5.5],
   ],
   [
@@ -77,13 +78,12 @@ const KILN_PAD_CX = (PREHEATER_X - 0.85 + KILN_CX + KILN_LEN / 2 + 0.45) / 2;
 const KILN_PAD_W = KILN_CX + KILN_LEN / 2 + 0.45 - (PREHEATER_X - 0.85);
 
 /** Expansion slots in build order: tier 1 has slot 0, tier 2 slots 1–2, tier 3 slots 3–5 (see SITE_TIERS). */
-const SLOTS: SlotDesign[] = [
+export const SLOTS: SlotDesign[] = [
   {
     at: [BAY_CX, BAY_Z[2]],
     w: BAY_W,
     d: 1.3,
     h: 3,
-    crane: [8.4, 5.3],
     built: (p) => <SiloBay bay={2} {...p} />,
     partial: () => siloStump(2),
   },
@@ -92,7 +92,6 @@ const SLOTS: SlotDesign[] = [
     w: KILN_PAD_W,
     d: 1.8,
     h: 2.8,
-    crane: [8.4, 6.5],
     built: (p) => <KilnLine line={1} {...p} />,
     partial: (p) => <KilnLine line={1} {...p} bare />,
   },
@@ -101,7 +100,6 @@ const SLOTS: SlotDesign[] = [
     w: BAY_W,
     d: 2.9,
     h: 3,
-    crane: [8.6, 7.0],
     built: (p) => <LoadingWing bays={[3, 4]} {...p} />,
     partial: () => [3, 4].map(siloStump),
   },
@@ -110,7 +108,6 @@ const SLOTS: SlotDesign[] = [
     w: KILN_PAD_W,
     d: 1.8,
     h: 2.8,
-    crane: [8.4, 10.6],
     built: (p) => <KilnLine line={2} {...p} />,
     partial: (p) => <KilnLine line={2} {...p} bare />,
   },
@@ -119,7 +116,6 @@ const SLOTS: SlotDesign[] = [
     w: PACKING.w,
     d: PACKING.d,
     h: 2.0,
-    crane: [3.0, 10.0],
     built: (p) => <PackingHouse accent={p.accent} />,
     partial: () => <Box size={[PACKING.w - 0.3, 0.5, PACKING.d - 0.3]} at={[PACKING.at[0], 0, PACKING.at[1]]} color="#cfc8ba" />,
   },
@@ -128,7 +124,6 @@ const SLOTS: SlotDesign[] = [
     w: BAY_W,
     d: 2.9,
     h: 3,
-    crane: [8.6, 11.2],
     built: (p) => <LoadingWing bays={[5, 6]} {...p} />,
     partial: () => [5, 6].map(siloStump),
   },

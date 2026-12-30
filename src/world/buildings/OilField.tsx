@@ -3,7 +3,8 @@ import { useFrame } from '@react-three/fiber';
 import { MeshStandardMaterial, type Group, type Mesh } from 'three';
 import { SITE_TIERS } from '../../config/companies';
 import { HEALTH, type SlotState } from '../../engine/types';
-import { Tanker, Workers, type Lane } from '../agents';
+import { Tanker, Workers } from '../agents';
+import type { Lane } from '../walkways';
 import { Ball, Box, Cone, Cyl, GEO, mat, Roof, Rope, type Vec3 } from '../kit';
 import { Static } from '../Static';
 import { useMotion } from '../motion';
@@ -47,7 +48,7 @@ const PUMPJACK_SLOT = [-1, 0, 1, 3];
 const DRY_SCRUB = ['#b8a55a', '#a39248', '#c7b46a'];
 const PROCESSING: [number, number] = [2.2, 11.4];
 
-const LANES: Lane[][] = [
+export const LANES: Lane[][] = [
   [
     [10.9, 0.5, 10.9, 5.6],
     [1.2, 5.8, 10.6, 5.8],
@@ -62,13 +63,12 @@ const LANES: Lane[][] = [
   ],
 ];
 
-const SLOTS: SlotDesign[] = [
+export const SLOTS: SlotDesign[] = [
   {
     at: PUMPJACKS[1],
     w: 2.2,
     d: 1.0,
     h: 2.2,
-    crane: [7.4, 3.0],
     built: (p) => <PumpjackUnit index={1} {...p} />,
     partial: () => <PumpjackBase at={PUMPJACKS[1]} />,
   },
@@ -77,7 +77,6 @@ const SLOTS: SlotDesign[] = [
     w: 2.2,
     d: 1.0,
     h: 2.2,
-    crane: [2.8, 7.0],
     built: (p) => <PumpjackUnit index={2} {...p} />,
     partial: () => <PumpjackBase at={PUMPJACKS[2]} />,
   },
@@ -86,7 +85,6 @@ const SLOTS: SlotDesign[] = [
     w: 4.6,
     d: 2.1,
     h: 2.2,
-    crane: [10.6, 6.8],
     built: (p) => <TankPair at={[8.2, 8.4]} {...p} />,
     partial: () => <TankPair at={[8.2, 8.4]} bare />,
   },
@@ -95,7 +93,6 @@ const SLOTS: SlotDesign[] = [
     w: 2.2,
     d: 1.0,
     h: 2.2,
-    crane: [5.0, 10.8],
     built: (p) => <PumpjackUnit index={3} {...p} />,
     partial: () => <PumpjackBase at={PUMPJACKS[3]} />,
   },
@@ -104,7 +101,6 @@ const SLOTS: SlotDesign[] = [
     w: 2.6,
     d: 3.8,
     h: 4.5,
-    crane: [4.4, 10.2],
     built: (p) => <ProcessingUnit {...p} />,
     partial: () => (
       <group position={[PROCESSING[0], 0, PROCESSING[1]]}>
@@ -120,7 +116,6 @@ const SLOTS: SlotDesign[] = [
     w: 4.6,
     d: 2.1,
     h: 2.2,
-    crane: [10.8, 10.6],
     built: (p) => <TankPair at={[8.4, 12.4]} {...p} />,
     partial: () => <TankPair at={[8.4, 12.4]} bare />,
   },

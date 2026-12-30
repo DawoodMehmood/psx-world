@@ -86,3 +86,4 @@ Re-measure the same scenario after every optimization, and record the new baseli
 - No new shadow casters for small props.
 - A change that raises draw calls or triangles noticeably needs a stated reason.
 - Phones use the same view as desktop, but they must stay playable: performance matters, responsive layout work does not.
+- People and cranes on a company's site never go through anything. Put every new part in `siteFootprints.ts`, give people lanes only through `Workers`, and let `walkways.ts` place cranes and boards; `tests/walkways.test.ts` checks every site at every stage.

@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useContext, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { BufferGeometry, Float32BufferAttribute, LatheGeometry, Matrix4, Vector2, type Group, type InstancedMesh } from 'three';
 import type { Fuel, Makes, Packs, Steel } from '../config/companies';
@@ -7,6 +7,7 @@ import { Ball, Blob, Box, Cyl, Dome, GEO, mat, Rope, type Vec3 } from './kit';
 import { Static } from './Static';
 import { agentCount, useMotion } from './motion';
 import { wobble } from './calm';
+import { clearLanes, SiteGround, type Lane } from './walkways';
 import { useDraft } from './editDraft';
 import { CROSS_GREEN, Pack } from './buildings/packs';
 import { FuelGoods } from './buildings/fuels';
@@ -58,20 +59,21 @@ export function OfficeWorker({ shirt = '#4f7fd1', hair = '#3a2a20', legs = true 
   );
 }
 
-/** A lane people walk back and forth along: [x1, z1, x2, z2] in plot coordinates. */
-export type Lane = [number, number, number, number];
-
 const BODY = new Matrix4();
 const HIP = new Matrix4();
 const SHIN = new Matrix4();
 
 /**
- * Up to `max` workers pacing along lanes. How many are out follows Activity;
+ * Up to `max` workers pacing along lanes, on the stretches where nothing is in
+ * the way (walkways.ts). How many are out follows Activity;
  * how fast they walk follows the plot's motion clock. Their legs swing from the
  * hip as they go: all the legs of one group are a single instanced mesh, so
  * walking costs one draw call per group, not two per person.
  */
-export function Workers({ lanes, max, min = 0, office = false }: { lanes: Lane[]; max: number; min?: number; office?: boolean }) {
+export function Workers({ lanes: wanted, max: most, min = 0, office = false }: { lanes: Lane[]; max: number; min?: number; office?: boolean }) {
+  const { parts } = useContext(SiteGround);
+  const lanes = clearLanes(wanted, parts);
+  const max = lanes.length ? most : 0;
   const motion = useMotion();
   const refs = useRef<(Group | null)[]>([]);
   const legs = useRef<InstancedMesh>(null);
@@ -106,6 +108,7 @@ export function Workers({ lanes, max, min = 0, office = false }: { lanes: Lane[]
       legs.current.instanceMatrix.needsUpdate = true;
     }
   });
+  if (!max) return null;
   return (
     <>
       {Array.from({ length: max }, (_, i) => (

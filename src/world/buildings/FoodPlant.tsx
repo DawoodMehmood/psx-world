@@ -4,7 +4,8 @@ import { BufferAttribute, BufferGeometry, Object3D, type Group, type InstancedMe
 import { SITE_TIERS, type Packs } from '../../config/companies';
 import { HEALTH, type SlotState } from '../../engine/types';
 import { crewMax } from '../../engine/visual';
-import { FoodTruck, OfficeWorker, Workers, type Lane } from '../agents';
+import { FoodTruck, OfficeWorker, Workers } from '../agents';
+import type { Lane } from '../walkways';
 import { wobble } from '../calm';
 import { UpgradeSite } from '../construction/UpgradeSite';
 import { Ball, Blob, Box, Cone, Cyl, GEO, mat, Roof, Rope, type Vec3 } from '../kit';
@@ -55,10 +56,10 @@ const CONCRETE = '#bdb5a6';
 const WOOD = '#a37444';
 const LEAF = '#4f9d3f';
 
-const LANES: Lane[][] = [
+export const LANES: Lane[][] = [
   [
     [11.15, 3.6, 11.15, 5.8],
-    [1.2, 4.36, 10.6, 4.36],
+    [1.2, 4.31, 10.6, 4.31],
   ],
   [
     [11.15, 6.6, 11.15, 9.6],
@@ -72,14 +73,13 @@ const LANES: Lane[][] = [
 
 const dummy = new Object3D();
 
-const hallSlot = (index: number, crane: [number, number]): SlotDesign => {
+const hallSlot = (index: number): SlotDesign => {
   const { at, w, d, h } = FOOD.halls[index];
   return {
     at: [at[0], at[1]],
     w,
     d,
     h: h + 0.5,
-    crane,
     built: (p) => <Hall index={index} {...p} />,
     partial: () => (
       <group position={[at[0], 0, at[1]]}>
@@ -95,15 +95,14 @@ const hallSlot = (index: number, crane: [number, number]): SlotDesign => {
   };
 };
 
-const SLOTS: SlotDesign[] = [
-  hallSlot(0, [8.3, 2.95]),
-  hallSlot(1, [5.1, 7.2]),
+export const SLOTS: SlotDesign[] = [
+  hallSlot(0),
+  hallSlot(1),
   {
     at: [FOOD.field.at[0], FOOD.field.at[1]],
     w: FOOD.field.w,
     d: FOOD.field.d,
     h: 0.7,
-    crane: [4.75, 9.5],
     built: (p) => <Field {...p} />,
     partial: () => (
       <group position={[FOOD.field.at[0], 0, FOOD.field.at[1]]}>
@@ -113,13 +112,12 @@ const SLOTS: SlotDesign[] = [
       </group>
     ),
   },
-  hallSlot(2, [5.95, 10.3]),
+  hallSlot(2),
   {
     at: [FOOD.terrace.at[0], FOOD.terrace.at[1]],
     w: FOOD.terrace.w,
     d: FOOD.terrace.d,
     h: 1.2,
-    crane: [5.95, 13.4],
     built: (p) => <Terrace {...p} />,
     partial: () => (
       <group position={[FOOD.terrace.at[0], 0, FOOD.terrace.at[1]]}>
@@ -137,7 +135,6 @@ const SLOTS: SlotDesign[] = [
     w: FOOD.pallets[1].w,
     d: FOOD.pallets[1].d,
     h: 0.7,
-    crane: [10.95, 12.3],
     built: (p) => <Pallets site={FOOD.pallets[1]} index={1} kind={p.packs ?? 'milk'} carton="carton" {...p} />,
     partial: () => <PalletBase site={FOOD.pallets[1]} />,
   },

@@ -4,7 +4,8 @@ import { BufferAttribute, BufferGeometry, Color, DoubleSide, Euler, Matrix4, Mes
 import { SITE_TIERS } from '../../config/companies';
 import { HEALTH, type SlotState } from '../../engine/types';
 import { crewMax } from '../../engine/visual';
-import { ClothTruck, Workers, type Lane } from '../agents';
+import { ClothTruck, Workers } from '../agents';
+import type { Lane } from '../walkways';
 import { DIAMOND, FLOWER, RollPrint, SPOOL_R, type Print } from './prints';
 import { wobble } from '../calm';
 import { UpgradeSite } from '../construction/UpgradeSite';
@@ -60,10 +61,10 @@ const truckload = (accent: string, truck: number) => {
   return truck % 2 ? [c[5], accent, c[6]] : [c[6], c[3], accent];
 };
 
-const LANES: Lane[][] = [
+export const LANES: Lane[][] = [
   [
     [11.15, 3.6, 11.15, 5.8],
-    [1.2, 4.36, 10.6, 4.36],
+    [1.2, 4.31, 10.6, 4.31],
   ],
   [
     [11.15, 6.6, 11.15, 9.6],
@@ -80,14 +81,13 @@ const tint = new Color();
 const place = new Matrix4();
 const NOTHING = new Matrix4().makeScale(0, 0, 0);
 
-const hallSlot = (index: number, crane: [number, number]): SlotDesign => {
+const hallSlot = (index: number): SlotDesign => {
   const { at, w, d, h } = TEX.halls[index];
   return {
     at: [at[0], at[1]],
     w,
     d,
     h: h + 0.6,
-    crane,
     built: (p) => <Hall index={index} {...p} />,
     partial: () => (
       <group position={[at[0], 0, at[1]]}>
@@ -103,15 +103,14 @@ const hallSlot = (index: number, crane: [number, number]): SlotDesign => {
   };
 };
 
-const SLOTS: SlotDesign[] = [
-  hallSlot(0, [6.9, 2.95]),
-  hallSlot(1, [5.1, 7.2]),
+export const SLOTS: SlotDesign[] = [
+  hallSlot(0),
+  hallSlot(1),
   {
     at: [TEX.vats.at[0], TEX.vats.at[1]],
     w: TEX.vats.w,
     d: TEX.vats.d,
     h: 0.6,
-    crane: [4.75, 9.5],
     built: (p) => <DyeVats {...p} />,
     partial: () => (
       <group position={[TEX.vats.at[0], 0, TEX.vats.at[1]]}>
@@ -124,13 +123,12 @@ const SLOTS: SlotDesign[] = [
       </group>
     ),
   },
-  hallSlot(2, [5.95, 10.3]),
+  hallSlot(2),
   {
     at: [TEX.catwalk.at[0], TEX.catwalk.at[1]],
     w: TEX.catwalk.w,
     d: TEX.catwalk.d,
     h: 1.2,
-    crane: [5.95, 13.4],
     built: (p) => <Catwalk {...p} />,
     partial: () => (
       <group position={[TEX.catwalk.at[0], 0, TEX.catwalk.at[1]]}>
@@ -146,7 +144,6 @@ const SLOTS: SlotDesign[] = [
     w: TEX.racks[1].w,
     d: TEX.racks[1].d,
     h: 0.7,
-    crane: [10.95, 12.3],
     built: (p) => <Rack index={1} {...p} />,
     partial: () => <RackBase index={1} />,
   },

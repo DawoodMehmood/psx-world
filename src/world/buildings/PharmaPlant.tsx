@@ -4,7 +4,8 @@ import { MeshStandardMaterial, Object3D, type Group, type InstancedMesh } from '
 import { SITE_TIERS, type Doses } from '../../config/companies';
 import { HEALTH, type SlotState } from '../../engine/types';
 import { crewMax } from '../../engine/visual';
-import { OfficeWorker, PharmaVan, Workers, type Lane } from '../agents';
+import { OfficeWorker, PharmaVan, Workers } from '../agents';
+import type { Lane } from '../walkways';
 import { UpgradeSite } from '../construction/UpgradeSite';
 import { Ball, Blob, Box, Cone, Cyl, GEO, mat, type Vec3 } from '../kit';
 import { agentCount, useMotion } from '../motion';
@@ -56,10 +57,10 @@ const LEAF = '#4fa35a';
 
 const GLASS = new MeshStandardMaterial({ color: '#d8f3f8', transparent: true, opacity: 0.32, depthWrite: false, roughness: 0.3, flatShading: true });
 
-const LANES: Lane[][] = [
+export const LANES: Lane[][] = [
   [
     [11.15, 3.6, 11.15, 5.8],
-    [1.2, 4.38, 10.6, 4.38],
+    [1.2, 4.31, 10.6, 4.31],
   ],
   [
     [11.15, 6.6, 11.15, 9.6],
@@ -73,14 +74,13 @@ const LANES: Lane[][] = [
 
 const dummy = new Object3D();
 
-const hallSlot = (index: number, crane: [number, number]): SlotDesign => {
+const hallSlot = (index: number): SlotDesign => {
   const { at, w, d, h } = PHARMA.halls[index];
   return {
     at: [at[0], at[1]],
     w,
     d,
     h: h + 0.4,
-    crane,
     built: (p) => <Hall index={index} {...p} />,
     partial: () => (
       <group position={[at[0], 0, at[1]]}>
@@ -96,15 +96,14 @@ const hallSlot = (index: number, crane: [number, number]): SlotDesign => {
   };
 };
 
-const SLOTS: SlotDesign[] = [
-  hallSlot(0, [8.15, 2.95]),
-  hallSlot(1, [5.1, 7.2]),
+export const SLOTS: SlotDesign[] = [
+  hallSlot(0),
+  hallSlot(1),
   {
     at: [PHARMA.garden.at[0], PHARMA.garden.at[1]],
     w: PHARMA.garden.w,
     d: PHARMA.garden.d,
     h: 0.7,
-    crane: [4.75, 9.5],
     built: (p) => <Garden {...p} />,
     partial: () => (
       <group position={[PHARMA.garden.at[0], 0, PHARMA.garden.at[1]]}>
@@ -114,13 +113,12 @@ const SLOTS: SlotDesign[] = [
       </group>
     ),
   },
-  hallSlot(2, [5.95, 10.3]),
+  hallSlot(2),
   {
     at: [PHARMA.pharmacy.at[0], PHARMA.pharmacy.at[1]],
     w: PHARMA.pharmacy.w,
     d: PHARMA.pharmacy.d,
     h: 1.6,
-    crane: [5.95, 13.4],
     built: (p) => <Pharmacy {...p} />,
     partial: () => (
       <group position={[PHARMA.pharmacy.at[0], 0, PHARMA.pharmacy.at[1]]}>
@@ -137,7 +135,6 @@ const SLOTS: SlotDesign[] = [
     w: PHARMA.pallets[1].w,
     d: PHARMA.pallets[1].d,
     h: 0.7,
-    crane: [10.95, 12.3],
     built: (p) => <Pallets site={PHARMA.pallets[1]} index={1} kind={p.doses ?? 'pills'} carton="medicines" {...p} />,
     partial: () => <PalletBase site={PHARMA.pallets[1]} />,
   },
