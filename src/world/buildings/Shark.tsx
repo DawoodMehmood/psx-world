@@ -120,7 +120,7 @@ export function SharkFin(props: { kind: keyof typeof FINS; at: Vec3; rot: Vec3; 
 
 /** The fin on its back, which is also all that shows of it while it swims. */
 export function SharkBackFin() {
-  return <SharkFin kind="back" at={[0.02, 0.075, 0]} rot={[0, 0, 0]} size={[1, 1]} color="#647884" />;
+  return <SharkFin kind="back" at={[0.02, 0.075, 0]} rot={[0, 0, 0]} size={[0.8, 0.75]} color="#647884" />;
 }
 
 export function Shark() {
@@ -128,11 +128,11 @@ export function Shark() {
     <>
       <SharkBody length={0.6} head={[0.12, 0.13]} chest={[0.2, 0.19]} waist={[0.15, 0.13]} tail={[0.07, 0.05]} eye={0.01} color="#647884" belly="#f2f0e8" />
       <SharkBackFin />
-      <SharkFin kind="tail" at={[-0.28, 0, 0]} rot={[0, 0, 0]} size={[1, 1]} color="#647884" />
-      <SharkFin kind="side" at={[0.08, -0.06, 0.07]} rot={[1.92, 0, 0]} size={[1, 1]} color="#647884" />
+      <SharkFin kind="tail" at={[-0.28, 0, 0]} rot={[0, 0, 0]} size={[0.75, 0.72]} color="#647884" />
+      <SharkFin kind="side" at={[0.08, -0.06, 0.07]} rot={[1.92, 0, 0]} size={[0.8, 0.75]} color="#647884" />
       {/* the small fins towards the tail */}
-      <SharkFin kind="side" at={[-0.13, -0.05, 0.03]} rot={[2.4, 0, 0]} size={[0.5, 0.3]} color="#647884" />
-      <SharkFin kind="back" at={[-0.2, 0.025, 0]} rot={[0, 0, 0]} size={[0.35, 0.25]} color="#647884" />
+      <SharkFin kind="side" at={[-0.13, -0.05, 0.03]} rot={[2.4, 0, 0]} size={[0.4, 0.25]} color="#647884" />
+      <SharkFin kind="back" at={[-0.2, 0.025, 0]} rot={[0, 0, 0]} size={[0.28, 0.2]} color="#647884" />
     </>
   );
 }
