@@ -691,6 +691,22 @@ const SPRAY = 22;
 const JET_FROM: Vec3 = [0.05, 0.62, 0.95];
 const JET_TO: Vec3 = [1.22, 0.3, 0.95];
 
+/** The middles of the station's doors, left to right. */
+const FIRE_DOORS = [-0.92, 0, 0.92];
+
+const FIRE_HOSE: Vec3[] = [
+  [-0.64, 0.36, 0.12],
+  [-0.46, 0.3, 0.16],
+  [-0.38, 0.09, 0.34],
+  [-0.36, 0.09, 0.85],
+  [-0.42, 0.09, 1.2],
+  [-0.68, 0.09, 1.4],
+  [-1.0, 0.09, 1.36],
+  [-1.12, 0.22, 1.16],
+  [-0.92, 0.48, 1.03],
+  [-0.15, 0.5, 0.98],
+];
+
 /** The refinery's own fire crew: a red engine in its garage, and a drill with a burning tray and a hose. Shut when the refinery struggles. */
 function FireStation({ health }: ArchetypeProps) {
   const motion = useMotion();
@@ -730,25 +746,25 @@ function FireStation({ health }: ArchetypeProps) {
     <group position={[at[0], 0, at[1]]}>
       <Static>
         <Box size={[w, 0.05, d]} color="#a9acae" shadow={false} />
-        {/* the station: two wide doors, one open on the engine, and the tower the hoses dry in */}
-        <Box size={[2.3, 1.15, 0.5]} at={[0.3, 0.05, -1.22]} color={BRICK} />
-        <Box size={[2.3, 0.3, 0.75]} at={[0.3, 0.9, -0.62]} color={BRICK} />
-        {[-0.77, 0.3, 1.37].map((x) => (
+        {/* the station, as wide as its yard: three doors, the left one open on the engine */}
+        <Box size={[2.92, 1.15, 0.5]} at={[0, 0.05, -1.22]} color={BRICK} />
+        <Box size={[2.92, 0.3, 0.75]} at={[0, 0.9, -0.62]} color={BRICK} />
+        {[-1.38, -0.46, 0.46, 1.38].map((x) => (
           <Box key={x} size={[0.16, 0.86, 0.75]} at={[x, 0.05, -0.62]} color={BRICK} />
         ))}
-        <Box size={[2.42, 0.1, 1.36]} at={[0.3, 1.2, -0.85]} color={WHITE} />
-        <Box size={[0.9, 0.84, 0.05]} at={[0.84, 0.05, -0.28]} color="#d8372c" shadow={false} />
-        {[0.24, 0.45, 0.66].map((y) => (
-          <Box key={y} size={[0.84, 0.03, 0.06]} at={[0.84, y, -0.275]} color="#f0665a" shadow={false} />
+        <Box size={[3.04, 0.1, 1.36]} at={[0, 1.2, -0.85]} color={WHITE} />
+        {FIRE_DOORS.slice(on ? 1 : 0).map((x) => (
+          <group key={x} position={[x, 0, 0]}>
+            <Box size={[0.76, 0.84, 0.05]} at={[0, 0.05, -0.28]} color={on ? '#d8372c' : '#8d5b55'} shadow={false} />
+            {[0.24, 0.45, 0.66].map((y) => (
+              <Box key={y} size={[0.7, 0.03, 0.06]} at={[0, y, -0.275]} color={on ? '#f0665a' : '#a5746d'} shadow={false} />
+            ))}
+          </group>
         ))}
-        {!on && <Box size={[0.9, 0.84, 0.05]} at={[-0.24, 0.05, -0.28]} color="#8d5b55" shadow={false} />}
-        <Box size={[0.62, 1.75, 0.62]} at={[-1.22, 0.05, -1.12]} color={BRICK} />
-        <Box size={[0.72, 0.1, 0.72]} at={[-1.22, 1.8, -1.12]} color={WHITE} />
-        <Box size={[0.24, 0.3, 0.04]} at={[-1.22, 1.3, -0.8]} color={DARK} shadow={false} />
         {/* the bell over the doors */}
-        <Ball r={0.11} at={[0.3, 1.06, -0.2]} color={SAFETY} shadow={false} />
+        <Ball r={0.11} at={[0, 1.06, -0.2]} color={SAFETY} shadow={false} />
         {on && (
-          <group position={[-0.24, 0.05, 0.1]} rotation={[0, -Math.PI / 2, 0]}>
+          <group position={[FIRE_DOORS[0], 0.05, 0.1]} rotation={[0, -Math.PI / 2, 0]}>
             <FireEngine />
           </group>
         )}
@@ -757,18 +773,16 @@ function FireStation({ health }: ArchetypeProps) {
         <Cyl r={0.31} h={0.02} at={[JET_TO[0], 0.2, JET_TO[2]]} color={CRUDE} shadow={false} />
         {on && (
           <>
-            {/* the hose, lying in a bend from the engine to the crew */}
-            {([[-0.24, 1.0], [-0.75, 1.25], [-0.7, 1.4], [-0.35, 1.3]] as [number, number][]).map(([x, z], k, all) =>
-              k ? <Rope key={k} from={[all[k - 1][0], 0.09, all[k - 1][1]]} to={[x, 0.09, z]} r={0.045} color="#f0e2b8" /> : null,
-            )}
-            <Rope from={[-0.35, 0.09, 1.3]} to={[-0.15, 0.5, 0.98]} r={0.045} color="#f0e2b8" />
+            {/* the hose: out of the pump on the engine's side, round on the ground and up through both pairs of hands */}
+            <Cyl r={0.085} h={0.05} at={[-0.65, 0.36, 0.12]} rot={[0, 0, Math.PI / 2]} color={STEEL} center shadow={false} />
+            {FIRE_HOSE.map((p, k) => (k ? <Rope key={k} from={FIRE_HOSE[k - 1]} to={p} r={0.045} color="#f0e2b8" /> : null))}
             <Rope from={[-0.15, 0.5, 0.98]} to={[JET_FROM[0] + 0.28, JET_FROM[1] + 0.1, JET_FROM[2]]} r={0.055} color="#c9402f" shadow />
           </>
         )}
       </Static>
       {on && (
         <>
-          {[-0.02, -0.34].map((x) => (
+          {[-0.02, -0.76].map((x) => (
             <group key={x} position={[x, 0.05, 0.86]} rotation={[0, Math.PI / 2, 0]}>
               <Worker helmet="#d8372c" />
             </group>
@@ -1012,7 +1026,8 @@ function RoadWork({ accent }: { accent: string }) {
   const steam = useRef<InstancedMesh>(null);
   useFrame(() => {
     const p = (1 - Math.cos(motion.t * 0.5)) / 2;
-    const x = -0.15 + p * 1.55;
+    // it turns back well short of the cones at the road's end
+    const x = -0.6 + p * 1.35;
     if (roller.current) roller.current.position.x = x;
     if (drum.current) drum.current.rotation.z = -x / 0.27;
     if (fire.current) fire.current.scale.y = 1 + wobble(Math.sin(motion.t * 9) * 0.1 + Math.sin(motion.t * 14.3) * 0.06);
