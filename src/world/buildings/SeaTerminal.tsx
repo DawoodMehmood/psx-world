@@ -17,7 +17,7 @@ const WATER = 0.1;
 const BUOY: Vec3 = [-1.4, WATER, -0.12];
 const SHIP: Vec3 = [0.72, WATER, -0.16];
 /** The ship and the buoy are drawn at one size and shown at these. */
-const SHIP_SIZE = 1.25;
+const SHIP_SIZE = 1.2;
 const BUOY_SIZE = 0.75;
 const HULL = '#33424c';
 const RED = '#b8382e';
