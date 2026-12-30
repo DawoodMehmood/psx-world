@@ -3,6 +3,7 @@ import { ENGINE_COMPANIES } from '../src/config/companies';
 import { MARKET_CAP_RANGE } from '../src/config/sectors';
 import { runMarket } from '../src/engine/market';
 import { createSeesaw, lean, PUSH_EVERY, rock, TIP } from '../src/engine/seesaw';
+import { indexLight } from '../src/engine/visual';
 import type { IndexPoint, Lead } from '../src/engine/types';
 import { generateMarket } from '../src/sim/generator';
 import { simulate } from '../src/sim/run';
@@ -55,6 +56,12 @@ describe('the bull and bear seesaw', () => {
       for (let i = 0; i < 600; i++) lean(s, lead, 1 / 60);
       expect(s.tilt).toBeCloseTo(lead * TIP, 3);
     }
+  });
+});
+
+describe('the light at the Exchange', () => {
+  it('grows with the index move, and is plain daylight when flat', () => {
+    expect([-5, -1, 0, 1, 5].map(indexLight)).toEqual([-1, -0.5, 0, 0.5, 1]);
   });
 });
 

@@ -109,8 +109,9 @@ export function runMarket(data: MarketData, companies: EngineCompany[], options:
     }
     const companiesNow = Object.fromEntries(trackers.map((t) => [t.ticker, t.snapshot(index, tick)]));
     const point = data.index?.[index];
-    if (point) lead = classify((point.level / point.prevClose - 1) * 100, LEAD_RULE, lead);
+    const indexPct = point ? (point.level / point.prevClose - 1) * 100 : 0;
+    if (point) lead = classify(indexPct, LEAD_RULE, lead);
     const { sectors, market } = aggregator.update(companiesNow);
-    return { clock: { index, day, tick }, companies: companiesNow, sectors, market: { ...market, lead: (lead - 1) as Lead } };
+    return { clock: { index, day, tick }, companies: companiesNow, sectors, market: { ...market, indexPct, lead: (lead - 1) as Lead } };
   });
 }

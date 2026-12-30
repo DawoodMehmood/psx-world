@@ -4,7 +4,7 @@ import { useShallow } from 'zustand/react/shallow';
 import type { CompanyState, Snapshot } from '../engine/types';
 import { TICKS_PER_DAY } from '../engine/types';
 import { applyOverride, type Override } from '../engine/lab';
-import { companyVisual } from '../engine/visual';
+import { companyVisual, indexLight } from '../engine/visual';
 import { simulate } from '../sim/run';
 import { SCENARIOS } from '../sim/scenarios';
 import type { Scenario } from '../sim/types';
@@ -119,7 +119,7 @@ export const useMarketVisual = () =>
   useSimStore(
     useShallow((s) => {
       const m = s.snapshots[s.index].market;
-      return { mood: m.mood, stormy: m.stormy, activity: m.activity, breadth: Math.round(m.breadth * 6) / 6, lead: m.lead };
+      return { mood: m.mood, stormy: m.stormy, activity: m.activity, light: Math.round(indexLight(m.indexPct) * 10) / 10, lead: m.lead };
     }),
   );
 

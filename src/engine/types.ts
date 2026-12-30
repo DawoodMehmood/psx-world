@@ -127,6 +127,8 @@ export interface MarketState {
   mood: MarketMood;
   /** Volatility is high across many companies: rain over the city. */
   stormy: boolean;
+  /** % change of the market index since its last close. */
+  indexPct: number;
   /** Who the market index favours today, against its last close: 1 the bull (up), -1 the bear (down), 0 too close to call. */
   lead: Lead;
 }

@@ -77,8 +77,8 @@ const COLUMN_AT = 7.5;
 /**
  * The PSX Exchange landmark: stepped podium, colonnades, golden dome and a
  * beacon. It shows the whole market (SPEC §11): the beacon shines bright when
- * most of the market is up and dim when it's down, a sunlit or shaded patch
- * lies over the square, and the square fills with people, and its fountains
+ * the index is up on its last close and dim when it's down, a sunlit or shaded
+ * patch lies over the square, and the square fills with people, and its fountains
  * rise, as trading gets busier.
  */
 export function Exchange() {
@@ -95,7 +95,7 @@ export function Exchange() {
     const k = 1 - Math.exp(-dt * 2);
     motion.intensity += (ACTIVITY_INTENSITY[m.activity] - motion.intensity) * k;
     motion.jitter += ((m.stormy ? 0.6 : 0) - motion.jitter) * k;
-    motion.pool += (m.breadth - motion.pool) * (1 - Math.exp(-dt * 1.4));
+    motion.pool += (m.light - motion.pool) * (1 - Math.exp(-dt * 1.4));
     motion.speed = 0.4 + motion.intensity;
     motion.t += ambient(dt) * motion.speed;
     if (beacon.current) {

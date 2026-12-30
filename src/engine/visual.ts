@@ -17,10 +17,15 @@ export const POOL: Record<Direction, number> = { DOWN_HARD: -1, DOWN: -0.5, FLAT
 /** 0–1: how irregular things are (Volatility). */
 export const JITTER: Record<Volatility, number> = { CALM: 0, CHOPPY: 0.45, WILD: 1 };
 
+/** An index move of this many % in a day lights or shades the Exchange's square fully: a big day for a whole market. */
+const INDEX_FULL_PCT = 2;
+/** The Exchange's light, −1 (shaded) to +1 (sunlit), from the index's % change today. */
+export const indexLight = (pct: number) => Math.max(-1, Math.min(1, pct / INDEX_FULL_PCT));
+
 /** Speed multiplier of everything that moves on a plot: strolling when calm, running when wild (Frantic, DESIGN.md §3.5). */
 export const pace = (jitter: number) => 1 + jitter * 0.9;
 
-/** Brightness 0–1 of a district's lamps and the Exchange's dome light from breadth −1…+1: lit when the sector is up, dim when down. */
+/** Brightness 0–1 of a district's lamps and the Exchange's dome light, −1…+1 (a sector's breadth, or `indexLight`): lit when up, dim when down. */
 export const glowFor = (breadth: number) => 0.15 + 0.85 * Math.max(0, Math.min(1, (breadth + 1) / 2));
 
 /** Share of the full crew on site at each health level (STRUGGLING … THRIVING). */

@@ -59,7 +59,7 @@ export function Legend() {
 
       <h3>Each company</h3>
       <Row icon={<PoolIcon />} title="Light on the ground: today">
-        A warm sunlit patch over the plot when the price is up today, a cloud shadow when it is down, plain daylight when flat. The same light and shade appears over a district's park and the Exchange plaza for how many companies are up.
+        A warm sunlit patch over the plot when the price is up today, a cloud shadow when it is down, plain daylight when flat. The same light and shade appears over a district's park for how many of its companies are up, and over the Exchange plaza for the market index.
       </Row>
       <Row icon={<span className="glyph">»</span>} title="Movement: trading activity">
         More people, vehicles and machines, moving faster, when volume is high. Busy is not the same as up: a falling stock can be frantic.
@@ -85,7 +85,7 @@ export function Legend() {
 
       <h3>The whole market</h3>
       <Row icon={<span className="glyph">☼</span>} title="Exchange and sky">
-        The Exchange's dome light and the light over its plaza follow the whole market; its plaza fills up when trading is busy. On the seesaw in its front garden, the bull is up when the market index is above yesterday's close, the bear when it is below, and it rocks around level when it is too close to call. The sky warms in a broad rally, clouds over in a broad selloff and rains when the market is stormy.
+        The Exchange's dome light and the light over its plaza follow the market index, compared with yesterday's close; its plaza fills up when trading is busy. On the seesaw in its front garden, the bull is up when the index is higher, the bear when it is lower, and it rocks around level when it is too close to call. The sky warms when most companies are up, clouds over when most are down and rains when the market is stormy.
       </Row>
 
       <Row icon={<span className="glyph">♪</span>} title="Sound (the speaker, top right; off until you turn it on)">
