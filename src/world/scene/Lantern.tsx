@@ -38,8 +38,8 @@ const LAYERS: [number, number, string, number][] = [
   [0.36, 1.24, '#ff9d14', 0.6],
   [0.2, 0.74, '#ffe36a', 0.75],
 ];
-/** Half of the wire handle: a big ring standing over the cap. */
-const HANDLE = new TorusGeometry(1.62, 0.065, 8, 30, Math.PI);
+/** Half of the wire handle: a tall hoop standing over the cap. */
+const HANDLE = new TorusGeometry(1.42, 0.065, 8, 30, Math.PI).scale(1, 1.18, 1);
 const WIRE = new TorusGeometry(1.36, 0.035, 6, 36).rotateX(Math.PI / 2);
 
 /** A giant laltain, the kerosene lantern that lit homes before electricity. The busier the sector, the higher its flame. */
@@ -67,20 +67,28 @@ export function Lantern({ color }: { color: string }) {
           <mesh geometry={TANK} material={mat(RED)} castShadow receiveShadow />
           <mesh geometry={FOOT} material={mat(RED_DARK)} receiveShadow />
           <mesh geometry={BAND} material={mat(color)} receiveShadow />
-          {/* the lid the kerosene goes in by */}
-          <Cyl r={0.2} h={0.24} at={[-0.68, 0.98, 0.62]} color={TIN} low />
-          <Cyl r={0.26} h={0.1} at={[-0.68, 1.18, 0.62]} color={DARK} low />
+          {/* the cap the kerosene goes in by, on the slope of the shoulder, clear of the burner's rim */}
+          <group rotation={[0, -0.67, 0]}>
+            <group position={[0, 0.95, 1.05]} rotation={[0.2, 0, 0]}>
+              <Cyl r={0.17} h={0.26} color={TIN} low />
+              <Cyl r={0.22} h={0.11} at={[0, 0.24, 0]} color={DARK} low />
+            </group>
+          </group>
         </group>
-        {/* the burner, with the little wheel that turns the wick up */}
+        {/* the burner */}
         <Cyl r={0.62} h={0.24} at={[0, 1.28, 0]} color={DARK} />
         <Cyl r={0.92} h={0.12} at={[0, 1.5, 0]} color={RED} />
         <Cyl r={0.84} h={0.16} at={[0, 1.6, 0]} color={TIN} />
         <Cyl r={0.3} h={0.34} at={[0, 1.72, 0]} color={DARK} />
-        <Rope from={[0.3, 1.42, 0.3]} to={[0.72, 1.42, 0.98]} r={0.04} color={TIN} />
-        <Cyl r={0.17} h={0.07} at={[0.74, 1.42, 1.0]} rot={[Math.PI / 2, 0, -0.55]} color={TIN} center />
+        {/* the little wheel that turns the wick up: a collar bolted to the burner's rim, a rod out of it, the wheel on its end */}
+        <group position={[0, 1.55, 0]} rotation={[0, 0.62, 0]}>
+          <Cyl r={0.15} h={0.12} at={[0, 0, 0.94]} rot={[Math.PI / 2, 0, 0]} color={TIN} center low />
+          <Rope from={[0, 0, 0.94]} to={[0, 0, 1.3]} r={0.05} color={DARK} />
+          <Cyl r={0.19} h={0.09} at={[0, 0, 1.32]} rot={[Math.PI / 2, 0, 0]} color={TIN} center />
+        </group>
         {/* the two tubes up the sides, which carry air down from the cap */}
         {[-1, 1].map((s) => {
-          const way: [number, number][] = [[1.12, 0.92], [1.6, 1.42], [1.86, 2.4], [1.78, 3.4], [1.45, 4.2], [0.86, 4.62]];
+          const way: [number, number][] = [[1.06, 0.98], [1.49, 1.48], [1.73, 2.38], [1.68, 3.32], [1.39, 4.14], [0.86, 4.61]];
           return (
             <group key={s}>
               {way.slice(1).map(([x, y], i) => (
@@ -95,7 +103,7 @@ export function Lantern({ color }: { color: string }) {
         {/* wires that guard the glass */}
         <mesh geometry={WIRE} material={mat(TIN)} position={[0, GLOBE_Y + 1.1, 0]} />
         {[-1, 1].map((s) => (
-          <Rope key={s} from={[s * 1.36, GLOBE_Y + 1.1, 0]} to={[s * 1.85, GLOBE_Y + 1.1, 0]} r={0.035} color={TIN} />
+          <Rope key={s} from={[s * 1.36, GLOBE_Y + 1.1, 0]} to={[s * 1.72, GLOBE_Y + 1.1, 0]} r={0.035} color={TIN} />
         ))}
         {/* the cap: a rim, a chimney with holes, a dome */}
         <Cyl r={0.98} h={0.16} at={[0, top - 0.03, 0]} color={RED} />
@@ -110,9 +118,9 @@ export function Lantern({ color }: { color: string }) {
         </group>
         <Cyl r={0.16} h={0.16} at={[0, top + 1.22, 0]} color={TIN} low />
         {/* the wire handle */}
-        <mesh geometry={HANDLE} material={mat(DARK)} position={[0, 4.35, 0]} castShadow />
+        <mesh geometry={HANDLE} material={mat(DARK)} position={[0, 4.16, 0]} castShadow />
         {[-1, 1].map((s) => (
-          <Ball key={s} r={0.13} at={[s * 1.62, 4.3, 0]} color={DARK} />
+          <Ball key={s} r={0.17} at={[s * 1.42, 4.12, 0]} color={DARK} />
         ))}
         {/* the tin the kerosene comes in, with its funnel */}
         <group position={[-2.3, 0.14, 1.4]} rotation={[0, 0.35, 0]}>
