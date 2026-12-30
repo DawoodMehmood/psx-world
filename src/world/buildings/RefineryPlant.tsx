@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { LatheGeometry, MeshStandardMaterial, Object3D, SphereGeometry, Vector2, type Group, type InstancedMesh } from 'three';
+import { LatheGeometry, MeshStandardMaterial, Object3D, Vector2, type Group, type InstancedMesh } from 'three';
 import { SITE_TIERS, type Refinery } from '../../config/companies';
 import { HEALTH } from '../../engine/types';
 import { crewMax } from '../../engine/visual';
@@ -12,6 +12,7 @@ import { Ball, Blob, Box, Cone, Cyl, Dome, GEO, mat, Rope, type Vec3 } from '../
 import { useMotion } from '../motion';
 import { Many } from '../movers';
 import { Static } from '../Static';
+import { Airliner, BODY_Y } from './Airliner';
 import { BAY_Z, BayLines, BayVehicles, ClosedBay, isBuilt, openBays, runningCount, Slots, TIER_BAYS, TrafficCone, upgradeDone, Weeds, type SlotDesign } from './shared';
 import { REFINERY } from './siteFootprints';
 import { COLUMN_FOOT, columnHeight, columnLayers, LAYERS } from './sitePlan';
@@ -1200,10 +1201,6 @@ function Mooring({ accent }: { accent: string }) {
   );
 }
 
-/** The plane's nose: a ball drawn out forward, and the four panes of its windscreen, laid on its curve. */
-const NOSE: Vec3 = [0.46, 0.29, 0.29];
-const WINDSCREEN = [-0.86, -0.42, 0.02, 0.46].map((from) => new SphereGeometry(1.025, 4, 3, from, 0.4, 0.92, 0.34));
-
 /** Jet fuel: a plane fills up from an airport fuel truck, a hose up to its wing. */
 function Refuelling({ accent }: { accent: string }) {
   const motion = useMotion();
@@ -1234,7 +1231,6 @@ function Refuelling({ accent }: { accent: string }) {
     }
     m.instanceMatrix.needsUpdate = true;
   });
-  const y = 0.62;
   return (
     <>
       <Static>
@@ -1243,32 +1239,7 @@ function Refuelling({ accent }: { accent: string }) {
         <Box size={[4.3, 0.012, 0.07]} at={[0, 0.05, -0.1]} color={SAFETY} shadow={false} />
         {/* the plane, drawn nose along −x and turned to face the tanks */}
         <group position={[0.15, 0, -0.1]} rotation={[0, Math.PI, 0]}>
-          <Cyl r={0.29} h={2.5} at={[0, y, 0]} rot={[0, 0, Math.PI / 2]} color={WHITE} center />
-          <mesh geometry={GEO.ball} material={mat(WHITE)} position={[-1.25, y, 0]} scale={NOSE} castShadow receiveShadow />
-          {WINDSCREEN.map((g, i) => (
-            <mesh key={i} geometry={g} material={mat('#2f5a74')} position={[-1.25, y, 0]} scale={NOSE} />
-          ))}
-          <mesh geometry={GEO.cone} material={mat(WHITE)} position={[1.62, y + 0.06, 0]} rotation={[0, 0, -Math.PI / 2]} scale={[0.29, 0.75, 0.29]} castShadow receiveShadow />
-          <Box size={[2.6, 0.07, 0.595]} at={[-0.02, y - 0.12, 0]} color={accent} shadow={false} />
-          {Array.from({ length: 9 }, (_, i) => (
-            <Box key={i} size={[0.1, 0.1, 0.58]} at={[-0.9 + i * 0.22, y + 0.04, 0]} color="#2f5a74" shadow={false} />
-          ))}
-          {/* wings, swept back, each with an engine */}
-          {[-1, 1].map((s) => (
-            <group key={s}>
-              <Box size={[0.52, 0.05, 1.02]} at={[0.18, y - 0.16, s * 0.68]} rot={[0, s * 0.36, 0]} color="#dfe3e4" />
-              <Box size={[0.3, 0.05, 0.42]} at={[1.6, y + 0.1, s * 0.32]} rot={[0, s * 0.36, 0]} color="#dfe3e4" />
-              <Cyl r={0.13} h={0.4} at={[-0.12, y - 0.3, s * 0.6]} rot={[0, 0, Math.PI / 2]} color={STEEL} center />
-              <Cyl r={0.1} h={0.02} at={[-0.325, y - 0.3, s * 0.6]} rot={[0, 0, Math.PI / 2]} color={DARK} center shadow={false} />
-              <Cyl r={0.09} h={0.09} at={[0.28, 0.14, s * 0.22]} rot={[Math.PI / 2, 0, 0]} color="#2c2c34" low center shadow={false} />
-              <Box size={[0.05, 0.25, 0.05]} at={[0.28, 0.14, s * 0.18]} color={STEEL_DARK} shadow={false} />
-            </group>
-          ))}
-          <Box size={[0.05, 0.25, 0.05]} at={[-1.0, 0.14, 0]} color={STEEL_DARK} shadow={false} />
-          <Cyl r={0.08} h={0.1} at={[-1.0, 0.13, 0]} rot={[Math.PI / 2, 0, 0]} color="#2c2c34" low center shadow={false} />
-          {/* the fin: two blocks leaning back */}
-          <Box size={[0.52, 0.62, 0.06]} at={[1.62, y + 0.14, 0]} rot={[0, 0, -0.42]} color={accent} />
-          <Box size={[0.4, 0.12, 0.07]} at={[1.66, y + 0.42, 0]} rot={[0, 0, -0.42]} color={WHITE} shadow={false} />
+          <Airliner accent={accent} />
         </group>
         {/* the fuel truck, with the same blue as the jet fuel tank */}
         <group position={[1.5, 0.05, 0.95]}>
@@ -1290,7 +1261,7 @@ function Refuelling({ accent }: { accent: string }) {
       {[-1, 1].map((s, i) => (
         <group
           key={s}
-          position={[0.49, y - 0.3, -0.1 + s * 0.6]}
+          position={[0.49, BODY_Y - 0.33, -0.1 + s * 0.6]}
           ref={(el) => {
             fans.current[i] = el;
           }}
@@ -1304,7 +1275,7 @@ function Refuelling({ accent }: { accent: string }) {
           </Static>
         </group>
       ))}
-      <group position={[-0.45, 0.05, 1.0]} rotation={[0, Math.PI * 0.75, 0]}>
+      <group position={[-0.85, 0.05, 0.85]} rotation={[0, Math.PI * 0.55, 0]}>
         <Worker helmet="#ffffff" />
       </group>
       <Many ref={pulses} args={[GEO.ball, mat(JET, 0.1), 5]} frustumCulled={false} />
