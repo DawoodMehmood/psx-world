@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { ExtrudeGeometry, LatheGeometry, Shape, Vector2 } from 'three';
+import { BufferGeometry, ExtrudeGeometry, Float32BufferAttribute, LatheGeometry, Shape, Vector2 } from 'three';
 import { useDraft } from '../editDraft';
 import { Bend, GEO, mat, type Vec3 } from '../kit';
 
@@ -50,31 +50,68 @@ function onSkin(b: Build, along: number, up: number): Vec3 {
   return [noseX(b) - along * b.length, mid + tall * up, wide * Math.sqrt(1 - up * up)];
 }
 
+/** Half the mouth's width, as an angle round the body from the middle of the belly. */
+const CHEEK = 1.2;
+/** Teeth in the upper row and the lower one, broad and pointed like a saw's, and how far across the mouth each row reaches. */
+const ROWS = [
+  { teeth: 11, long: 0.5 },
+  { teeth: 10, long: 0.38 },
+] as const;
+
+/** An open mouth under the snout: a crescent on the skin, its corners swept back, and a row of pointed teeth along each lip. */
+function bite(b: Build) {
+  // `across` runs from one corner (−1) to the other (1), `open` from the upper lip (0) to the lower (1)
+  const at = (across: number, open: number, out: number) => {
+    const bow = across * across;
+    const along = 0.07 + 0.115 * bow + open * 0.085 * (1 - bow);
+    const [x, bottom] = onSkin(b, along, -1);
+    const [, middle, wide] = onSkin(b, along, 0);
+    const a = across * CHEEK;
+    return [x + out * 0.5, middle - (middle - bottom + out) * Math.cos(a), (wide + out) * Math.sin(a)];
+  };
+  const build = (faces: number[][][]) => {
+    const g = new BufferGeometry();
+    // seen from both sides, so it does not matter which way round a face is
+    g.setAttribute('position', new Float32BufferAttribute(faces.flatMap((f) => [...f, ...[...f].reverse()]).flat(), 3));
+    g.computeVertexNormals();
+    return g;
+  };
+  const gape: number[][][] = [];
+  const [N, M] = [16, 4];
+  for (let i = 0; i < N; i++)
+    for (let k = 0; k < M; k++) {
+      const [p, q, u, v] = [[i, k], [i + 1, k], [i + 1, k + 1], [i, k + 1]].map(([n, m]) => at((n / N) * 2 - 1, m / M, 0.003));
+      gape.push([p, q, u], [p, u, v]);
+    }
+  const points = ROWS.flatMap(({ teeth, long }, row) =>
+    Array.from({ length: teeth }, (_, i) => {
+      const [l, r] = [i, i + 1].map((n) => ((n / teeth) * 2 - 1) * 0.86);
+      return [at(l, row, 0.004), at(r, row, 0.004), at((l + r) / 2, row ? 1 - long : long, 0.009)];
+    }),
+  );
+  return { mouth: build(gape), teeth: build(points) };
+}
+
 export function SharkBody(props: Build & { eye: number; color: string; belly: string; __src?: string }) {
   const { length, head, chest, waist, tail, eye, color, belly, __src } = useDraft(props);
   const key = [length, ...head, ...chest, ...waist, ...tail].join();
-  const { b, back, under } = useMemo(() => {
+  const { b, back, under, mouth, teeth } = useMemo(() => {
     const b: Build = { length, head, chest, waist, tail };
-    return { b, back: skin(b, -0.25, Math.PI + 0.5), under: skin(b, Math.PI + 0.25, Math.PI - 0.5) };
+    return { b, back: skin(b, -0.25, Math.PI + 0.5), under: skin(b, Math.PI + 0.25, Math.PI - 0.5), ...bite(b) };
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
   const [ex, ey, ez] = onSkin(b, 0.095, 0.3);
-  // it hangs under the snout, turned down at the cheeks, with the teeth just above it
-  const lip = (ahead: number): Vec3[] => {
-    const cheek = ([[0.16, -0.64], [0.125, -0.62], [0.09, -0.72]] as const).map(([along, up]) => onSkin(b, along - ahead, up));
-    return [...cheek, onSkin(b, 0.066 - ahead, -1), ...cheek.map(([x, y, z]): Vec3 => [x, y, -z]).reverse()];
-  };
   return (
     <group userData={__src ? { src: __src } : undefined}>
       <mesh geometry={back} material={mat(color)} castShadow />
       <mesh geometry={under} material={mat(belly)} castShadow />
-      <Bend path={lip(0)} r={0.007} color="#5a2830" />
-      <Bend path={lip(0.014)} r={0.004} color="#ffffff" />
+      <mesh geometry={mouth} material={mat('#a3303c', 0.3)} />
+      <mesh geometry={teeth} material={mat('#ffffff', 0.2)} />
       {/* plain meshes, not kit shapes, so a click on them in the editor picks the body they sit on */}
       {[1, -1].map((side) => (
         <group key={side}>
           <mesh geometry={GEO.ball} material={mat('#1d2429')} position={[ex, ey, side * ez * 0.92]} scale={eye} />
           {[0.215, 0.237, 0.259, 0.281, 0.303].map((along) => (
-            <Bend key={along} path={[0.36, 0.05, -0.26].map((up): Vec3 => { const [x, y, z] = onSkin(b, along, up); return [x, y, side * z]; })} r={0.0035} sides={5} color="#2b3138" />
+            <Bend key={along} path={[0.36, 0.05, -0.26].map((up): Vec3 => { const [x, y, z] = onSkin(b, along, up); return [x, y, side * z]; })} r={0.0028} sides={5} color="#2b3138" />
           ))}
         </group>
       ))}
