@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { LatheGeometry, MeshStandardMaterial, TorusGeometry, Vector2, type Group } from 'three';
+import { DoubleSide, LatheGeometry, MeshBasicMaterial, MeshStandardMaterial, TorusGeometry, Vector2, type Group } from 'three';
 import { Ball, Box, Cyl, Dome, mat, Rope } from '../kit';
 import { wobble } from '../calm';
 import { useMotion } from '../motion';
@@ -15,15 +15,21 @@ const TIN = '#c3cace';
 const DARK = '#3c454b';
 
 const lathe = (points: [number, number][], sides: number) => new LatheGeometry(points.map(([x, y]) => new Vector2(x, y)), sides);
-/** The tank that holds the kerosene: wide at the foot, rounded over at the shoulder. */
-const TANK = lathe([[0, 0], [1.72, 0], [1.8, 0.12], [1.8, 0.62], [1.62, 0.92], [1.15, 1.1], [0.7, 1.18], [0, 1.18]], 28);
+/** The tank that holds the kerosene: about as wide as the globe, rounded over at the shoulder. */
+const TANK = lathe([[0, 0], [1.27, 0], [1.34, 0.12], [1.34, 0.66], [1.22, 0.93], [0.95, 1.1], [0.68, 1.18], [0, 1.18]], 28);
 /** The band round it, and the darker rim it stands on. */
-const BAND = lathe([[1.82, 0.3], [1.82, 0.5]], 28);
-const FOOT = lathe([[1.78, 0], [1.86, 0.04], [1.86, 0.16], [1.8, 0.2]], 28);
+const BAND = lathe([[1.36, 0.3], [1.36, 0.5]], 28);
+const FOOT = lathe([[1.32, 0], [1.4, 0.04], [1.4, 0.16], [1.34, 0.2]], 28);
 /** The globe: narrow at both ends and round in the middle. */
-const GLOBE = lathe([[0.78, 0], [1.05, 0.3], [1.28, 0.8], [1.32, 1.2], [1.18, 1.7], [0.92, 2.1], [0.74, 2.35]], 28);
+const GLOBE_SHAPE: [number, number][] = [[0.78, 0], [1.05, 0.3], [1.28, 0.8], [1.32, 1.2], [1.18, 1.7], [0.92, 2.1], [0.74, 2.35]];
+const GLOBE = lathe(GLOBE_SHAPE, 28);
+/** Light caught on the glass: a broad streak and a thin one down its left side, and a short one low on the right. Where it starts round the globe, how wide it is, and the first and last ring of the shape. */
+const SHINE = ([[-0.98, 0.26, 1, 5], [-0.6, 0.08, 2, 5], [0.72, 0.16, 1, 3]] as const).map(
+  ([from, wide, a, b]) => new LatheGeometry(GLOBE_SHAPE.slice(a, b + 1).map(([x, y]) => new Vector2(x + 0.02, y)), 4, from, wide),
+);
 const GLOBE_Y = 1.75;
-const GLASS = new MeshStandardMaterial({ color: '#fff3d2', transparent: true, opacity: 0.13, depthWrite: false, roughness: 0.25, flatShading: true });
+const GLASS = new MeshStandardMaterial({ color: '#cfeaf7', transparent: true, opacity: 0.34, depthWrite: false, roughness: 0.25, flatShading: true });
+const SHINE_PAINT = new MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.75, depthWrite: false, side: DoubleSide });
 /** A tongue of flame, one unit tall from its foot: round low down, drawn to a point. */
 const FLAME = lathe([[0, 0], [0.62, 0.05], [1, 0.26], [0.86, 0.48], [0.44, 0.76], [0, 1]], 12);
 /** The flame's layers from the outside in: how wide, how tall, its color. */
@@ -62,8 +68,8 @@ export function Lantern({ color }: { color: string }) {
           <mesh geometry={FOOT} material={mat(RED_DARK)} receiveShadow />
           <mesh geometry={BAND} material={mat(color)} receiveShadow />
           {/* the lid the kerosene goes in by */}
-          <Cyl r={0.2} h={0.24} at={[-0.95, 1.0, 0.72]} color={TIN} low />
-          <Cyl r={0.26} h={0.1} at={[-0.95, 1.2, 0.72]} color={DARK} low />
+          <Cyl r={0.2} h={0.24} at={[-0.68, 0.98, 0.62]} color={TIN} low />
+          <Cyl r={0.26} h={0.1} at={[-0.68, 1.18, 0.62]} color={DARK} low />
         </group>
         {/* the burner, with the little wheel that turns the wick up */}
         <Cyl r={0.62} h={0.24} at={[0, 1.28, 0]} color={DARK} />
@@ -74,7 +80,7 @@ export function Lantern({ color }: { color: string }) {
         <Cyl r={0.17} h={0.07} at={[0.74, 1.42, 1.0]} rot={[Math.PI / 2, 0, -0.55]} color={TIN} center />
         {/* the two tubes up the sides, which carry air down from the cap */}
         {[-1, 1].map((s) => {
-          const way: [number, number][] = [[1.42, 0.9], [1.78, 1.5], [1.86, 2.4], [1.78, 3.4], [1.45, 4.2], [0.86, 4.62]];
+          const way: [number, number][] = [[1.12, 0.92], [1.6, 1.42], [1.86, 2.4], [1.78, 3.4], [1.45, 4.2], [0.86, 4.62]];
           return (
             <group key={s}>
               {way.slice(1).map(([x, y], i) => (
@@ -109,7 +115,7 @@ export function Lantern({ color }: { color: string }) {
           <Ball key={s} r={0.13} at={[s * 1.62, 4.3, 0]} color={DARK} />
         ))}
         {/* the tin the kerosene comes in, with its funnel */}
-        <group position={[-2.55, 0.14, 1.35]} rotation={[0, 0.35, 0]}>
+        <group position={[-2.3, 0.14, 1.4]} rotation={[0, 0.35, 0]}>
           <Box size={[0.95, 1.05, 0.62]} color="#4f8fc4" rounded={0.06} />
           <Box size={[0.97, 0.36, 0.64]} at={[0, 0.3, 0]} color="#f6f1e4" shadow={false} />
           <Cyl r={0.13} h={0.02} at={[0, 0.46, 0.32]} rot={[Math.PI / 2, 0, 0]} color="#e2a21f" center shadow={false} />
@@ -120,7 +126,7 @@ export function Lantern({ color }: { color: string }) {
           <Cyl r={0.11} h={0.14} at={[0.34, 1.03, 0]} color={RED} low />
         </group>
         {/* a box of matches, one of them used */}
-        <group position={[2.35, 0.14, 1.75]} rotation={[0, -0.35, 0]}>
+        <group position={[2.15, 0.14, 1.75]} rotation={[0, -0.35, 0]}>
           <Box size={[1.15, 0.34, 0.72]} color="#e9b83a" />
           <Box size={[1.17, 0.2, 0.74]} at={[0, 0.07, 0]} color="#7a3b24" shadow={false} />
           <Box size={[0.62, 0.02, 0.4]} at={[0, 0.34, 0]} color={RED} shadow={false} />
@@ -142,6 +148,9 @@ export function Lantern({ color }: { color: string }) {
         ))}
       </group>
       <mesh geometry={GLOBE} material={GLASS} position={[0, GLOBE_Y, 0]} />
+      {SHINE.map((g, i) => (
+        <mesh key={i} geometry={g} material={SHINE_PAINT} position={[0, GLOBE_Y, 0]} renderOrder={1} />
+      ))}
     </group>
   );
 }
