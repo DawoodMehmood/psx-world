@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { LatheGeometry, MeshStandardMaterial, Object3D, Vector2, type Group, type InstancedMesh } from 'three';
+import { LatheGeometry, MeshStandardMaterial, Object3D, SphereGeometry, Vector2, type Group, type InstancedMesh } from 'three';
 import { SITE_TIERS, type Refinery } from '../../config/companies';
 import { HEALTH } from '../../engine/types';
 import { crewMax } from '../../engine/visual';
@@ -1200,16 +1200,21 @@ function Mooring({ accent }: { accent: string }) {
   );
 }
 
+/** The plane's nose: a ball drawn out forward, and the four panes of its windscreen, laid on its curve. */
+const NOSE: Vec3 = [0.46, 0.29, 0.29];
+const WINDSCREEN = [-0.86, -0.42, 0.02, 0.46].map((from) => new SphereGeometry(1.025, 4, 3, from, 0.4, 0.92, 0.34));
+
 /** Jet fuel: a plane fills up from an airport fuel truck, a hose up to its wing. */
 function Refuelling({ accent }: { accent: string }) {
   const motion = useMotion();
   const fans = useRef<(Group | null)[]>([]);
   const pulses = useRef<InstancedMesh>(null);
   const hose: Vec3[] = [
-    [0.72, 0.34, 0.86],
-    [0.42, 0.12, 0.8],
-    [0.22, 0.14, 0.6],
-    [0.12, 0.52, 0.42],
+    // round behind the engine and up to the wing
+    [0.9, 0.34, 0.95],
+    [0.6, 0.1, 0.97],
+    [-0.08, 0.1, 0.9],
+    [-0.2, 0.385, 0.72],
   ];
   useFrame(() => {
     fans.current.forEach((g) => {
@@ -1236,13 +1241,15 @@ function Refuelling({ accent }: { accent: string }) {
         <Box size={[4.6, 0.05, 2.5]} color="#9a9da1" shadow={false} />
         {/* the painted line it rolls in along */}
         <Box size={[4.3, 0.012, 0.07]} at={[0, 0.05, -0.1]} color={SAFETY} shadow={false} />
-        <group position={[-0.15, 0, -0.1]}>
-          {/* nose along −x */}
+        {/* the plane, drawn nose along −x and turned to face the tanks */}
+        <group position={[0.15, 0, -0.1]} rotation={[0, Math.PI, 0]}>
           <Cyl r={0.29} h={2.5} at={[0, y, 0]} rot={[0, 0, Math.PI / 2]} color={WHITE} center />
-          <Ball r={0.29} at={[-1.25, y, 0]} color={WHITE} />
+          <mesh geometry={GEO.ball} material={mat(WHITE)} position={[-1.25, y, 0]} scale={NOSE} castShadow receiveShadow />
+          {WINDSCREEN.map((g, i) => (
+            <mesh key={i} geometry={g} material={mat('#2f5a74')} position={[-1.25, y, 0]} scale={NOSE} />
+          ))}
           <mesh geometry={GEO.cone} material={mat(WHITE)} position={[1.62, y + 0.06, 0]} rotation={[0, 0, -Math.PI / 2]} scale={[0.29, 0.75, 0.29]} castShadow receiveShadow />
           <Box size={[2.6, 0.07, 0.595]} at={[-0.02, y - 0.12, 0]} color={accent} shadow={false} />
-          <Box size={[0.2, 0.13, 0.42]} at={[-1.36, y + 0.06, 0]} color="#2f5a74" shadow={false} />
           {Array.from({ length: 9 }, (_, i) => (
             <Box key={i} size={[0.1, 0.1, 0.58]} at={[-0.9 + i * 0.22, y + 0.04, 0]} color="#2f5a74" shadow={false} />
           ))}
@@ -1264,7 +1271,7 @@ function Refuelling({ accent }: { accent: string }) {
           <Box size={[0.4, 0.12, 0.07]} at={[1.66, y + 0.42, 0]} rot={[0, 0, -0.42]} color={WHITE} shadow={false} />
         </group>
         {/* the fuel truck, with the same blue as the jet fuel tank */}
-        <group position={[1.28, 0.05, 0.88]}>
+        <group position={[1.5, 0.05, 0.95]}>
           <Box size={[1.25, 0.1, 0.46]} at={[0, 0.16, 0]} color={DARK} />
           <Box size={[0.32, 0.42, 0.46]} at={[0.46, 0.24, 0]} color={accent} rounded={0.04} />
           <Box size={[0.04, 0.16, 0.36]} at={[0.625, 0.45, 0]} color="#cfe9f7" shadow={false} />
@@ -1283,7 +1290,7 @@ function Refuelling({ accent }: { accent: string }) {
       {[-1, 1].map((s, i) => (
         <group
           key={s}
-          position={[-0.49, y - 0.3, -0.1 + s * 0.6]}
+          position={[0.49, y - 0.3, -0.1 + s * 0.6]}
           ref={(el) => {
             fans.current[i] = el;
           }}
@@ -1297,7 +1304,7 @@ function Refuelling({ accent }: { accent: string }) {
           </Static>
         </group>
       ))}
-      <group position={[0.42, 0.05, 1.05]} rotation={[0, Math.PI, 0]}>
+      <group position={[-0.45, 0.05, 1.0]} rotation={[0, Math.PI * 0.75, 0]}>
         <Worker helmet="#ffffff" />
       </group>
       <Many ref={pulses} args={[GEO.ball, mat(JET, 0.1), 5]} frustumCulled={false} />
