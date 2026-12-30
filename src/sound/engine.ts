@@ -1,7 +1,8 @@
-import type { EventType } from '../engine/types';
+import type { EventType, Lead } from '../engine/types';
 import { loudness, type Cue } from './cues';
 import { herdLoop, siteLoop, type SoundId } from './loops';
 import { SOUNDS, type Heard } from './spatial';
+import { statueLine, type Statue } from './statues';
 
 /*
  * All sound is synthesized here with Web Audio: there are no audio files.
@@ -13,6 +14,10 @@ export interface Engine {
   /** `city` and `rain` are the background (0–1); `sites` is each kind of site as heard from here, with its pace (0–1), and `herd` the cows. */
   ambience: (a: { city: number; rain: number; herd: Heard; sites: Record<SoundId, Heard & { pace: number }> }) => void;
   play: (cue: Cue) => void;
+  /** One of the bronze animals speaks, in place of anything it was still saying. */
+  say: (statue: Statue, lead: Lead) => void;
+  /** Fades out what a statue is saying. */
+  hush: () => void;
   /** Fades everything in or out. */
   fade: (on: boolean) => void;
 }
@@ -24,6 +29,7 @@ const MASTER = 1;
 /** Loudness of a frantic site right in front of you, and of the cows there. */
 const SITE = 0.8;
 const HERD = 0.6;
+const STATUE = 0.8;
 export const FADE = 0.08;
 
 export function createEngine(ctx: BaseAudioContext): Engine {
@@ -116,6 +122,16 @@ export function createEngine(ctx: BaseAudioContext): Engine {
     DIVIDEND: (v) => [2093, 2794, 2349, 3136].forEach((f, i) => note(i * 0.07, f, 0.22, v * 0.09)),
   };
 
+  /** What the statues can say, each drawn the first time it is needed. */
+  const lines = new Map<string, AudioBuffer>();
+  let speaking: { source: AudioBufferSourceNode; gain: GainNode } | null = null;
+  const hush = () => {
+    if (!speaking) return;
+    speaking.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.12);
+    speaking.source.stop(ctx.currentTime + 0.8);
+    speaking = null;
+  };
+
   const ease = (p: AudioParam, to: number, seconds: number) => p.setTargetAtTime(to, ctx.currentTime, seconds);
   return {
     ambience: (a) => {
@@ -141,6 +157,25 @@ export function createEngine(ctx: BaseAudioContext): Engine {
       out = pan;
       CUES[cue.type](loudness(cue));
     },
+    say: (statue, lead) => {
+      hush();
+      const key = `${statue} ${lead}`;
+      let line = lines.get(key);
+      if (!line) {
+        const drawn = statueLine(statue, lead, LOOP_RATE);
+        line = ctx.createBuffer(1, drawn.length, LOOP_RATE);
+        line.getChannelData(0).set(drawn);
+        lines.set(key, line);
+      }
+      const source = ctx.createBufferSource();
+      source.buffer = line;
+      const gain = ctx.createGain();
+      gain.gain.value = STATUE;
+      source.connect(gain).connect(master);
+      source.start();
+      speaking = { source, gain };
+    },
+    hush,
     fade: (on) => ease(master.gain, on ? MASTER : 0, FADE),
   };
 }

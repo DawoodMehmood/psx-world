@@ -1,3 +1,4 @@
+import { STATUE_AT } from '../../config/layout';
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { MeshStandardMaterial, type Mesh } from 'three';
@@ -48,8 +49,6 @@ const FRONT_TREES: [number, number][] = [
   [-0.8, -4.6],
   [-4.6, -0.8],
 ];
-/** How far out the bronze animals stand, on the paving in front of the doors. */
-const STATUES = 17;
 /** The fountain gardens have a row of trees along the two hedges, meeting in the outer corner. */
 const HEDGE_ROW = 4.5;
 const FOUNTAIN_TREES: [number, number][] = [[HEDGE_ROW, HEDGE_ROW], ...[-4.5, -1.5, 1.5].flatMap((d): [number, number][] => [[HEDGE_ROW, d], [d, HEDGE_ROW]])];
@@ -116,8 +115,8 @@ export function Exchange() {
           <Garden key={`${x}${z}`} corner={[x, z]} />
         ))}
         <Building />
-        <ChargingBull at={[STATUES, 0.08, 0]} />
-        <StandingBear at={[0, 0.08, STATUES]} />
+        <ChargingBull at={[STATUE_AT.bull[0], 0.08, STATUE_AT.bull[1]]} />
+        <StandingBear at={[STATUE_AT.bear[0], 0.08, STATUE_AT.bear[1]]} />
         <mesh ref={beacon} geometry={GEO.ball} material={beaconMat} position={[0, 18.1, 0]} />
 
         <Sign at={[GARDEN + 3.2, GARDEN + 3.2]} text="Pakistan Stock Exchange" color={GREEN} />

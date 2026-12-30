@@ -9,6 +9,7 @@ import { useWorldStore } from '../store/useWorldStore';
 import { ambience, hasCows, newCues } from './cues';
 import { createEngine, FADE, type Engine } from './engine';
 import { closeness, earshot, earshotIn, hear, herdMix, OPENING, siteMix, type Heard, type Listener } from './spatial';
+import { createVisit, visit } from './statues';
 
 /*
  * Turns sound on and off. Off on every visit: browsers only allow audio after
@@ -22,6 +23,7 @@ let suspendTimer: ReturnType<typeof setTimeout> | undefined;
 const isOn = () => useWorldStore.getState().sound;
 
 let listener: Listener = OPENING;
+const visiting = createVisit();
 
 function setAmbience() {
   if (!engine) return;
@@ -45,8 +47,20 @@ function hearing(ticker: string): Heard {
   return hear(listener, ...lotCenter(COMPANY_BY_TICKER[ticker].sectorId, plot), earshotIn(listener, roster));
 }
 
-/** Tells the sound where the camera is; called a few times a second, and does nothing if it hasn't moved. */
+/** The bull and the bear by the Exchange's doors speak to whoever comes up close, and stop when you leave. */
+function hearStatues(at: Listener) {
+  if (!engine || !isOn() || document.hidden) return;
+  const s = useSimStore.getState();
+  const { lead } = s.snapshots[s.index].market;
+  const before = visiting.statue;
+  const speaks = visit(visiting, at, lead, performance.now() / 1000);
+  if (visiting.statue !== before) engine.hush();
+  if (speaks) engine.say(speaks, lead);
+}
+
+/** Tells the sound where the camera is; called a few times a second. */
 export function listenFrom(next: Listener) {
+  hearStatues(next);
   if (next.x === listener.x && next.z === listener.z && next.zoom === listener.zoom) return;
   listener = next;
   if (isOn() && !document.hidden) setAmbience();
@@ -63,6 +77,7 @@ function sync() {
     engine.fade(true);
   } else {
     engine.fade(false);
+    engine.hush();
     suspendTimer = setTimeout(() => void ctx?.suspend(), FADE * 6 * 1000);
   }
 }

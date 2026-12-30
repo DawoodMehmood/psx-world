@@ -62,6 +62,8 @@ export const RING = 2;
 const OUTER_AVENUE = FIRST_AVENUE + BLOCK_PITCH * RING;
 /** The Exchange's square, out to the edge of the avenues. */
 export const SQUARE_HALF = FIRST_AVENUE - AVENUE_HALF;
+/** Where the bronze bull and bear stand, on the paving in front of the Exchange's doors. */
+export const STATUE_AT = { bull: [17, 0], bear: [0, 17] } as const;
 /** Grass past the avenue at the edge of the city. */
 const VERGE = 2.5;
 /** Half-width of the city: all its blocks and the grass at their edge. */
