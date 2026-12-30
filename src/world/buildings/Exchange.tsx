@@ -11,13 +11,16 @@ import { ACTIVITY_INTENSITY, createMotion, MotionContext } from '../motion';
 import { ambient, wobble } from '../calm';
 import { Fountain } from '../scene/District';
 import { Sign } from '../scene/SectorSign';
+import { StandingBear } from './Bear';
 import { ChargingBull } from './Bull';
+import { Seesaw } from './Seesaw';
 
 /*
  * The Exchange and its square: the middle block of the city (layout.ts). The
  * building stands in the centre on a stepped podium. A paved cross runs from it
- * to the middle of each side, and a garden fills each corner: the bull's in
- * front, a fountain in the others.
+ * to the middle of each side, with a bronze bull and a bear outside the two front
+ * doors, and a garden fills each corner: a bull and a bear on a seesaw in the
+ * front one, a fountain in the others.
  */
 
 const GREEN = '#2e7d5b';
@@ -41,10 +44,12 @@ const CORNERS: [number, number][] = [
 
 /** Trees in the front garden, from its middle; the corner facing outward is left to the sign. */
 const FRONT_TREES: [number, number][] = [
-  [-4, -4],
-  [4, -4],
-  [-4, 4],
+  [-4.4, -4.4],
+  [-0.8, -4.6],
+  [-4.6, -0.8],
 ];
+/** How far out the bronze animals stand, on the paving in front of the doors. */
+const STATUES = 17;
 /** The fountain gardens have a row of trees along the two hedges, meeting in the outer corner. */
 const HEDGE_ROW = 4.5;
 const FOUNTAIN_TREES: [number, number][] = [[HEDGE_ROW, HEDGE_ROW], ...[-4.5, -1.5, 1.5].flatMap((d): [number, number][] => [[HEDGE_ROW, d], [d, HEDGE_ROW]])];
@@ -55,8 +60,8 @@ const LANES: Lane[] = [
   [-9, 12.6, 9, 12.6],
   [13, 5, 22.4, 5],
   [-5, 13, -5, 22.4],
-  [20.6, -8, 20.6, 8],
-  [-8, 20.6, 8, 20.6],
+  [22.4, -8, 22.4, 8],
+  [-8, 22.4, 8, 22.4],
   [13, -6.5, 22.4, -6.5],
   [6.5, 13, 6.5, 22.4],
   [-12.6, -9, -12.6, 9],
@@ -111,6 +116,8 @@ export function Exchange() {
           <Garden key={`${x}${z}`} corner={[x, z]} />
         ))}
         <Building />
+        <ChargingBull at={[STATUES, 0.08, 0]} />
+        <StandingBear at={[0, 0.08, STATUES]} />
         <mesh ref={beacon} geometry={GEO.ball} material={beaconMat} position={[0, 18.1, 0]} />
 
         <Sign at={[GARDEN + 3.2, GARDEN + 3.2]} text="Pakistan Stock Exchange" color={GREEN} />
@@ -181,7 +188,7 @@ function Building() {
 
 /**
  * A corner garden: a hedged lawn open toward the building, with a round
- * paved middle. The front one has the bull and the Exchange's sign, the others a
+ * paved middle. The front one has the seesaw and the Exchange's sign, the others a
  * fountain.
  */
 function Garden({ corner: [cx, cz] }: { corner: [number, number] }) {
@@ -197,7 +204,7 @@ function Garden({ corner: [cx, cz] }: { corner: [number, number] }) {
       </Static>
       {front ? (
         // stands back a little, to leave room for the sign
-        <ChargingBull at={[-0.6, 0.14, -0.6]} />
+        <Seesaw at={[-0.6, 0.14, -0.6]} />
       ) : (
         <group position={[0, 0.14, 0]} scale={1.8}>
           <Fountain />

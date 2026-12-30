@@ -1,6 +1,8 @@
 import { useMemo, type ReactNode } from 'react';
 import { ARCHETYPES } from '../world/buildings';
+import { StandingBear } from '../world/buildings/Bear';
 import { ChargingBull } from '../world/buildings/Bull';
+import { Seesaw } from '../world/buildings/Seesaw';
 import { Exchange } from '../world/buildings/Exchange';
 import { ToLet } from '../world/buildings/shared';
 import { Scaffold, TowerCrane } from '../world/construction/ConstructionSlot';
@@ -153,6 +155,22 @@ export const ASSETS: AssetDef[] = [
     file: '/src/world/buildings/Bull.tsx',
     symbol: 'ChargingBull',
     render: () => <ChargingBull at={[0, 0, 0]} />,
+  },
+  {
+    id: 'bear',
+    name: 'Bronze bear',
+    group: 'Buildings',
+    file: '/src/world/buildings/Bear.tsx',
+    symbol: 'StandingBear',
+    render: () => <StandingBear at={[0, 0, 0]} />,
+  },
+  {
+    id: 'seesaw',
+    name: 'Bull and bear seesaw',
+    group: 'Buildings',
+    file: '/src/world/buildings/Seesaw.tsx',
+    symbol: 'Seesaw',
+    render: () => <Seesaw at={[0, 0, 0]} />,
   },
 
   {

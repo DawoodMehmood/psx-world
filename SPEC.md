@@ -50,7 +50,7 @@ Rules:
 ## 3. World layout
 
 - A tile grid (1 tile = 1 world unit). Everything is placed on tile coordinates.
-- The city is a grid of blocks with an avenue between neighbours: a double road, two lanes each way with painted lines. The **PSX Exchange** has the middle block to itself: a domed building on a square with a garden in each corner: a bronze charging bull in the front one, a fountain in the others.
+- The city is a grid of blocks with an avenue between neighbours: a double road, two lanes each way with painted lines. The **PSX Exchange** has the middle block to itself: a domed building on a square with a garden in each corner: a bull and a bear on a seesaw in the front one, a fountain in the others. A bronze charging bull and a bronze bear stand outside the two front doors.
 - The **districts** take the blocks around it, one each. Banks, tech, oil and cement have the four sides; power, fertilizer, automobiles and textiles a corner each. Outside them is a second ring of sixteen blocks: food has the one past cement, pharmaceuticals the one past oil, steel the one past tech, oil and gas marketing the one past banks, sugar the one next to food, past automobiles, and the other eleven are open ground with trees and a few ponds, ready for later sectors:
   - Commercial Banks: tidy downtown, glass head offices, round-doored vaults, columned banking halls, branches, small gardens
   - Oil & Gas Exploration: dusty industrial yard, rigs, tanks, pipelines
@@ -280,7 +280,7 @@ Later: IPO (a new company built through the full construction lifecycle), announ
 **As built:**
 - Sector and market state are computed every tick in `engine/aggregate.ts`; thresholds live in `AGGREGATE_RULES`. A mood must hold 2 ticks before it shows. Market mood is BROAD_RALLY / BROAD_SELLOFF at breadth ±0.5, QUIET when average activity is low, else NORMAL; `stormy` is a separate flag (a quarter of companies WILD, or 60% CHOPPY or worse), never set during a broad rally.
 - District landmarks sit in each park: the banks' note counter (counts faster with activity), oil's derrick (drills and gushes more often), cement's concrete mixer (drum turns faster), tech giant computer (types faster), power's electricity meter (disc and numbers turn faster), fertilizer's sack with a harvester circling it (drives faster, and the wheat grows back faster). Around each: lamp posts that shine brighter as breadth rises, a sunlit or shaded patch over the park, bunting only in a sector rally, and cars on the district's outer streets (count and speed follow sector activity).
-- The Exchange: a dome light that brightens with market breadth, a sunlit or shaded patch over its square, and a crowd and fountains that follow market activity.
+- The Exchange: a dome light that brightens with market breadth, a seesaw on which the bull stays up longer as breadth rises and the bear as it falls (`engine/seesaw.ts`), a sunlit or shaded patch over its square, and a crowd and fountains that follow market activity.
 - The sky gradient and sunlight ease toward the market mood; rain falls when stormy.
 - Scenario plans can `gap` at the open, so a rally can show from the first tick of the day.
 
