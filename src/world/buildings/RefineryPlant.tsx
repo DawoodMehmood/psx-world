@@ -86,6 +86,14 @@ const LANES: Lane[][] = [
 const dummy = new Object3D();
 const TINY = 0.0001;
 
+/** What each group of bigger tanks holds, left to right. */
+const STORED = [
+  [PETROL, DIESEL],
+  [BITUMEN, JET, GAS],
+];
+/** The middle of a group's `i`th tank, from the group's own middle. */
+const storeX = (index: number, i: number) => ((i + 0.5) / STORED[index].length - 0.5) * REFINERY.stores[index].w;
+
 const storeSlot = (index: number, crane: [number, number]): SlotDesign => {
   const { at, w, d } = REFINERY.stores[index];
   return {
@@ -99,7 +107,7 @@ const storeSlot = (index: number, crane: [number, number]): SlotDesign => {
       <group position={[at[0], 0, at[1]]}>
         <Static>
           <Box size={[w, 0.12, d]} color={CONCRETE} />
-          {[-1.25, 1.25].map((x) => (
+          {STORED[index].map((_, i) => storeX(index, i)).map((x) => (
             <Cyl key={x} r={0.7} h={0.5} at={[x, 0.12, 0]} color={STEEL} />
           ))}
         </Static>
@@ -636,12 +644,11 @@ function ControlRoom({ accent, health }: ArchetypeProps) {
   );
 }
 
-/** Two bigger tanks behind a low wall that would hold a spill: petrol and diesel, then jet fuel and gas. The newest are drained first when health falls. */
+/** Bigger tanks behind a low wall that would hold a spill: petrol and diesel, then bitumen, jet fuel and gas. The newest are drained first when health falls. */
 function Stores({ index, health, slots }: ArchetypeProps & { index: number }) {
   const { at, w, d } = REFINERY.stores[index];
   const built = 1 + STORE_SLOT.filter((s) => isBuilt(slots, s)).length;
   const running = index + 1 < runningCount(HEALTH.indexOf(health), built);
-  const colors = index ? [JET, GAS] : [PETROL, DIESEL];
   const r = index ? 0.72 : 0.88;
   const h = index ? 1.2 : 1.45;
   return (
@@ -654,8 +661,8 @@ function Stores({ index, health, slots }: ArchetypeProps & { index: number }) {
             <Box size={[0.09, 0.2, d]} at={[s * (w / 2 - 0.045), 0, 0]} color={CONCRETE} />
           </group>
         ))}
-        {colors.map((color, i) => {
-          const x = (i ? 1 : -1) * (w / 4);
+        {STORED[index].map((color, i) => {
+          const x = storeX(index, i);
           const paint = running ? color : IDLE;
           return color === GAS ? (
             <group key={color} position={[x, 0, 0]}>

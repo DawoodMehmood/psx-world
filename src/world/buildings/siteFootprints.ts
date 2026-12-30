@@ -708,7 +708,7 @@ export const REFINERY = {
   /** Bigger tanks in build order: slots 1 and 4. */
   stores: [
     { at: [7.9, 8.3], w: 5.0, d: 2.1 },
-    { at: [8.4, 11.1], w: 4.6, d: 1.7 },
+    { at: [7.65, 11.1], w: 6.1, d: 1.7 },
   ],
   /** The fire station, slot 2. */
   fire: { at: [2.7, 8.0], w: 3.4, d: 3.1 },

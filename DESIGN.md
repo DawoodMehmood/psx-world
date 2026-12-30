@@ -365,7 +365,7 @@ Level 1 is the core site and always exists. **Footprint** (rows of the 14×14 lo
 | 5 | B | fire station: engine, crew, a drill with a burning tray |
 | 6 | U | second furnace chamber |
 | 7 | B + site | pond with ducks, fed by the plant's cleaned water |
-| 8 | B | two more tanks: jet fuel, gas |
+| 8 | B | three more tanks: bitumen, jet fuel, gas, so each of the five fuels has one |
 | 9 | B | drums and gas cylinders on pallets |
 | 10 | U | stair with lamps, winding up the column |
 
