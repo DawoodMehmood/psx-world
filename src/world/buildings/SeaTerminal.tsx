@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { BufferGeometry, Float32BufferAttribute, LatheGeometry, Object3D, TorusGeometry, Vector2, type Group, type InstancedMesh } from 'three';
+import { BufferGeometry, ExtrudeGeometry, Float32BufferAttribute, LatheGeometry, Object3D, Shape, TorusGeometry, Vector2, type Group, type InstancedMesh } from 'three';
 import { wobble } from '../calm';
 import { Ball, Bend, bendPoints, Box, Cyl, GEO, mat, Rope, type Vec3 } from '../kit';
 import { useMotion } from '../motion';
@@ -122,43 +122,62 @@ const CURLS = 9;
 const PULSES = 4;
 const dummy = new Object3D();
 
-/** A fish from its nose back to its tail, one shape: how far along, half its height, half its width. The tail fin flares out of the body. */
-const FISH_LINES: [x: number, tall: number, wide: number][] = [
-  [0.18, 0.001, 0.001],
-  [0.16, 0.03, 0.02],
-  [0.1, 0.062, 0.038],
-  [0.02, 0.072, 0.042],
-  [-0.07, 0.05, 0.028],
-  [-0.14, 0.02, 0.012],
-  [-0.18, 0.042, 0.008],
-  [-0.23, 0.088, 0.004],
-  [-0.2, 0.001, 0.001],
+/** A shark's body from its nose back: how far along, half its height, half its width. */
+const SHARK_LINES: [x: number, tall: number, wide: number][] = [
+  [0.31, 0.001, 0.001],
+  [0.295, 0.02, 0.026],
+  [0.24, 0.045, 0.05],
+  [0.14, 0.07, 0.07],
+  [0.03, 0.078, 0.074],
+  [-0.09, 0.06, 0.054],
+  [-0.19, 0.034, 0.026],
+  [-0.27, 0.018, 0.012],
+  [-0.29, 0.001, 0.001],
 ];
-const FISH = (() => {
-  const g = new LatheGeometry(FISH_LINES.map(([x]) => new Vector2(1, x)), 12);
+/** Part of the body, between two angles round it: the grey back or the white belly. */
+function sharkSkin(from: number, turn: number) {
+  const g = new LatheGeometry(SHARK_LINES.map(([x]) => new Vector2(1, x)), 10, from, turn);
   const at = g.attributes.position;
   for (let i = 0; i < at.count; i++) {
-    const [x, tall, wide] = FISH_LINES[i % FISH_LINES.length];
+    const [x, tall, wide] = SHARK_LINES[i % SHARK_LINES.length];
     at.setXYZ(i, x, at.getX(i) * tall, at.getZ(i) * wide);
   }
   g.computeVertexNormals();
   return g;
-})();
-/** Leaps over open water, clear of the ship, the hose and the buoy: from where to where. */
-const LEAPS: [from: [number, number], to: [number, number]][] = [
-  [[0.95, 0.82], [1.7, 0.88]],
-  [[-0.95, -0.86], [-0.3, -0.72]],
-  [[1.75, 0.8], [1.05, 0.92]],
-  [[-0.25, -0.85], [-0.9, -0.74]],
+}
+const SHARK_BACK = sharkSkin(-0.25, Math.PI + 0.5);
+const SHARK_BELLY = sharkSkin(Math.PI + 0.25, Math.PI - 0.5);
+/** A thin fin, drawn from the side: its front edge curves back to the tip, its back edge is hollow. */
+function fin(draw: (s: Shape) => void, thick: number) {
+  const outline = new Shape();
+  draw(outline);
+  return new ExtrudeGeometry(outline, { depth: thick, bevelEnabled: false, curveSegments: 6 }).translate(0, 0, -thick / 2);
+}
+const BACK_FIN = fin((o) => o.moveTo(0.09, 0.055).quadraticCurveTo(0.02, 0.15, -0.06, 0.2).quadraticCurveTo(-0.045, 0.11, -0.07, 0.045).closePath(), 0.018);
+const TAIL_FIN = fin(
+  (o) => o.moveTo(-0.2, 0.026).quadraticCurveTo(-0.3, 0.05, -0.4, 0.19).quadraticCurveTo(-0.36, 0.06, -0.325, 0).quadraticCurveTo(-0.34, -0.05, -0.355, -0.1).quadraticCurveTo(-0.28, -0.04, -0.2, -0.026).closePath(),
+  0.016,
+);
+const SIDE_FIN = fin((o) => o.moveTo(0.14, 0).quadraticCurveTo(0.08, 0.13, -0.04, 0.21).quadraticCurveTo(-0.01, 0.08, 0.02, 0).closePath(), 0.014);
+const SHARK_GREY = '#6f8794';
+
+/** Its hunts over open water, clear of the ship, the hose and the buoy: where the fin comes up, then where it leaps from and to. */
+const HUNTS: [fin: [number, number], from: [number, number], to: [number, number]][] = [
+  [[-0.05, 0.96], [0.75, 0.9], [1.7, 0.9]],
+  [[1.2, -0.86], [-0.05, -0.84], [-1.0, -0.84]],
 ];
-const FISHES = 2;
-/** A fish leaps once in this much of the plot's time, and is in the air for this much of it. */
-const LEAP_EVERY = 11;
-const LEAP_TIME = 1;
-const LEAP_HIGH = 0.45;
+/** One hunt in this much of the plot's time: the fin cuts along for a while, then the shark is in the air for a moment. */
+const HUNT_EVERY = 13;
+const FIN_TIME = 4;
+const LEAP_TIME = 1.3;
+/** How deep its middle is when a leap starts, and how high above that it gets. */
+const LEAP_DEEP = 0.32;
+const LEAP_HIGH = 0.82;
+/** The share of a leap at which its middle breaks the surface. */
+const SURFACE = (1 - Math.sqrt(1 - LEAP_DEEP / LEAP_HIGH)) / 2;
 /** The splash after it leaves the water and after it lands lasts this long. */
-const SPLASH = 0.8;
-const DROPS = 5;
+const SPLASH = 0.9;
+const DROPS = 9;
 const RIPPLE = new TorusGeometry(1, 0.09, 4, 20).rotateX(Math.PI / 2).scale(1, 0.4, 1);
 
 export function SeaTerminal({ accent }: { accent: string }) {
@@ -167,7 +186,8 @@ export function SeaTerminal({ accent }: { accent: string }) {
   const buoy = useRef<Group>(null);
   const oil = useRef<InstancedMesh>(null);
   const waves = useRef<InstancedMesh>(null);
-  const fish = useRef<(Group | null)[]>([]);
+  const shark = useRef<Group>(null);
+  const stalk = useRef<Group>(null);
   const ripples = useRef<InstancedMesh>(null);
   const drops = useRef<InstancedMesh>(null);
   useFrame(() => {
@@ -206,39 +226,42 @@ export function SeaTerminal({ accent }: { accent: string }) {
       }
       w.instanceMatrix.needsUpdate = true;
     }
-    for (let i = 0; i < FISHES; i++) {
-      const clock = t / LEAP_EVERY + i / FISHES;
-      const since = (clock - Math.floor(clock)) * LEAP_EVERY;
-      const [from, to] = LEAPS[(Math.floor(clock) * FISHES + i) % LEAPS.length];
-      const f = since / LEAP_TIME;
-      const g = fish.current[i];
-      if (g) {
-        g.visible = f < 1;
-        // up and over: it points the way it is going
-        const [dx, dz] = [to[0] - from[0], to[1] - from[1]];
-        g.position.set(from[0] + dx * f, WATER - 0.1 + LEAP_HIGH * 4 * f * (1 - f), from[1] + dz * f);
-        g.rotation.set(0, -Math.atan2(dz, dx), Math.atan2(LEAP_HIGH * 4 * (1 - 2 * f), Math.hypot(dx, dz)), 'YZX');
-      }
-      [from, to].forEach(([x, z], end) => {
-        const age = (since - end * LEAP_TIME) / SPLASH;
-        const on = age > 0 && age < 1;
-        const k = i * 2 + end;
-        dummy.rotation.set(0, 0, 0);
-        dummy.position.set(x, WATER + 0.006, z);
-        dummy.scale.setScalar(on ? 0.05 + age * 0.13 : 0.0001);
-        if (on) dummy.scale.y = 0.05 * (1 - age);
-        dummy.updateMatrix();
-        ripples.current?.setMatrixAt(k, dummy.matrix);
-        for (let d = 0; d < DROPS; d++) {
-          const a = (d / DROPS) * Math.PI * 2 + k;
-          const h = 0.75 * age - 1.1 * age * age;
-          dummy.position.set(x + Math.cos(a) * age * 0.17, WATER + h, z + Math.sin(a) * age * 0.17);
-          dummy.scale.setScalar(on && h > 0 ? 0.02 : 0.0001);
-          dummy.updateMatrix();
-          drops.current?.setMatrixAt(k * DROPS + d, dummy.matrix);
-        }
-      });
+    const since = t % HUNT_EVERY;
+    const [rise, from, to] = HUNTS[Math.floor(t / HUNT_EVERY) % HUNTS.length];
+    if (stalk.current) {
+      const f = since / FIN_TIME;
+      stalk.current.visible = f < 1;
+      stalk.current.position.set(rise[0] + (from[0] - rise[0]) * f, WATER - 0.21 + 0.16 * Math.min(1, Math.sin(Math.PI * Math.min(1, f)) * 3), rise[1] + (from[1] - rise[1]) * f);
+      stalk.current.rotation.y = -Math.atan2(from[1] - rise[1], from[0] - rise[0]) + wobble(Math.sin(t * 5)) * 0.08;
     }
+    const leap = since - FIN_TIME;
+    const [dx, dz] = [to[0] - from[0], to[1] - from[1]];
+    if (shark.current) {
+      const f = leap / LEAP_TIME;
+      shark.current.visible = f > 0 && f < 1;
+      // up and over: it points the way it is going
+      shark.current.position.set(from[0] + dx * f, WATER - LEAP_DEEP + LEAP_HIGH * 4 * f * (1 - f), from[1] + dz * f);
+      shark.current.rotation.set(0, -Math.atan2(dz, dx), Math.atan2(LEAP_HIGH * 4 * (1 - 2 * f), Math.hypot(dx, dz)), 'YZX');
+    }
+    [SURFACE, 1 - SURFACE].forEach((share, k) => {
+      const age = (leap - share * LEAP_TIME) / SPLASH;
+      const on = age > 0 && age < 1;
+      const [x, z] = [from[0] + dx * share, from[1] + dz * share];
+      dummy.rotation.set(0, 0, 0);
+      dummy.position.set(x, WATER + 0.006, z);
+      dummy.scale.setScalar(on ? 0.06 + age * 0.15 : 0.0001);
+      if (on) dummy.scale.y = 0.06 * (1 - age);
+      dummy.updateMatrix();
+      ripples.current?.setMatrixAt(k, dummy.matrix);
+      for (let d = 0; d < DROPS; d++) {
+        const a = (d / DROPS) * Math.PI * 2 + k;
+        const h = (1 + (d % 3) * 0.25) * (0.95 * age - 1.3 * age * age);
+        dummy.position.set(x + Math.cos(a) * age * 0.2, WATER + h, z + Math.sin(a) * age * 0.2);
+        dummy.scale.setScalar(on && h > 0 ? 0.02 + (d % 2) * 0.01 : 0.0001);
+        dummy.updateMatrix();
+        drops.current?.setMatrixAt(k * DROPS + d, dummy.matrix);
+      }
+    });
     if (ripples.current) ripples.current.instanceMatrix.needsUpdate = true;
     if (drops.current) drops.current.instanceMatrix.needsUpdate = true;
   });
@@ -328,25 +351,32 @@ export function SeaTerminal({ accent }: { accent: string }) {
           <Cyl r={0.088} h={0.07} at={[0.89, 0.77, 0]} color={DARK} shadow={false} />
         </Static>
       </group>
-      {Array.from({ length: FISHES }, (_, i) => (
-        <group
-          key={i}
-          visible={false}
-          ref={(el) => {
-            fish.current[i] = el;
-          }}
-        >
-          <Static moving single>
-            <mesh geometry={FISH} material={mat('#dfe8ec')} castShadow />
-            <Box size={[0.09, 0.05, 0.012]} at={[0, 0.055, 0]} rot={[0, 0, 0.25]} color="#7fa3b5" shadow={false} />
-            {[-1, 1].map((side) => (
-              <Ball key={side} r={0.011} at={[0.125, 0.018, side * 0.027]} color={DARK} shadow={false} />
-            ))}
-          </Static>
-        </group>
-      ))}
-      <Many ref={ripples} args={[RIPPLE, mat(FOAM), FISHES * 2]} frustumCulled={false} />
-      <Many ref={drops} args={[GEO.ball, mat(FOAM), FISHES * 2 * DROPS]} frustumCulled={false} />
+      {/* all that shows of the shark until it leaps: its fin */}
+      <group ref={stalk} visible={false}>
+        <Static moving single cast={false}>
+          <mesh geometry={BACK_FIN} material={mat(SHARK_GREY)} />
+        </Static>
+      </group>
+      <group ref={shark} visible={false}>
+        <Static moving single>
+          <mesh geometry={SHARK_BACK} material={mat(SHARK_GREY)} />
+          <mesh geometry={SHARK_BELLY} material={mat(WHITE)} />
+          <mesh geometry={BACK_FIN} material={mat(SHARK_GREY)} />
+          <mesh geometry={TAIL_FIN} material={mat(SHARK_GREY)} />
+          {[-1, 1].map((side) => (
+            <group key={side}>
+              <mesh geometry={SIDE_FIN} material={mat(SHARK_GREY)} position={[0, -0.03, side * 0.045]} rotation={[side * (Math.PI / 2 + 0.35), 0, 0]} />
+              <Ball r={0.011} at={[0.235, 0.016, side * 0.046]} color="#1d2429" shadow={false} />
+              {[0.13, 0.155, 0.18].map((x) => (
+                <Box key={x} size={[0.007, 0.05, 0.01]} at={[x, -0.02, side * 0.066]} color={DARK} shadow={false} />
+              ))}
+              <Box size={[0.06, 0.008, 0.012]} at={[0.235, -0.024, side * 0.043]} rot={[0, side * 0.35, 0.12]} color="#7c3038" shadow={false} />
+            </group>
+          ))}
+        </Static>
+      </group>
+      <Many ref={ripples} args={[RIPPLE, mat(FOAM), 2]} frustumCulled={false} />
+      <Many ref={drops} args={[GEO.ball, mat(FOAM), 2 * DROPS]} frustumCulled={false} />
       <Many ref={oil} args={[GEO.ball, mat(ORANGE), PULSES]} frustumCulled={false} />
       <Many ref={waves} args={[CURL, mat(FOAM), CURLS]} frustumCulled={false} />
     </>
