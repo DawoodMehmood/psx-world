@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { lotCenter, STATUE_AT } from '../src/config/layout';
 import { SECTORS } from '../src/config/sectors';
-import { createVisit, statueLine, statueNear, visit } from '../src/sound/statues';
+import { createVisit, statueLine, statueNear, takesOf, visit } from '../src/sound/statues';
 
 const seeded = () => {
   let s = 7;
@@ -17,7 +17,8 @@ function stay(v: ReturnType<typeof createVisit>, l: { x: number; z: number; zoom
 
 describe('what the statues say', () => {
   it('has a clean line for each animal in each market', () => {
-    const lines = (['bull', 'bear'] as const).flatMap((statue) => ([-1, 0, 1] as const).map((lead) => statueLine(statue, lead, 24000, seeded())));
+    const lines = (['bull', 'bear'] as const).flatMap((statue) => ([-1, 0, 1] as const).flatMap((lead) => Array.from({ length: takesOf(statue, lead) }, (_, take) => statueLine(statue, lead, 24000, take, seeded()))));
+    expect(lines).toHaveLength(7);
     for (const line of lines) {
       expect(line.every(Number.isFinite)).toBe(true);
       const peak = line.reduce((most, s) => Math.max(most, Math.abs(s)), 0);
@@ -27,7 +28,7 @@ describe('what the statues say', () => {
       expect(Math.abs(line[0])).toBeLessThan(0.01);
       expect(Math.max(...line.slice(-240).map(Math.abs))).toBeLessThan(0.01);
     }
-    expect(new Set(lines.map((l) => l.length)).size).toBe(lines.length);
+    expect(new Set(lines.map((l) => l.slice(0, 48000).join())).size).toBe(lines.length);
   });
 });
 

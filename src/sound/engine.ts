@@ -2,7 +2,7 @@ import type { EventType, Lead } from '../engine/types';
 import { loudness, type Cue } from './cues';
 import { herdLoop, siteLoop, type SoundId } from './loops';
 import { SOUNDS, type Heard } from './spatial';
-import { statueLine, type Statue } from './statues';
+import { statueLine, takesOf, type Statue } from './statues';
 
 /*
  * All sound is synthesized here with Web Audio: there are no audio files.
@@ -124,6 +124,7 @@ export function createEngine(ctx: BaseAudioContext): Engine {
 
   /** What the statues can say, each drawn the first time it is needed. */
   const lines = new Map<string, AudioBuffer>();
+  let laughs = 0;
   let speaking: { source: AudioBufferSourceNode; gain: GainNode } | null = null;
   const hush = () => {
     if (!speaking) return;
@@ -159,10 +160,12 @@ export function createEngine(ctx: BaseAudioContext): Engine {
     },
     say: (statue, lead) => {
       hush();
-      const key = `${statue} ${lead}`;
+      const takes = takesOf(statue, lead);
+      const take = takes > 1 ? laughs++ % takes : 0;
+      const key = `${statue} ${lead} ${take}`;
       let line = lines.get(key);
       if (!line) {
-        const drawn = statueLine(statue, lead, LOOP_RATE);
+        const drawn = statueLine(statue, lead, LOOP_RATE, take);
         line = ctx.createBuffer(1, drawn.length, LOOP_RATE);
         line.getChannelData(0).set(drawn);
         lines.set(key, line);

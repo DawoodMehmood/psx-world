@@ -163,8 +163,8 @@ const hum = (rate: number, random: Random) =>
 type Ha = [number, number, number, number];
 /**
  * "Ha ha ha": the mouth stays open and the pitch flat, since closing or sliding
- * makes it "ao", and the breath between them is heard, since silence there
- * drops the "h".
+ * makes it "ao". Each stops short, and a strong puff of breath leads into the
+ * next: too weak, or run on from the last one, and the "h" is not heard.
  */
 const laugh = (rate: number, random: Random, seconds: number, has: Ha[]) => {
   /** How far an "ah" is on at time `t`: quickly in, a little slower out. */
@@ -177,12 +177,12 @@ const laugh = (rate: number, random: Random, seconds: number, has: Ha[]) => {
     },
     open: () => 1,
     buzz: (q) => on(nearest(q * seconds), q * seconds),
-    breath: (q) => 0.12 + 0.36 * (1 - on(nearest(q * seconds), q * seconds)),
-    bright: 0.6,
+    breath: (q) => 0.08 + 0.95 * (1 - on(nearest(q * seconds), q * seconds)),
+    bright: 0.8,
     loud: (q) => {
       const t = q * seconds;
       const [start, length, , level] = nearest(t);
-      return level * smooth((t - start + 0.1) / 0.05) * (1 - smooth((t - start - length - 0.03) / 0.12));
+      return level * smooth((t - start + 0.1) / 0.07) * (1 - smooth((t - start - length) / 0.035));
     },
     mouth: [[700, 700, 110, 1, 1], [1180, 1180, 130, 1.1, 1.1], [2450, 2450, 200, 0.6, 0.6], [3400, 3400, 260, 0.7, 0.7]],
     rough: 0.08,
@@ -191,12 +191,16 @@ const laugh = (rate: number, random: Random, seconds: number, has: Ha[]) => {
   });
 };
 
-const BELLY: Ha[] = [
-  [0.12, 0.15, 165, 1], [0.35, 0.12, 158, 0.95], [0.56, 0.12, 150, 0.95], [0.77, 0.12, 142, 0.9], [0.98, 0.13, 134, 0.85], [1.2, 0.13, 126, 0.75],
-  [1.75, 0.15, 142, 0.9], [2.02, 0.15, 130, 0.8], [2.31, 0.16, 119, 0.7], [2.64, 0.2, 108, 0.6],
+/** The bear's two laughs, taken in turn: from the belly, and slow and gloating like a villain. */
+const LAUGHS: Ha[][] = [
+  [
+    [0.12, 0.13, 165, 1], [0.38, 0.11, 158, 0.95], [0.62, 0.11, 150, 0.95], [0.86, 0.11, 142, 0.9], [1.1, 0.12, 134, 0.85], [1.35, 0.12, 126, 0.75],
+    [1.95, 0.14, 142, 0.9], [2.25, 0.14, 130, 0.8], [2.57, 0.15, 119, 0.7], [2.93, 0.19, 108, 0.6],
+  ],
+  [[0.12, 0.22, 128, 0.9], [0.62, 0.22, 128, 0.95], [1.12, 0.24, 124, 1], [1.7, 0.14, 138, 0.95], [1.99, 0.14, 130, 0.9], [2.28, 0.14, 122, 0.85], [2.58, 0.38, 112, 0.8]],
 ];
 
-type Draw = (rate: number, random: Random, out: Float32Array) => void;
+type Draw = (rate: number, random: Random, out: Float32Array, take: number) => void;
 
 /** Seconds, and what to draw, by who leads: the bear (-1), nobody (0) or the bull (1). */
 const LINES: Record<Statue, Record<Lead, [number, Draw]>> = {
@@ -212,7 +216,7 @@ const LINES: Record<Statue, Record<Lead, [number, Draw]>> = {
     }],
   },
   bear: {
-    [-1]: [3.4, (rate, random, out) => add(out, rate, 0, laugh(rate, random, 3.4, BELLY), 0.6)],
+    [-1]: [3.7, (rate, random, out, take) => add(out, rate, 0, laugh(rate, random, 3.7, LAUGHS[take % LAUGHS.length]), 0.6)],
     [0]: [1.8, (rate, random, out) => add(out, rate, 0.05, hum(rate, random), 0.55)],
     [1]: [8.5, (rate, random, out) => {
       add(out, rate, 0.05, voice(rate, 2.7, random, {
@@ -249,11 +253,14 @@ const LINES: Record<Statue, Record<Lead, [number, Draw]>> = {
   },
 };
 
+/** How many different ways a statue has of saying it. */
+export const takesOf = (statue: Statue, lead: Lead) => (statue === 'bear' && lead === -1 ? LAUGHS.length : 1);
+
 /** What a statue says when the market is led by `lead`. */
-export function statueLine(statue: Statue, lead: Lead, rate: number, random: Random = Math.random): Float32Array {
+export function statueLine(statue: Statue, lead: Lead, rate: number, take = 0, random: Random = Math.random): Float32Array {
   const [seconds, draw] = LINES[statue][lead];
   const out = new Float32Array(Math.floor(seconds * rate));
-  draw(rate, random, out);
+  draw(rate, random, out, take);
   return out;
 }
 
