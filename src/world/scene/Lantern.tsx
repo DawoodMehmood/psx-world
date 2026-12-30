@@ -135,8 +135,8 @@ export function Lantern({ color }: { color: string }) {
           <Rope from={[0.08, 1.26, 0]} to={[0.18, 1.02, 0]} r={0.045} color={DARK} />
           <Cyl r={0.11} h={0.14} at={[0.34, 1.03, 0]} color={RED} low />
         </group>
-        {/* a box of matches, one of them used */}
-        <group position={[2.15, 0.14, 1.75]} rotation={[0, -0.35, 0]}>
+        {/* a box of matches, one of them used, clear of the lamp post in front */}
+        <group position={[2.45, 0.14, -0.05]} rotation={[0, 0.2, 0]}>
           <Box size={[1.15, 0.34, 0.72]} color="#e9b83a" />
           <Box size={[1.17, 0.2, 0.74]} at={[0, 0.07, 0]} color="#7a3b24" shadow={false} />
           <Box size={[0.62, 0.02, 0.4]} at={[0, 0.34, 0]} color={RED} shadow={false} />
@@ -147,8 +147,8 @@ export function Lantern({ color }: { color: string }) {
               <Ball r={0.052} at={[-0.88, 0.32, z]} color={RED} shadow={false} />
             </group>
           ))}
-          <Rope from={[-0.6, 0.05, 0.75]} to={[0.45, 0.05, 0.98]} r={0.045} color="#e3c48f" shadow />
-          <Ball r={0.08} at={[0.47, 0.07, 0.985]} color="#2c2a28" shadow={false} />
+          <Rope from={[-0.95, 0.05, 1.0]} to={[0.05, 0.05, 0.72]} r={0.045} color="#e3c48f" shadow />
+          <Ball r={0.08} at={[0.07, 0.07, 0.715]} color="#2c2a28" shadow={false} />
         </group>
       </Static>
       <group ref={flame} position={[0, 2.02, 0]}>
