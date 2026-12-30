@@ -41,7 +41,9 @@ interface Voice {
   mouth: [number, number, number, number, number][];
   /** How much weaker every other beat of the throat is. */
   rough?: number;
-  breath?: number;
+  /** Breath in the voice, steady or over the sound's length, and how bright it is (0–1). */
+  breath?: number | ((q: number) => number);
+  bright?: number;
   /** How much the throat buzzes (0–1): 0 is only breath, as in an "h". */
   buzz?: (q: number) => number;
   /** Unsteadiness of the pitch, and a regular waver of it with its speed in Hz. */
@@ -57,10 +59,10 @@ interface Voice {
 /** A throat behind a mouth: a buzz shaped by a few resonances. Its loudest point is 1. */
 function voice(rate: number, seconds: number, random: Random, v: Voice): Float32Array {
   const out = new Float32Array(Math.floor(seconds * rate));
-  const { rough = 0, breath = 0, buzz = () => 1, shake = 0.006, quaver = 0, quaverHz = 5.5, lips = 0.93, soft = 9000 } = v;
+  const { rough = 0, breath = 0, bright = 0.12, buzz = () => 1, shake = 0.006, quaver = 0, quaverHz = 5.5, lips = 0.93, soft = 9000 } = v;
   const step = TUNED / rate;
   const dull = 1 - Math.exp((-TAU * soft) / rate);
-  const airy = 1 - 0.88 ** step;
+  const airy = 1 - (1 - bright) ** step;
   const hold = 1 - (1 - lips) * step;
   const parts = v.mouth.map((m) => ({ m, ring: Math.exp((-Math.PI * m[2]) / rate), y1: 0, y2: 0 }));
   let turn = 0;
@@ -80,7 +82,7 @@ function voice(rate: number, seconds: number, random: Random, v: Voice): Float32
     }
     const open = v.open(q);
     air += (random() * 2 - 1 - air) * airy;
-    s1 += ((1 - 2 * turn) * (odd ? 1 - rough : 1) * buzz(q) + air * breath - s1) * dull;
+    s1 += ((1 - 2 * turn) * (odd ? 1 - rough : 1) * buzz(q) + air * (typeof breath === 'number' ? breath : breath(q)) - s1) * dull;
     s2 += (s1 - s2) * dull;
     let sum = 0;
     for (const p of parts) {
@@ -157,20 +159,42 @@ const hum = (rate: number, random: Random) =>
     soft: 4000,
   });
 
-/** One "ha": a puff of breath, then a wide open "ah" that falls away. */
-const ha = (rate: number, random: Random, hz: number, seconds: number) => {
-  const puff = 0.07 / seconds;
+/** Each "ha": when its "ah" starts, how long it lasts, its pitch and its loudness. */
+type Ha = [number, number, number, number];
+/**
+ * "Ha ha ha": the mouth stays open and the pitch flat, since closing or sliding
+ * makes it "ao", and the breath between them is heard, since silence there
+ * drops the "h".
+ */
+const laugh = (rate: number, random: Random, seconds: number, has: Ha[]) => {
+  /** How far an "ah" is on at time `t`: quickly in, a little slower out. */
+  const on = ([start, length]: Ha, t: number) => smooth((t - start) / 0.025) * (1 - smooth((t - start - length) / 0.04));
+  const nearest = (t: number) => has[Math.max(0, has.filter((h) => t >= h[0] - 0.1).length - 1)];
   return voice(rate, seconds, random, {
-    pitch: path([[0, hz], [puff + 0.12, hz * 1.12], [1, hz * 0.78]]),
-    open: path([[0, 0.7], [puff + 0.1, 1], [1, 0.45]]),
-    loud: path([[0, 0], [puff * 0.6, 0.55], [puff + 0.1, 1], [puff + 0.35, 0.75], [1, 0]]),
-    buzz: (q) => smooth((q - puff * 0.7) / 0.08),
-    mouth: [[480, 720, 110, 1, 1.2], [950, 1150, 130, 0.7, 1.6], [2400, 2500, 260, 0.2, 0.7]],
-    rough: 0.1,
-    breath: 1.1,
-    soft: 6000,
+    pitch: (q) => {
+      const [start, length, hz] = nearest(q * seconds);
+      return hz * (1 - 0.05 * smooth((q * seconds - start) / length));
+    },
+    open: () => 1,
+    buzz: (q) => on(nearest(q * seconds), q * seconds),
+    breath: (q) => 0.12 + 0.36 * (1 - on(nearest(q * seconds), q * seconds)),
+    bright: 0.6,
+    loud: (q) => {
+      const t = q * seconds;
+      const [start, length, , level] = nearest(t);
+      return level * smooth((t - start + 0.1) / 0.05) * (1 - smooth((t - start - length - 0.03) / 0.12));
+    },
+    mouth: [[700, 700, 110, 1, 1], [1180, 1180, 130, 1.1, 1.1], [2450, 2450, 200, 0.6, 0.6], [3400, 3400, 260, 0.7, 0.7]],
+    rough: 0.08,
+    soft: 7000,
+    lips: 0.85,
   });
 };
+
+const BELLY: Ha[] = [
+  [0.12, 0.15, 165, 1], [0.35, 0.12, 158, 0.95], [0.56, 0.12, 150, 0.95], [0.77, 0.12, 142, 0.9], [0.98, 0.13, 134, 0.85], [1.2, 0.13, 126, 0.75],
+  [1.75, 0.15, 142, 0.9], [2.02, 0.15, 130, 0.8], [2.31, 0.16, 119, 0.7], [2.64, 0.2, 108, 0.6],
+];
 
 type Draw = (rate: number, random: Random, out: Float32Array) => void;
 
@@ -188,14 +212,7 @@ const LINES: Record<Statue, Record<Lead, [number, Draw]>> = {
     }],
   },
   bear: {
-    [-1]: [3.8, (rate, random, out) => {
-      // HA ha ha ha ha, a breath, and three slower ones as it runs out: [start, length, pitch, loudness]
-      const laugh: [number, number, number, number][] = [
-        [0.05, 0.34, 172, 1], [0.38, 0.24, 160, 0.85], [0.61, 0.24, 152, 0.85], [0.84, 0.24, 143, 0.8], [1.07, 0.3, 132, 0.75],
-        [1.72, 0.3, 146, 0.8], [2.05, 0.32, 128, 0.7], [2.42, 0.85, 112, 0.65],
-      ];
-      for (const [at, length, hz, level] of laugh) add(out, rate, at, ha(rate, random, hz, length), 0.62 * level);
-    }],
+    [-1]: [3.4, (rate, random, out) => add(out, rate, 0, laugh(rate, random, 3.4, BELLY), 0.6)],
     [0]: [1.8, (rate, random, out) => add(out, rate, 0.05, hum(rate, random), 0.55)],
     [1]: [8.5, (rate, random, out) => {
       add(out, rate, 0.05, voice(rate, 2.7, random, {
