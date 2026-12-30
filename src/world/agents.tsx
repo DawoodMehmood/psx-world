@@ -510,6 +510,42 @@ export function FuelTruck(props: { cab: string; accent: string; fuel: Fuel; __sr
   );
 }
 
+/** Gas under pressure rides in a round tank with domed ends, with no flat face for it to push on. */
+const GAS_TANK = new LatheGeometry(
+  [[0, -0.86], [0.15, -0.84], [0.28, -0.76], [0.36, -0.64], [0.385, -0.5], [0.385, 0.5], [0.36, 0.64], [0.28, 0.76], [0.15, 0.84], [0, 0.86]].map(([r, x]) => new Vector2(r, x)),
+  18,
+).rotateZ(-Math.PI / 2);
+/** The flame on its side, one unit tall. */
+const GAS_MARK = new LatheGeometry([[0, 0], [0.7, 0.06], [1, 0.24], [0.82, 0.46], [0.42, 0.74], [0, 1]].map(([r, y]) => new Vector2(r, y)), 8);
+
+/** Gas truck of a refinery, nose along +x: a plain white tank with domed ends on two cradles, one valve on top, and a flame on its side. */
+export function GasTruck(props: { cab: string; __src?: string }) {
+  const { cab, __src } = useDraft(props);
+  return (
+    <group userData={__src ? { src: __src } : undefined}>
+      <Static moving single>
+        <Box size={[2.3, 0.18, 0.8]} at={[0, 0.26, 0]} color="#454e56" />
+        <Box size={[0.58, 0.78, 0.8]} at={[0.88, 0.44, 0]} color={cab} rounded={0.08} />
+        <Box size={[0.08, 0.3, 0.6]} at={[1.18, 0.82, 0]} color="#cfe9f7" shadow={false} />
+        <mesh geometry={GAS_TANK} material={mat('#ffffff')} position={[-0.35, 0.88, 0]} castShadow receiveShadow />
+        {[-0.8, 0.1].map((x) => (
+          <Box key={x} size={[0.12, 0.24, 0.66]} at={[x, 0.42, 0]} color="#5b656d" shadow={false} />
+        ))}
+        <Cyl r={0.1} h={0.12} at={[-0.35, 1.23, 0]} color="#5b656d" low shadow={false} />
+        {[-1, 1].map((s) => (
+          <group key={s} position={[-0.35, 0.74, s * 0.375]}>
+            <mesh geometry={GAS_MARK} material={mat('#e8641f')} scale={[0.12, 0.34, 0.03]} />
+            <mesh geometry={GAS_MARK} material={mat('#ffd23f')} position={[0, 0.02, s * 0.012]} scale={[0.065, 0.18, 0.03]} />
+          </group>
+        ))}
+        {[-0.85, -0.4, 0.85].map((x) => (
+          <Cyl key={x} r={0.2} h={0.9} at={[x, 0.2, 0]} rot={[Math.PI / 2, 0, 0]} color="#2c2c34" low center shadow={false} />
+        ))}
+      </Static>
+    </group>
+  );
+}
+
 /** Flatbed of a sugar mill, nose along +x, stacked with sacks of sugar. */
 export function SugarTruck(props: { cab: string; accent: string; __src?: string }) {
   const { cab, accent, __src } = useDraft(props);

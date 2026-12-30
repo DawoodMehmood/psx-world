@@ -82,6 +82,7 @@ Re-measure the same scenario after every optimization, and record the new baseli
 ## Rules of thumb
 - New repeated things (people, cars, trees, lamps, particles) use instancing from the start: `<Many>`, not `<instancedMesh>`. A single moving shape is a `<Lone>`, a moving thing of several parts goes in `<Static moving single>`. All three are drawn together city-wide. A glowing `<Many>` cannot tint its copies: use a white one without glow, or its own material.
 - Share geometries and materials; never create them inside render or `useFrame`.
+- Anything that bends (hose, pipe, rope, handle) is one smooth piece: `Bend` in `kit.tsx`, never a chain of `Rope`s, whose joints gape. A body that flows into another part (a duck and its tail, a plane and its nose) is one shape too.
 - No new shadow casters for small props.
 - A change that raises draw calls or triangles noticeably needs a stated reason.
 - Phones use the same view as desktop, but they must stay playable: performance matters, responsive layout work does not.

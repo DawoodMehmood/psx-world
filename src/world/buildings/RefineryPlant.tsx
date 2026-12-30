@@ -4,7 +4,7 @@ import { LatheGeometry, MeshStandardMaterial, Object3D, Vector2, type Group, typ
 import { SITE_TIERS, type Refinery } from '../../config/companies';
 import { HEALTH } from '../../engine/types';
 import { crewMax } from '../../engine/visual';
-import { FuelTruck, Worker, Workers, type Lane } from '../agents';
+import { FuelTruck, GasTruck, Worker, Workers, type Lane } from '../agents';
 import { wobble } from '../calm';
 import { dropMark } from '../dropMark';
 import { UpgradeSite } from '../construction/UpgradeSite';
@@ -58,7 +58,7 @@ const SAFETY = '#f2c230';
 const WATER = '#5bb8dc';
 const [BITUMEN, DIESEL, JET, PETROL, GAS] = LAYERS.map((l) => l.color);
 /** What the tankers in the bays carry. */
-const LOADS = [PETROL, DIESEL, JET, PETROL, BITUMEN, DIESEL, JET];
+const LOADS = [PETROL, DIESEL, GAS, PETROL, BITUMEN, JET, GAS];
 
 const GLASS = new MeshStandardMaterial({ color: '#e6f6fa', transparent: true, opacity: 0.22, depthWrite: false, roughness: 0.3, flatShading: true });
 /** A tongue of flame, one unit tall from its foot: round low down, drawn to a point. */
@@ -210,8 +210,8 @@ export function RefineryPlant(props: ArchetypeProps) {
           {!open.includes(z) && <ClosedBay z={z} />}
         </Static>
       ))}
-      {/* each tanker's bands are the color of the fuel it carries */}
-      <BayVehicles bays={open} vehicle={(i) => <FuelTruck cab={accent} accent={LOADS[i % LOADS.length]} fuel="petrol" />} />
+      {/* each tanker's bands are the color of the fuel it carries; gas has a truck of its own */}
+      <BayVehicles bays={open} vehicle={(i) => (LOADS[i % LOADS.length] === GAS ? <GasTruck cab={accent} /> : <FuelTruck cab={accent} accent={LOADS[i % LOADS.length]} fuel="petrol" />)} />
 
       <Slots designs={SLOTS} props={props} />
 
