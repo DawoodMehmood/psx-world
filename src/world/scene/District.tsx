@@ -1,3 +1,4 @@
+import { Plinth } from './Plinth';
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { BufferGeometry, CatmullRomCurve3, Color, CylinderGeometry, ExtrudeGeometry, Float32BufferAttribute, MeshBasicMaterial, MeshStandardMaterial, Object3D, Path, Shape, TorusGeometry, TubeGeometry, Vector3, type Group, type InstancedMesh } from 'three';
@@ -22,7 +23,7 @@ import { NoteCounter } from './NoteCounter';
 import { GurMaker } from './GurMaker';
 import { Lantern } from './Lantern';
 import { OilGusher } from './OilGusher';
-import { LAMP_H, LAMPS } from './parkPlan';
+import { LAMP_H, LAMPS, PLINTH } from './parkPlan';
 
 /*
  * A district's shared life (SPEC §11), in its park: a landmark that works
@@ -237,25 +238,22 @@ function ThreadSpool({ color }: { color: string }) {
   });
   return (
     <group>
-      {/* two buttons: one with its inner edge up on the plinth, and a smaller one leaning on it */}
+      {/* two buttons: one lying on the paving, and a smaller one leaning on it */}
       <Static>
+        <Plinth edge="#c9bda9" top="#e6dccb" />
         <group rotation={[0, FACING + 0.5, 0]}>
-          <group position={[0, 0.12, 2.22]} rotation={[0.16, 0, 0]} scale={0.75}>
+          <group position={[0, PLINTH.top, 1.86]} scale={0.6}>
             <SewingButton paint="#35b3ad" edge="#4cc7c0" />
           </group>
-          <group position={[-0.85, 0.16, 2.5]} rotation={[0, -1.25, 0]}>
-            <group rotation={[0.31, 0, 0]} scale={0.525}>
+          <group position={[-0.76, PLINTH.top + 0.08, 1.72]} rotation={[0, -1.25, 0]}>
+            <group rotation={[0.22, 0, 0]} scale={0.45}>
               <SewingButton paint="#eeb23c" edge="#f7c75c" />
             </group>
           </group>
         </group>
       </Static>
       {/* low enough to leave the district's sign behind it readable */}
-      <group scale={0.86}>
-        <Static>
-          <Cyl r={2.15} h={0.2} color="#c9bda9" />
-          <Cyl r={1.85} h={0.2} at={[0, 0.2, 0]} color="#e6dccb" />
-        </Static>
+      <group position={[0, PLINTH.top - 0.4 * 0.86, 0]} scale={0.86}>
         <group ref={spool} position={[0, 0.4, 0]}>
           <Static moving>
             <Cyl r={1.6} h={0.34} color="#c99a5b" />
@@ -327,9 +325,12 @@ function CookingPot({ color }: { color: string }) {
     m.instanceMatrix.needsUpdate = true;
   });
   return (
-    <group>
+    <>
       <Static>
-        <Cyl r={2.05} h={0.14} color="#a59a8b" />
+        <Plinth edge="#8f8578" top="#a59a8b" />
+      </Static>
+    <group position={[0, PLINTH.top - 0.14, 0]}>
+      <Static>
         {/* the fire: four thick logs, their pale cut ends well out past the pot, and a few odd stones */}
         {LOGS.map(([a, reach, r, y], i) => (
           <group key={i} position={[(Math.cos(a) * (reach + LOG_FROM)) / 2, y, (Math.sin(a) * (reach + LOG_FROM)) / 2]} rotation={[0, -a, 0]}>
@@ -378,6 +379,7 @@ function CookingPot({ color }: { color: string }) {
       </group>
       <Many ref={steam} args={[GEO.blob, mat('#fbfbf8', 0.12), POT_PUFFS]} frustumCulled={false} />
     </group>
+    </>
   );
 }
 
@@ -448,8 +450,7 @@ function BigComputer({ color }: { color: string }) {
   return (
     <group>
       <Static>
-        <Cyl r={2.05} h={0.14} color="#c9bda4" />
-        <Cyl r={1.95} h={0.14} at={[0, 0.14, 0]} color="#eee5d2" />
+        <Plinth edge="#c9bda4" top="#eee5d2" />
       </Static>
       <group rotation={[0, FACING, 0]}>
         <Static>
@@ -487,8 +488,7 @@ function MortarPestle({ color }: { color: string }) {
   return (
     <group>
       <Static>
-        <Cyl r={2.05} h={0.14} color="#b9c4bd" />
-        <Cyl r={1.7} h={0.14} at={[0, 0.14, 0]} color="#dfe6e1" />
+        <Plinth edge="#b9c4bd" top="#dfe6e1" />
         {/* a foot, a waist, a round bowl and a thick lip */}
         <Cyl r={0.98} h={0.2} at={[0, 0.28, 0]} color={stone} />
         <Cyl r={0.62} h={0.36} at={[0, 0.48, 0]} color="#dde2dd" />
@@ -618,8 +618,7 @@ function Anvil({ color }: { color: string }) {
   return (
     <group>
       <Static>
-        <Cyl r={2.05} h={0.14} color="#b4b9b4" />
-        <Cyl r={1.75} h={0.14} at={[0, 0.14, 0]} color="#dcdfdb" />
+        <Plinth edge="#b4b9b4" top="#dcdfdb" />
         {/* a log for a block, with two hoops */}
         <Cyl r={1.3} h={0.9} at={[0, 0.28, 0]} color="#a37444" />
         <Cyl r={1.17} h={0.02} at={[0, 1.17, 0]} color="#c99a63" shadow={false} />
@@ -690,9 +689,8 @@ function GiantPump({ color }: { color: string }) {
   return (
     <group>
       <Static>
-        <Cyl r={2.05} h={0.14} color="#c2bcb0" />
-        <Cyl r={1.79} h={0.1} at={[0, 0.14, 0]} color={color} shadow={false} />
-        <Cyl r={1.75} h={0.14} at={[0, 0.14, 0]} color="#e2ded4" />
+        <Plinth edge="#c2bcb0" top="#e2ded4" />
+        <Cyl r={PLINTH.floor + 0.04} h={0.1} at={[0, 0.14, 0]} color={color} shadow={false} />
         <group rotation={[0, Math.PI / 4, 0]}>
           <group position={[-0.45, 0.28, 0]}>
             <Box size={[1.6, 0.22, 1.15]} color="#5b656d" />

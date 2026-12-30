@@ -1,3 +1,5 @@
+import { PLINTH } from './parkPlan';
+import { Plinth } from './Plinth';
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { BufferGeometry, Color, Float32BufferAttribute, LatheGeometry, Object3D, TorusGeometry, Vector2, type Group, type InstancedMesh } from 'three';
@@ -106,8 +108,7 @@ export function ConcreteMixer({ color }: { color: string }) {
   return (
     <group>
       <Static>
-        <Cyl r={2.25} h={0.14} color="#b0aba1" />
-        <Cyl r={1.98} h={0.14} at={[0, 0.14, 0]} color="#d6d1c6" />
+        <Plinth edge="#b0aba1" top="#d6d1c6" />
       </Static>
       <group position={[0, 0.28, 0]} rotation={[0, FACING - ASIDE, 0]}>
         <Static>
@@ -324,9 +325,12 @@ export function SackField({ color }: { color: string }) {
   });
   const sack = '#f4f1e6';
   return (
-    <group>
+    <>
       <Static>
-        <Cyl r={2.45} h={0.1} color="#d8d0bb" />
+        <Plinth edge="#c4bca6" top="#d8d0bb" />
+      </Static>
+    <group position={[0, PLINTH.top - 0.1, 0]}>
+      <Static>
         <Cyl r={FIELD.outer} h={0.16} color="#8a6238" />
         <Cyl r={FIELD.inner} h={0.2} color="#d8d0bb" />
         <group position={[0, 0.2, 0]} rotation={[0, FACING, 0]}>
@@ -387,6 +391,7 @@ export function SackField({ color }: { color: string }) {
         </group>
       </group>
     </group>
+    </>
   );
 }
 

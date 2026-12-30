@@ -1,3 +1,4 @@
+import { Plinth } from './Plinth';
 import { useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { LatheGeometry, Object3D, TorusGeometry, Vector2, type Group, type InstancedMesh } from 'three';
@@ -261,8 +262,7 @@ export function OilGusher({ color }: { color: string }) {
   return (
     <group>
       <Static>
-        <Cyl r={2.25} h={0.14} color="#b8a888" />
-        <Cyl r={1.98} h={0.14} at={[0, 0.14, 0]} color="#dccfb2" />
+        <Plinth edge="#b8a888" top="#dccfb2" />
       </Static>
       <group position={[0, 0.28, 0]} rotation={[0, FACING - 0.1, 0]} scale={GUSHER_SIZE}>
         <Static>

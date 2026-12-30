@@ -1,3 +1,4 @@
+import { Plinth } from './Plinth';
 import { useEffect, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { CanvasTexture, Color, ExtrudeGeometry, LatheGeometry, MeshStandardMaterial, PlaneGeometry, Shape, SRGBColorSpace, TorusGeometry, Vector2, type Group } from 'three';
@@ -159,8 +160,7 @@ export function ElectricityMeter() {
   return (
     <group>
       <Static>
-        <Cyl r={2.25} h={0.14} color="#b9b4a8" />
-        <Cyl r={1.98} h={0.14} at={[0, 0.14, 0]} color="#dcd7ca" />
+        <Plinth edge="#b9b4a8" top="#dcd7ca" />
       </Static>
       <group position={[0, 0.08, 0]} rotation={[0, FACING - 0.15, 0]}>
         <Static>

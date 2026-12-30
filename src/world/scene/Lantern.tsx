@@ -1,3 +1,4 @@
+import { Plinth } from './Plinth';
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { CatmullRomCurve3, DoubleSide, LatheGeometry, MeshBasicMaterial, MeshStandardMaterial, TorusGeometry, TubeGeometry, Vector2, Vector3, type Group } from 'three';
@@ -80,9 +81,12 @@ export function Lantern({ color }: { color: string }) {
   });
   const top = GLOBE_Y + 2.35;
   return (
-    <group rotation={[0, FACING, 0]} scale={0.9}>
+    <>
       <Static>
-        <Cyl r={3.85} h={0.14} color="#cdb892" />
+        <Plinth edge="#b9a47e" top="#cdb892" />
+      </Static>
+    <group position={[0, 0.28 - 0.14 * 0.84, 0]} rotation={[0, FACING, 0]} scale={0.84}>
+      <Static>
         <group position={[0, 0.14, 0]}>
           <mesh geometry={TANK} material={mat(RED)} castShadow receiveShadow />
           <mesh geometry={FOOT} material={mat(RED_DARK)} receiveShadow />
@@ -138,7 +142,7 @@ export function Lantern({ color }: { color: string }) {
           <Ball key={s} r={0.17} at={[s * 1.42, 4.12, 0]} color={DARK} />
         ))}
         {/* the tin the kerosene comes in, with its funnel */}
-        <group position={[-2.3, 0.14, 1.4]} rotation={[0, 0.35, 0]}>
+        <group position={[-1.86, 0.14, 1.14]} rotation={[0, 0.35, 0]}>
           <Box size={[0.95, 1.05, 0.62]} color="#4f8fc4" rounded={0.06} />
           <Box size={[0.97, 0.36, 0.64]} at={[0, 0.3, 0]} color="#f6f1e4" shadow={false} />
           <mesh geometry={TIN_MARK} material={mat('#e2a21f')} position={[0, 0.33, 0.332]} />
@@ -146,7 +150,7 @@ export function Lantern({ color }: { color: string }) {
           <Cyl r={0.11} h={0.14} at={[0.34, 1.03, 0]} color={RED} low />
         </group>
         {/* a box of matches, one of them used, clear of the lamp post in front */}
-        <group position={[2.55, 0.14, -0.05]} rotation={[0, -0.35, 0]}>
+        <group position={[2.27, 0.14, 0]} rotation={[0, -0.35, 0]} scale={0.8}>
           <Box size={[1.15, 0.36, 0.74]} color="#e9b83a" />
           <Box size={[1.17, 0.2, 0.76]} at={[0, 0.07, 0]} color="#7a3b24" shadow={false} />
           <Box size={[0.62, 0.02, 0.4]} at={[0, 0.36, 0]} color={RED} shadow={false} />
@@ -176,5 +180,6 @@ export function Lantern({ color }: { color: string }) {
         <mesh key={i} geometry={g} material={SHINE_PAINT} position={[0, GLOBE_Y, 0]} renderOrder={1} />
       ))}
     </group>
+    </>
   );
 }

@@ -1,3 +1,4 @@
+import { Plinth } from './Plinth';
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Object3D, type Group, type InstancedMesh } from 'three';
@@ -136,8 +137,7 @@ export function NoteCounter({ color }: { color: string }) {
   return (
     <group>
       <Static>
-        <Cyl r={2.25} h={0.14} color="#cfc8b8" />
-        <Cyl r={1.98} h={0.14} at={[0, 0.14, 0]} color="#e6e0d2" />
+        <Plinth edge="#cfc8b8" top="#e6e0d2" />
       </Static>
       <group position={[-0.1, 0.28, -0.19]} rotation={[0, FACING - 0.3, 0]}>
         <Static>

@@ -1,14 +1,17 @@
 /* Where things stand in every sector's park, from its middle. The camera looks from +x +z and never turns, so "behind" is toward -x -z. */
 
+/** The paving under every landmark: how far it reaches from the middle, how far its upper step does, and how high that is. A landmark and everything beside it stay within `floor`. */
+export const PLINTH = { r: 2.6, floor: 2.34, top: 0.28 };
+
 /**
  * One lamp post beside each arm of the path cross, always on the left as you walk out from the middle, so that
  * none stands in front of the landmark or behind it. In order round the park: the bunting is strung between them.
  */
 export const LAMPS: [number, number][] = [
-  [-4.6, -0.85],
-  [0.85, -4.6],
-  [4.6, 0.85],
-  [-0.85, 4.6],
+  [-4.8, -0.85],
+  [0.85, -4.8],
+  [4.8, 0.85],
+  [-0.85, 4.8],
 ];
 export const LAMP_H = 2.2;
 

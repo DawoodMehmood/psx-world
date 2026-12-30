@@ -1,3 +1,4 @@
+import { Plinth } from './Plinth';
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { ExtrudeGeometry, LatheGeometry, Shape, Vector2, type Group } from 'three';
@@ -44,8 +45,7 @@ export function AlloyWheel({ color }: { color: string }) {
   return (
     <group>
       <Static>
-        <Cyl r={2.25} h={0.14} color="#c3c7cb" />
-        <Cyl r={1.98} h={0.14} at={[0, 0.14, 0]} color="#dfe2e4" />
+        <Plinth edge="#c3c7cb" top="#dfe2e4" />
       </Static>
       <group position={[0, 0.28 + 1.945, 0]} rotation={[0, FACING - 0.1, 0]}>
         <group {...RIM}>
