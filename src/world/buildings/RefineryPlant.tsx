@@ -15,6 +15,7 @@ import { Many } from '../movers';
 import { Static } from '../Static';
 import { Airliner, BODY_Y, ENGINE_X } from './Airliner';
 import { BAY_Z, BayLines, BayVehicles, ClosedBay, isBuilt, openBays, runningCount, Slots, TankLabel, TIER_BAYS, TrafficCone, upgradeDone, Weeds, type SlotDesign } from './shared';
+import { SeaTerminal } from './SeaTerminal';
 import { REFINERY } from './siteFootprints';
 import { COLUMN_FOOT, columnHeight, columnLayers, LAYERS } from './sitePlan';
 import type { ArchetypeProps } from './types';
@@ -1093,7 +1094,7 @@ function KnownFor({ kind, accent }: { kind: Refinery; accent: string }) {
   return (
     <group position={[at[0], 0, at[1]]}>
       {kind === 'bitumen' && <RoadWork accent={accent} />}
-      {kind === 'crude' && <Mooring accent={accent} />}
+      {kind === 'crude' && <SeaTerminal accent={accent} />}
       {kind === 'jet' && <Refuelling accent={accent} />}
       {kind === 'oils' && <OilFilling accent={accent} />}
     </group>
@@ -1203,98 +1204,6 @@ function RoadWork({ accent }: { accent: string }) {
         </group>
       </group>
       <Many ref={steam} args={[GEO.blob, mat('#f3f1ee'), 9]} frustumCulled={false} />
-    </>
-  );
-}
-
-const BUOY: Vec3 = [-1.35, 0.1, 0.45];
-
-/** Where ships unload: crude oil runs from a tanker through a floating hose to a buoy out at sea, and from there to the tank on shore. */
-function Mooring({ accent }: { accent: string }) {
-  const motion = useMotion();
-  const ship = useRef<Group>(null);
-  const buoy = useRef<Group>(null);
-  const hose = useRef<InstancedMesh>(null);
-  const waves = useRef<InstancedMesh>(null);
-  useFrame(() => {
-    const t = motion.t;
-    if (ship.current) {
-      ship.current.position.y = 0.1 + wobble(Math.sin(t * 1.1)) * 0.03;
-      ship.current.rotation.x = wobble(Math.sin(t * 0.8)) * 0.03;
-    }
-    if (buoy.current) {
-      buoy.current.position.y = BUOY[1] + wobble(Math.sin(t * 1.6 + 1)) * 0.04;
-      buoy.current.rotation.set(wobble(Math.sin(t * 1.3)) * 0.07, 0, wobble(Math.cos(t * 1.1)) * 0.07);
-    }
-    const m = hose.current;
-    if (m) {
-      for (let i = 0; i < 13; i++) {
-        const q = i / 12;
-        dummy.position.set(-1.05 + q * 1.0, 0.13 + wobble(Math.sin(t * 1.8 + i * 0.7)) * 0.018, 0.55 + Math.sin(q * Math.PI) * 0.34 - q * 0.42);
-        dummy.rotation.set(0, 0, 0);
-        // the oil going through swells it a little, from the ship toward the buoy
-        const full = 0.066 + Math.max(0, wobble(Math.sin(t * 3 + i * 0.9))) * 0.02;
-        dummy.scale.set(full, full, full);
-        dummy.updateMatrix();
-        m.setMatrixAt(i, dummy.matrix);
-      }
-      m.instanceMatrix.needsUpdate = true;
-    }
-    const w = waves.current;
-    if (w) {
-      for (let i = 0; i < 9; i++) {
-        const q = (t * 0.1 + i * 0.29) % 1;
-        dummy.position.set(-2.0 + q * 4.0, 0.105, -0.95 + ((i * 0.618) % 1) * 2.0);
-        dummy.rotation.set(0, 0, 0);
-        dummy.scale.set(Math.max(TINY, 0.34 * Math.sin(Math.PI * q)), 0.02, 0.045);
-        dummy.updateMatrix();
-        w.setMatrixAt(i, dummy.matrix);
-      }
-      w.instanceMatrix.needsUpdate = true;
-    }
-  });
-  return (
-    <>
-      <Static>
-        <Box size={[4.6, 0.07, 2.5]} color="#e3d2a0" shadow={false} />
-        <Box size={[4.35, 0.05, 2.28]} at={[0, 0.05, 0]} color="#2f8fc0" shadow={false} />
-        <Box size={[4.0, 0.012, 1.95]} at={[0, 0.095, 0]} color="#3f9fd0" shadow={false} />
-        {/* the pipe that brings it ashore, to the black tank */}
-        <Bend path={[[BUOY[0], 0.12, BUOY[2]], [-1.35, 0.12, -1.1], [-1.35, 0.5, -1.2], [-1.35, 0.5, -2.1]]} corner={0.14} r={0.06} color={CRUDE} shadow />
-      </Static>
-      <group ref={buoy} position={BUOY}>
-        <Static moving single>
-          <Cyl r={0.34} h={0.2} at={[0, -0.04, 0]} color="#d8372c" />
-          <Cyl r={0.27} h={0.12} at={[0, 0.16, 0]} color={SAFETY} />
-          <Cyl r={0.36} h={0.05} at={[0, 0.05, 0]} color={WHITE} shadow={false} />
-          <Cyl r={0.045} h={0.46} at={[0, 0.26, 0]} color={DARK} low />
-          <Ball r={0.085} at={[0, 0.78, 0]} color="#ffe08a" glow={0.9} shadow={false} />
-        </Static>
-      </group>
-      <group ref={ship} position={[0.95, 0.1, -0.1]} rotation={[0, 0, 0]}>
-        <Static moving single>
-          {/* the bow points at the buoy (−x) */}
-          <Box size={[1.7, 0.16, 0.74]} at={[0.15, -0.02, 0]} color="#b8382e" />
-          <Box size={[1.72, 0.24, 0.76]} at={[0.15, 0.14, 0]} color="#33424c" />
-          <group position={[-0.7, 0, 0]} rotation={[0, Math.PI / 4, 0]}>
-            <Box size={[0.54, 0.24, 0.54]} at={[0, 0.14, 0]} color="#33424c" />
-            <Box size={[0.5, 0.16, 0.5]} at={[0, -0.02, 0]} color="#b8382e" />
-          </group>
-          <Box size={[1.55, 0.03, 0.62]} at={[0.12, 0.38, 0]} color="#c46a4a" shadow={false} />
-          {/* the deck: pipes along the middle, and hatches */}
-          <Box size={[1.05, 0.06, 0.07]} at={[-0.1, 0.41, 0]} color={SAFETY} shadow={false} />
-          {[-0.45, -0.1, 0.25].flatMap((x) => [-0.19, 0.19].map((z) => <Cyl key={`${x}${z}`} r={0.08} h={0.05} at={[x, 0.41, z]} color={STEEL} low shadow={false} />))}
-          <Box size={[0.36, 0.42, 0.62]} at={[0.72, 0.38, 0]} color={WHITE} />
-          <Box size={[0.4, 0.13, 0.76]} at={[0.68, 0.8, 0]} color={WHITE} />
-          <Box size={[0.03, 0.08, 0.66]} at={[0.485, 0.82, 0]} color="#2f5a74" shadow={false} />
-          <Box size={[0.24, 0.08, 0.03]} at={[0.7, 0.5, 0.32]} color="#2f5a74" shadow={false} />
-          <Box size={[0.24, 0.08, 0.03]} at={[0.7, 0.66, 0.32]} color="#2f5a74" shadow={false} />
-          <Cyl r={0.11} h={0.32} at={[0.8, 0.92, 0]} color={accent} low />
-          <Cyl r={0.12} h={0.08} at={[0.8, 1.2, 0]} color={DARK} low shadow={false} />
-        </Static>
-      </group>
-      <Many ref={hose} args={[GEO.ball, mat('#f0802a'), 13]} frustumCulled={false} />
-      <Many ref={waves} args={[GEO.box, mat('#cfeaf6'), 9]} frustumCulled={false} />
     </>
   );
 }
