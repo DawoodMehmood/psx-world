@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { DoubleSide, LatheGeometry, MeshBasicMaterial, MeshStandardMaterial, TorusGeometry, Vector2, type Group } from 'three';
-import { Ball, Box, Cyl, Dome, mat, Rope } from '../kit';
+import { CatmullRomCurve3, DoubleSide, LatheGeometry, MeshBasicMaterial, MeshStandardMaterial, TorusGeometry, TubeGeometry, Vector2, Vector3, type Group } from 'three';
+import { Ball, Box, Cyl, Dome, mat, Rope, type Vec3 } from '../kit';
 import { wobble } from '../calm';
 import { dropMark } from '../dropMark';
 import { useMotion } from '../motion';
@@ -41,9 +41,26 @@ const LAYERS: [number, number, string, number][] = [
 ];
 /** The drop of kerosene on the tin's label. */
 const TIN_MARK = dropMark(0.1, 0.3);
+/** The tin's handle: one bent tube. */
+const TIN_HANDLE = new TubeGeometry(
+  new CatmullRomCurve3([[-0.36, 1.0], [-0.33, 1.17], [-0.22, 1.27], [-0.09, 1.285], [0.04, 1.27], [0.15, 1.17], [0.18, 1.0]].map(([x, y]) => new Vector3(x, y, 0))),
+  32,
+  0.05,
+  10,
+);
 /** Half of the wire handle: a tall hoop standing over the cap. */
 const HANDLE = new TorusGeometry(1.42, 0.065, 8, 30, Math.PI).scale(1, 1.18, 1);
 const WIRE = new TorusGeometry(1.36, 0.035, 6, 36).rotateX(Math.PI / 2);
+
+/** A match, the same in the box and out of it: its head at `at`, its stick running off along +x. */
+function Match({ at, head, turn = 0 }: { at: Vec3; head: string; turn?: number }) {
+  return (
+    <group position={at} rotation={[0, turn, 0]}>
+      <Rope from={[0, 0, 0]} to={[1, 0, 0]} r={0.04} color="#e3c48f" />
+      <Ball r={0.065} color={head} shadow={false} />
+    </group>
+  );
+}
 
 /** A giant laltain, the kerosene lantern that lit homes before electricity. The busier the sector, the higher its flame. */
 export function Lantern({ color }: { color: string }) {
@@ -130,25 +147,27 @@ export function Lantern({ color }: { color: string }) {
           <Box size={[0.95, 1.05, 0.62]} color="#4f8fc4" rounded={0.06} />
           <Box size={[0.97, 0.36, 0.64]} at={[0, 0.3, 0]} color="#f6f1e4" shadow={false} />
           <mesh geometry={TIN_MARK} material={mat('#e2a21f')} position={[0, 0.33, 0.332]} />
-          <Rope from={[-0.36, 1.02, 0]} to={[-0.22, 1.26, 0]} r={0.045} color={DARK} />
-          <Rope from={[-0.22, 1.26, 0]} to={[0.08, 1.26, 0]} r={0.045} color={DARK} />
-          <Rope from={[0.08, 1.26, 0]} to={[0.18, 1.02, 0]} r={0.045} color={DARK} />
+          <mesh geometry={TIN_HANDLE} material={mat(DARK)} castShadow />
           <Cyl r={0.11} h={0.14} at={[0.34, 1.03, 0]} color={RED} low />
         </group>
         {/* a box of matches, one of them used, clear of the lamp post in front */}
-        <group position={[2.45, 0.14, -0.05]} rotation={[0, 0.2, 0]}>
-          <Box size={[1.15, 0.34, 0.72]} color="#e9b83a" />
-          <Box size={[1.17, 0.2, 0.74]} at={[0, 0.07, 0]} color="#7a3b24" shadow={false} />
-          <Box size={[0.62, 0.02, 0.4]} at={[0, 0.34, 0]} color={RED} shadow={false} />
-          <Box size={[0.4, 0.26, 0.62]} at={[-0.72, 0.04, 0]} color="#f6f1e4" />
-          {[-0.2, -0.07, 0.06, 0.19].map((z) => (
-            <group key={z}>
-              <Box size={[0.36, 0.05, 0.06]} at={[-0.72, 0.29, z]} color="#e3c48f" shadow={false} />
-              <Ball r={0.052} at={[-0.88, 0.32, z]} color={RED} shadow={false} />
-            </group>
+        <group position={[2.55, 0.14, -0.05]} rotation={[0, -0.35, 0]}>
+          <Box size={[1.15, 0.36, 0.74]} color="#e9b83a" />
+          <Box size={[1.17, 0.2, 0.76]} at={[0, 0.07, 0]} color="#7a3b24" shadow={false} />
+          <Box size={[0.62, 0.02, 0.4]} at={[0, 0.36, 0]} color={RED} shadow={false} />
+          {/* the tray, pulled half out: a floor, two sides and an end, with the matches lying in it */}
+          <Box size={[0.46, 0.13, 0.62]} at={[-0.79, 0.02, 0]} color="#cfc4ad" shadow={false} />
+          {[-1, 1].map((side) => (
+            <Box key={side} size={[0.46, 0.28, 0.04]} at={[-0.79, 0.02, side * 0.31]} color="#f6f1e4" />
           ))}
-          <Rope from={[-0.95, 0.05, 1.0]} to={[0.05, 0.05, 0.72]} r={0.045} color="#e3c48f" shadow />
-          <Ball r={0.08} at={[0.07, 0.07, 0.715]} color="#2c2a28" shadow={false} />
+          <Box size={[0.04, 0.28, 0.66]} at={[-1.01, 0.02, 0]} color="#f6f1e4" />
+          {/* the dark inside of the sleeve */}
+          <Box size={[0.02, 0.27, 0.58]} at={[-0.58, 0.03, 0]} color="#4a2a1c" shadow={false} />
+          {/* one row, below the tray's edge; the rest of each match runs on into the sleeve */}
+          {[-0.21, -0.07, 0.07, 0.21].map((z) => (
+            <Match key={z} at={[-0.92, 0.2, z]} head={RED} />
+          ))}
+          <Match at={[0.27, 0.065, 0.985]} turn={Math.PI - 0.22} head="#2c2a28" />
         </group>
       </Static>
       <group ref={flame} position={[0, 2.02, 0]}>
