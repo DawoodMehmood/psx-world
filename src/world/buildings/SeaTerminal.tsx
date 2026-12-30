@@ -15,7 +15,10 @@ import { Static } from '../Static';
 
 const WATER = 0.1;
 const BUOY: Vec3 = [-1.4, WATER, -0.12];
-const SHIP: Vec3 = [0.93, WATER, -0.12];
+const SHIP: Vec3 = [0.72, WATER, -0.16];
+/** The ship and the buoy are drawn at one size and shown at these. */
+const SHIP_SIZE = 1.25;
+const BUOY_SIZE = 0.75;
 const HULL = '#33424c';
 const RED = '#b8382e';
 const WHITE = '#f3f1ea';
@@ -86,19 +89,6 @@ const RAIL_IN = sides(level(0.03, 0.93, rail), DECK_LEVEL);
 const DECK = cover(DECK_LEVEL);
 const SHIP_FOAM = cover(level(0.04, 1.12, () => 0));
 
-/** The floating hose, from beside the middle of the ship round to the buoy. */
-const HOSE: Vec3[] = [
-  [0.75, 0.12, 0.42],
-  [0.42, 0.12, 0.66],
-  [-0.1, 0.12, 0.72],
-  [-0.62, 0.12, 0.5],
-  [-0.95, 0.12, 0.12],
-  [-1.2, 0.14, -0.06],
-];
-const HOSE_R = 0.048;
-const HOSE_WAY = bendPoints(HOSE);
-/** White bands on it, each a short piece of the same curve. */
-const BANDS = [4, 9, 14, 19, 24].map((i) => HOSE_WAY.slice(i, i + 2).map((p): Vec3 => [p.x, p.y, p.z]));
 /** Its last stretch, up the ship's side and over the rail to the pipes on deck. */
 const RISER: Vec3[] = [
   [-0.19, 0.02, 0.548],
@@ -108,13 +98,23 @@ const RISER: Vec3[] = [
   [-0.04, 0.43, 0.2],
   [-0.04, 0.38, 0.12],
 ];
+/** The floating hose, from its last stretch beside the ship round to the buoy. */
+const HOSE: Vec3[] = [
+  [SHIP[0] + RISER[0][0] * SHIP_SIZE, SHIP[1] + RISER[0][1] * SHIP_SIZE, SHIP[2] + RISER[0][2] * SHIP_SIZE],
+  [0.15, 0.12, 0.74],
+  [-0.36, 0.12, 0.75],
+  [-0.82, 0.12, 0.48],
+  [-1.08, 0.12, 0.1],
+  [-1.26, 0.14, -0.06],
+];
+const HOSE_R = 0.048;
+const HOSE_WAY = bendPoints(HOSE);
+/** White bands on it, each a short piece of the same curve. */
+const BANDS = [4, 9, 14, 19, 24].map((i) => HOSE_WAY.slice(i, i + 2).map((p): Vec3 => [p.x, p.y, p.z]));
 const JOINT = bendPoints(RISER).slice(0, 3).map((p): Vec3 => [p.x, p.y, p.z]);
 /** The rope that holds the ship, sagging a little, from the bow to the buoy's turntable. */
-const LINE: Vec3[] = [
-  [-1.0, 0.44, 0],
-  [-1.45, 0.24, 0],
-  [-2.1, 0.17, 0],
-];
+const LINE_END: Vec3 = [(BUOY[0] + 0.14 - SHIP[0]) / SHIP_SIZE, 0.115, (BUOY[2] - SHIP[2]) / SHIP_SIZE];
+const LINE: Vec3[] = [[-1.0, 0.44, 0], [(LINE_END[0] - 1.0) / 2, 0.18, LINE_END[2] / 2], LINE_END];
 
 /** A little curl of a wave. */
 const CURL = new TorusGeometry(0.11, 0.011, 4, 10, Math.PI * 0.75).rotateZ(Math.PI * 0.125).rotateX(-Math.PI / 2).scale(1, 0.6, 0.6);
@@ -164,7 +164,7 @@ const SHARK_GREY = '#6f8794';
 /** Its hunts over open water, clear of the ship, the hose and the buoy: where the fin comes up, then where it leaps from and to. */
 const HUNTS: [fin: [number, number], from: [number, number], to: [number, number]][] = [
   [[-0.05, 0.96], [0.75, 0.9], [1.7, 0.9]],
-  [[1.2, -0.86], [-0.05, -0.84], [-1.0, -0.84]],
+  [[1.2, -0.94], [-0.1, -0.92], [-1.02, -0.92]],
 ];
 /** One hunt in this much of the plot's time: the fin cuts along for a while, then the shark is in the air for a moment. */
 const HUNT_EVERY = 13;
@@ -272,8 +272,8 @@ export function SeaTerminal({ accent }: { accent: string }) {
         <Box size={[4.35, 0.05, 2.28]} at={[0, 0.05, 0]} color="#2f8fc0" shadow={false} />
         <Box size={[4.0, 0.012, 1.95]} at={[0, 0.09, 0]} color="#3f9fd0" shadow={false} />
         {/* foam where the sea laps at the ship and the buoy */}
-        <mesh geometry={SHIP_FOAM} material={mat(FOAM)} position={[SHIP[0], WATER + 0.004, SHIP[2]]} receiveShadow />
-        <Cyl r={0.41} h={0.008} at={[BUOY[0], WATER, BUOY[2]]} color={FOAM} shadow={false} />
+        <mesh geometry={SHIP_FOAM} material={mat(FOAM)} position={[SHIP[0], WATER + 0.004, SHIP[2]]} scale={[SHIP_SIZE, 1, SHIP_SIZE]} receiveShadow />
+        <Cyl r={0.41 * BUOY_SIZE} h={0.008} at={[BUOY[0], WATER, BUOY[2]]} color={FOAM} shadow={false} />
         {/* the pipe that brings the oil ashore, to the black tank */}
         <Bend path={[[BUOY[0], 0.12, BUOY[2]], [BUOY[0], 0.12, -1.1], [-1.35, 0.5, -1.2], [-1.35, 0.5, -2.1]]} corner={0.14} r={0.06} color={CRUDE} shadow />
         <Bend path={HOSE} r={HOSE_R} color={ORANGE} />
@@ -281,7 +281,7 @@ export function SeaTerminal({ accent }: { accent: string }) {
           <Bend key={i} path={path} r={HOSE_R + 0.006} color={WHITE} />
         ))}
       </Static>
-      <group ref={buoy} position={BUOY}>
+      <group ref={buoy} position={BUOY} scale={BUOY_SIZE}>
         <Static moving single>
           <Cyl r={0.34} h={0.2} at={[0, -0.05, 0]} color="#d8372c" />
           <Cyl r={0.365} h={0.06} at={[0, 0.06, 0]} color={WHITE} shadow={false} />
@@ -306,7 +306,7 @@ export function SeaTerminal({ accent }: { accent: string }) {
           <Ball r={0.06} at={[0, 0.79, 0]} color="#ffe08a" glow={0.9} shadow={false} />
         </Static>
       </group>
-      <group ref={ship} position={SHIP}>
+      <group ref={ship} position={SHIP} scale={SHIP_SIZE}>
         <Static moving single>
           {/* the bow points at the buoy (−x) */}
           <mesh geometry={HULL_RED} material={mat(RED)} castShadow receiveShadow />
@@ -321,14 +321,14 @@ export function SeaTerminal({ accent }: { accent: string }) {
           {[-0.1, -0.04, 0.02].map((x) => (
             <Bend key={x} path={[[x, 0.31, -0.26], [x, 0.38, -0.26], [x, 0.38, 0.26], [x, 0.31, 0.26]]} corner={0.04} r={0.018} color={STEEL} sides={6} />
           ))}
-          <Bend path={RISER} r={HOSE_R} color={ORANGE} />
+          <Bend path={RISER} r={HOSE_R / SHIP_SIZE} color={ORANGE} />
           {/* a white band like the others, where the floating hose meets its last stretch */}
-          <Bend path={JOINT} r={HOSE_R + 0.008} color={WHITE} />
+          <Bend path={JOINT} r={(HOSE_R + 0.008) / SHIP_SIZE} color={WHITE} />
           {/* bow: a mast with its light, and the winch the rope runs from */}
           <Cyl r={0.016} h={0.34} at={[-0.78, 0.36, 0]} color={WHITE} low shadow={false} />
           <Ball r={0.025} at={[-0.78, 0.71, 0]} color="#ffe08a" glow={0.8} shadow={false} />
           <Cyl r={0.05} h={0.14} at={[-0.9, 0.44, 0]} rot={[Math.PI / 2, 0, 0]} color={DARK} low center shadow={false} />
-          <Bend path={LINE} r={0.014} color="#e8dcc0" sides={6} />
+          <Bend path={LINE} r={0.014 / SHIP_SIZE} color="#e8dcc0" sides={6} />
           {/* the crew's house: two floors, each on its own ledge, and the bridge right across the ship on top */}
           <Box size={[0.34, 0.26, 0.54]} at={[0.55, 0.31, 0]} color={WHITE} />
           <Box size={[0.38, 0.03, 0.58]} at={[0.55, 0.57, 0]} color={STEEL} />
