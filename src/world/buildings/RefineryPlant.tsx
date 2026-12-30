@@ -241,9 +241,6 @@ function CrudeTank({ accent, scale, rusty }: { accent: string; scale: number; ru
         <Cyl r={body + 0.02} h={0.2} at={[0, 0.1 + h * 0.62, 0]} color={rusty ? RUST : accent} shadow={false} />
         <Cyl r={body + 0.04} h={0.09} at={[0, h + 0.04, 0]} color={STEEL} />
         <Cyl r={body - 0.07} h={0.04} at={[0, h + 0.1, 0]} color={CRUDE} shadow={false} />
-        {/* light caught on the oil */}
-        <Box size={[0.5, 0.012, 0.09]} at={[-0.2, h + 0.14, -0.15]} rot={[0, 0.7, 0]} color="#6d6660" shadow={false} />
-        <Box size={[0.24, 0.012, 0.07]} at={[0.16, h + 0.14, 0.2]} rot={[0, 0.7, 0]} color="#5a544f" shadow={false} />
         {/* a black drop on a white round plate: what is in it */}
         <group rotation={[0, Math.PI / 4, 0]}>
           <Cyl r={0.36} h={0.05} at={[0, 0.1 + h * 0.34, body - 0.01]} rot={[Math.PI / 2, 0, 0]} color={WHITE} center shadow={false} />
