@@ -1,0 +1,147 @@
+import { useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
+import { LatheGeometry, MeshStandardMaterial, TorusGeometry, Vector2, type Group } from 'three';
+import { Ball, Box, Cyl, Dome, mat, Rope } from '../kit';
+import { wobble } from '../calm';
+import { useMotion } from '../motion';
+import { Static } from '../Static';
+
+/** The way to the camera, as a turn about the vertical. */
+const FACING = Math.PI / 4;
+
+const RED = '#d23b2e';
+const RED_DARK = '#a92c23';
+const TIN = '#c3cace';
+const DARK = '#3c454b';
+
+const lathe = (points: [number, number][], sides: number) => new LatheGeometry(points.map(([x, y]) => new Vector2(x, y)), sides);
+/** The tank that holds the kerosene: wide at the foot, rounded over at the shoulder. */
+const TANK = lathe([[0, 0], [1.72, 0], [1.8, 0.12], [1.8, 0.62], [1.62, 0.92], [1.15, 1.1], [0.7, 1.18], [0, 1.18]], 28);
+/** The band round it, and the darker rim it stands on. */
+const BAND = lathe([[1.82, 0.3], [1.82, 0.5]], 28);
+const FOOT = lathe([[1.78, 0], [1.86, 0.04], [1.86, 0.16], [1.8, 0.2]], 28);
+/** The globe: narrow at both ends and round in the middle. */
+const GLOBE = lathe([[0.78, 0], [1.05, 0.3], [1.28, 0.8], [1.32, 1.2], [1.18, 1.7], [0.92, 2.1], [0.74, 2.35]], 28);
+const GLOBE_Y = 1.75;
+const GLASS = new MeshStandardMaterial({ color: '#fff3d2', transparent: true, opacity: 0.13, depthWrite: false, roughness: 0.25, flatShading: true });
+/** A tongue of flame, one unit tall from its foot: round low down, drawn to a point. */
+const FLAME = lathe([[0, 0], [0.62, 0.05], [1, 0.26], [0.86, 0.48], [0.44, 0.76], [0, 1]], 12);
+/** The flame's layers from the outside in: how wide, how tall, its color. */
+const LAYERS: [number, number, string, number][] = [
+  [0.5, 1.72, '#f0590a', 0.45],
+  [0.36, 1.24, '#ff9d14', 0.6],
+  [0.2, 0.74, '#ffe36a', 0.75],
+];
+/** Half of the wire handle: a big ring standing over the cap. */
+const HANDLE = new TorusGeometry(1.62, 0.065, 8, 30, Math.PI);
+const WIRE = new TorusGeometry(1.36, 0.035, 6, 36).rotateX(Math.PI / 2);
+
+/** A giant laltain, the kerosene lantern that lit homes before electricity. The busier the sector, the higher its flame. */
+export function Lantern({ color }: { color: string }) {
+  const motion = useMotion();
+  const flame = useRef<Group>(null);
+  useFrame(() => {
+    const t = motion.t;
+    const high = 0.62 + motion.intensity * 0.5;
+    if (flame.current) {
+      flame.current.children.forEach((m, i) => {
+        const [w, h] = LAYERS[i];
+        const lick = 1 + wobble(Math.sin(t * (5 + i * 1.7) + i)) * 0.05 + wobble(Math.sin(t * 11.3 + i * 2)) * 0.025;
+        m.scale.set(w * (0.8 + high * 0.22), h * high * lick, w * (0.8 + high * 0.22));
+        m.rotation.z = wobble(Math.sin(t * 2.3 + i * 0.6)) * 0.05;
+      });
+    }
+  });
+  const top = GLOBE_Y + 2.35;
+  return (
+    <group rotation={[0, FACING, 0]} scale={0.9}>
+      <Static>
+        <Cyl r={3.85} h={0.14} color="#cdb892" />
+        <group position={[0, 0.14, 0]}>
+          <mesh geometry={TANK} material={mat(RED)} castShadow receiveShadow />
+          <mesh geometry={FOOT} material={mat(RED_DARK)} receiveShadow />
+          <mesh geometry={BAND} material={mat(color)} receiveShadow />
+          {/* the lid the kerosene goes in by */}
+          <Cyl r={0.2} h={0.24} at={[-0.95, 1.0, 0.72]} color={TIN} low />
+          <Cyl r={0.26} h={0.1} at={[-0.95, 1.2, 0.72]} color={DARK} low />
+        </group>
+        {/* the burner, with the little wheel that turns the wick up */}
+        <Cyl r={0.62} h={0.24} at={[0, 1.28, 0]} color={DARK} />
+        <Cyl r={0.92} h={0.12} at={[0, 1.5, 0]} color={RED} />
+        <Cyl r={0.84} h={0.16} at={[0, 1.6, 0]} color={TIN} />
+        <Cyl r={0.3} h={0.34} at={[0, 1.72, 0]} color={DARK} />
+        <Rope from={[0.3, 1.42, 0.3]} to={[0.72, 1.42, 0.98]} r={0.04} color={TIN} />
+        <Cyl r={0.17} h={0.07} at={[0.74, 1.42, 1.0]} rot={[Math.PI / 2, 0, -0.55]} color={TIN} center />
+        {/* the two tubes up the sides, which carry air down from the cap */}
+        {[-1, 1].map((s) => {
+          const way: [number, number][] = [[1.42, 0.9], [1.78, 1.5], [1.86, 2.4], [1.78, 3.4], [1.45, 4.2], [0.86, 4.62]];
+          return (
+            <group key={s}>
+              {way.slice(1).map(([x, y], i) => (
+                <Rope key={i} from={[s * way[i][0], way[i][1], 0]} to={[s * x, y, 0]} r={0.135} color={RED} shadow />
+              ))}
+              {way.slice(1, -1).map(([x, y]) => (
+                <Ball key={y} r={0.137} at={[s * x, y, 0]} color={RED} shadow={false} />
+              ))}
+            </group>
+          );
+        })}
+        {/* wires that guard the glass */}
+        <mesh geometry={WIRE} material={mat(TIN)} position={[0, GLOBE_Y + 1.1, 0]} />
+        {[-1, 1].map((s) => (
+          <Rope key={s} from={[s * 1.36, GLOBE_Y + 1.1, 0]} to={[s * 1.85, GLOBE_Y + 1.1, 0]} r={0.035} color={TIN} />
+        ))}
+        {/* the cap: a rim, a chimney with holes, a dome */}
+        <Cyl r={0.98} h={0.16} at={[0, top - 0.03, 0]} color={RED} />
+        <Cyl r={0.74} h={0.5} at={[0, top + 0.13, 0]} color={TIN} />
+        {Array.from({ length: 10 }, (_, i) => {
+          const a = (i / 10) * Math.PI * 2;
+          return <Cyl key={i} r={0.085} h={0.04} at={[Math.sin(a) * 0.73, top + 0.4, Math.cos(a) * 0.73]} rot={[Math.PI / 2, 0, -a]} color={DARK} center low shadow={false} />;
+        })}
+        <Cyl r={0.98} h={0.13} at={[0, top + 0.6, 0]} color={RED} />
+        <group position={[0, top + 0.72, 0]} scale={[1, 0.62, 1]}>
+          <Dome r={0.86} color={RED} />
+        </group>
+        <Cyl r={0.16} h={0.16} at={[0, top + 1.22, 0]} color={TIN} low />
+        {/* the wire handle */}
+        <mesh geometry={HANDLE} material={mat(DARK)} position={[0, 4.35, 0]} castShadow />
+        {[-1, 1].map((s) => (
+          <Ball key={s} r={0.13} at={[s * 1.62, 4.3, 0]} color={DARK} />
+        ))}
+        {/* the tin the kerosene comes in, with its funnel */}
+        <group position={[-2.55, 0.14, 1.35]} rotation={[0, 0.35, 0]}>
+          <Box size={[0.95, 1.05, 0.62]} color="#4f8fc4" rounded={0.06} />
+          <Box size={[0.97, 0.36, 0.64]} at={[0, 0.3, 0]} color="#f6f1e4" shadow={false} />
+          <Cyl r={0.13} h={0.02} at={[0, 0.46, 0.32]} rot={[Math.PI / 2, 0, 0]} color="#e2a21f" center shadow={false} />
+          <Box size={[0.18, 0.18, 0.02]} at={[0, 0.45, 0.32]} rot={[0, 0, Math.PI / 4]} color="#e2a21f" shadow={false} />
+          <Rope from={[-0.36, 1.02, 0]} to={[-0.22, 1.26, 0]} r={0.045} color={DARK} />
+          <Rope from={[-0.22, 1.26, 0]} to={[0.08, 1.26, 0]} r={0.045} color={DARK} />
+          <Rope from={[0.08, 1.26, 0]} to={[0.18, 1.02, 0]} r={0.045} color={DARK} />
+          <Cyl r={0.11} h={0.14} at={[0.34, 1.03, 0]} color={RED} low />
+        </group>
+        {/* a box of matches, one of them used */}
+        <group position={[2.35, 0.14, 1.75]} rotation={[0, -0.35, 0]}>
+          <Box size={[1.15, 0.34, 0.72]} color="#e9b83a" />
+          <Box size={[1.17, 0.2, 0.74]} at={[0, 0.07, 0]} color="#7a3b24" shadow={false} />
+          <Box size={[0.62, 0.02, 0.4]} at={[0, 0.34, 0]} color={RED} shadow={false} />
+          <Box size={[0.4, 0.26, 0.62]} at={[-0.72, 0.04, 0]} color="#f6f1e4" />
+          {[-0.2, -0.07, 0.06, 0.19].map((z) => (
+            <group key={z}>
+              <Box size={[0.36, 0.05, 0.06]} at={[-0.72, 0.29, z]} color="#e3c48f" shadow={false} />
+              <Ball r={0.052} at={[-0.88, 0.32, z]} color={RED} shadow={false} />
+            </group>
+          ))}
+          <Rope from={[-0.6, 0.05, 0.75]} to={[0.45, 0.05, 0.98]} r={0.045} color="#e3c48f" shadow />
+          <Ball r={0.08} at={[0.47, 0.07, 0.985]} color="#2c2a28" shadow={false} />
+        </group>
+      </Static>
+      <group ref={flame} position={[0, 2.02, 0]}>
+        {LAYERS.map(([w, h, paint, glow], i) => (
+          // each layer a little nearer the camera, so the inner ones show
+          <mesh key={paint} geometry={FLAME} material={mat(paint, glow)} position={[0, i * 0.02, i * 0.3]} scale={[w, h, w]} />
+        ))}
+      </group>
+      <mesh geometry={GLOBE} material={GLASS} position={[0, GLOBE_Y, 0]} />
+    </group>
+  );
+}

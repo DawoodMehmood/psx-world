@@ -24,6 +24,7 @@ const CYCLES: Record<string, number> = { MEBL: 0.85, HBL: 0.55, UBL: 0.9, OGDC: 
   ISL: 0.75, MUGHAL: 0.55, INIL: 0.65, ASL: 0.5, CSAP: 0.7, PECO: 0.6, ASTL: 0.35, BECO: 0.45, AGHA: 0.3, DSL: 0.4,
   PSO: 0.6, APL: 0.75, SNGP: 0.65, WAFI: 0.5, SSGC: 0.45, SPSL: 0.55, HASCOL: 0.3, HTL: 0.4, BPL: 0.8, OBOY: 0.35,
   TSML: 0.8, JDWS: 0.7, KPUS: 0.6, TICL: 0.5, AABS: 0.55, HABSM: 0.45, SML: 0.65, SHSML: 0.4, MRNS: 0.35, MIRKS: 0.5,
+  ATRL: 0.75, CNERGY: 0.6, PRL: 0.5, NRL: 0.4,
 };
 
 /**
@@ -45,6 +46,7 @@ const DRAWS: Record<string, number> = {
   ISL: 91, MUGHAL: 92, INIL: 93, ASL: 94, CSAP: 95, PECO: 96, ASTL: 97, BECO: 98, AGHA: 99, DSL: 100,
   PSO: 101, APL: 102, SNGP: 103, WAFI: 104, SSGC: 105, SPSL: 106, HASCOL: 107, HTL: 108, BPL: 109, OBOY: 110,
   TSML: 111, JDWS: 112, KPUS: 113, TICL: 114, AABS: 115, HABSM: 116, SML: 117, SHSML: 118, MRNS: 119, MIRKS: 120,
+  ATRL: 121, CNERGY: 122, PRL: 123, NRL: 124,
 };
 
 /** The seed for a company's cap history. */

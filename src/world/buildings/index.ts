@@ -9,6 +9,7 @@ import { FuelDepot } from './FuelDepot';
 import { OilField } from './OilField';
 import { PharmaPlant } from './PharmaPlant';
 import { PowerPlant } from './PowerPlant';
+import { RefineryPlant } from './RefineryPlant';
 import { SteelMill } from './SteelMill';
 import { SugarMill } from './SugarMill';
 import { TechCampus } from './TechCampus';
@@ -31,6 +32,7 @@ export const ARCHETYPES: Record<Archetype, ComponentType<ArchetypeProps>> = {
   steel: SteelMill,
   fuel: FuelDepot,
   sugar: SugarMill,
+  refinery: RefineryPlant,
 };
 
 /** Rough top of each archetype, used to place the hover label and event effects. */
@@ -58,6 +60,8 @@ export function archetypeHeight(archetype: Archetype, scale: number): number {
       return 4.6 + scale * 1.7;
     case 'sugar':
       return 5.2 + scale * 1.8;
+    case 'refinery':
+      return 6.8 + scale * 1.6;
     case 'steel':
       return 5.2 + scale * 1.9;
     case 'pharma':

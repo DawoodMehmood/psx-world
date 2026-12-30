@@ -16,7 +16,7 @@ const without = (xs: string[], drop: string[]) => xs.filter((t) => !drop.include
 /**
  * Every company the city can show has a part in the story. The three the story
  * is about keep their own beats; the rest of their sector follows a quieter
- * leader (UBL, PPL, DGKC and TRG; the power, fertilizer, automobile, textile, food, pharmaceutical, steel, fuel and sugar followers share one each), so district moods read with a full roster.
+ * leader (UBL, PPL, DGKC and TRG; the power, fertilizer, automobile, textile, food, pharmaceutical, steel, fuel, sugar and refinery followers share one each), so district moods read with a full roster.
  */
 const OIL = inSector('oil');
 const CEMENT = inSector('cement');
@@ -41,6 +41,8 @@ const FUEL = inSector('fuel');
 const FUEL_FOLLOWERS = without(FUEL, ['PSO', 'SSGC']);
 const SUGAR = inSector('sugar');
 const SUGAR_FOLLOWERS = without(SUGAR, ['TSML', 'HABSM']);
+const REFINERIES = inSector('refinery');
+const REFINERY_FOLLOWERS = without(REFINERIES, ['ATRL', 'CNERGY']);
 const TECH_FOLLOWERS = without(inSector('tech'), ['SYS', 'TRG', 'AVN']);
 
 const SEGMENTS: Segment[] = [
@@ -65,6 +67,8 @@ const SEGMENTS: Segment[] = [
   // 9–13: cement weakens broadly; a DGKC halt; AVN swings wildly
   [CEMENT, 9, 11, { drift: -1.5, volume: 0.45 }],
   [['DGKC'], 10, 10, { drift: -0.8, volume: 0.45, halt: [2, 5] }],
+  // Attock Refinery jumps on heavy trading
+  [['ATRL'], 9, 9, { drift: 4.5, volume: 4.5 }],
   [['MEBL'], 9, 13, { drift: -0.3 }],
   [['HBL'], 9, 13, { drift: -0.4 }],
   [['UBL', ...BANK_FOLLOWERS], 9, 13, { drift: -0.5 }],
@@ -118,6 +122,7 @@ const SEGMENTS: Segment[] = [
   // the sugar mills: JDW pays a dividend
   [SUGAR, 16, 25, { drift: 0.4, volume: 1.1 }],
   [['JDWS'], 20, 20, { drift: 0.5, volume: 1.3, dividendTick: 3 }],
+  [REFINERIES, 16, 25, { drift: 0.4, volume: 1.1 }],
   // a relief rally: nearly everything jumps for a day
   ['*', 17, 17, { gap: 1.2, drift: 0.6, volume: 1.6 }],
   [['MARI'], 16, 40, { drift: 1.1, volume: 1.3 }],
@@ -192,6 +197,13 @@ const SEGMENTS: Segment[] = [
   [['HABSM'], 26, 40, { drift: -0.7, volume: 0.8 }],
   [['HABSM'], 30, 30, { drift: -5.5, volume: 4.5 }],
   [[...SUGAR_FOLLOWERS, 'TSML'], 38, 40, { gap: 1, drift: 0.5, volume: 1.7 }],
+  // refineries: Cnergyico drops hard and keeps sliding, Pakistan Refinery pays a dividend, then all four open higher together for three days
+  [REFINERY_FOLLOWERS, 26, 40, { drift: 0.2 }],
+  [['ATRL'], 26, 40, { drift: 0.5, volume: 1.2 }],
+  [['CNERGY'], 26, 40, { drift: -0.7, volume: 0.8 }],
+  [['CNERGY'], 28, 28, { drift: -5.5, volume: 4.5 }],
+  [['PRL'], 31, 31, { drift: 0.4, volume: 1.4, dividendTick: 3 }],
+  [REFINERIES, 34, 36, { gap: 1, drift: 0.5, volume: 1.7 }],
 ];
 
 function plan(ticker: string, day: number): DayPlan | undefined {
@@ -219,7 +231,7 @@ export const twoMonths: Scenario = {
     6: 'Oil: OGDC frenzy, yet its plot stays in plain daylight: busy is not up.',
     7: 'Power: K-Electric jumps on heavy trading, and arcs leap over its plant. The bank rally holds.',
     8: 'Sugar: TSML jumps on heavy trading, and candyfloss is spun over its mill. The banks rally for a fourth day.',
-    9: 'Cement weakens: fewer trucks, slower conveyors.',
+    9: 'Refineries: ATRL jumps on heavy trading, and stunt planes circle its column. Cement weakens: fewer trucks, slower conveyors.',
     10: 'Cement: DGKC is halted mid-day; only its plot freezes.',
     11: 'Fertilizer: FFC jumps on heavy trading, and a beanstalk shoots up its tower. Cement keeps sliding.',
     12: 'Tech: AVN swings wildly and ends flat: everything on its plot runs, but there is no direction.',
@@ -238,15 +250,15 @@ export const twoMonths: Scenario = {
     25: 'Fertilizer: every company has opened higher for three days, and the district rallies.',
     26: 'Food: NESTLE announces a dividend. In oil, OGDC begins a long slide.',
     27: "Steel: every company has opened higher for three days, and the district rallies. HBL and OGDC turn weak: HBL's office wing is TO LET, OGDC shuts in a pumpjack.",
-    28: 'Textiles: NML announces a dividend. MARI is thriving after weeks of steady gains.',
+    28: 'Refineries: CNERGY drops hard on heavy selling, and its column springs leaks. NML announces a dividend, and MARI is thriving after weeks of steady gains.',
     29: "Steel: ISL jumps on heavy trading, and flying girders build a tower over its mill. HBL and OGDC are struggling.",
     30: 'Autos: every company has opened higher for three days, and the district rallies. HABSM drops hard on heavy selling, and giant ants carry off its sugar.',
-    31: "Food: every company has opened higher for three days, and the district rallies. FCCL's health is back to steady.",
+    31: "Food: every company has opened higher for three days, and the district rallies. PRL announces a dividend, and FCCL's health is back to steady.",
     32: 'Textiles: SAPT drops hard on heavy selling, and the cloth on its tower rips. HBL and OGDC sink to new lows.',
     33: 'Oil marketing: every company has opened higher for three days, and the district rallies. In fertilizer, FATIMA drops hard and gas leaks across its yard.',
     34: 'Pharmaceuticals: SEARL drops hard on heavy selling, and pills spill across its yard. In autos, INDU announces a dividend.',
     35: 'Power: HUBC keeps climbing while K-Electric slides, its newest generator shut down. HALEON announces a dividend.',
-    36: 'Steel: MUGHAL drops hard on heavy selling, and molten metal runs across its yard. EFERT announces a dividend.',
+    36: 'Refineries: every company has opened higher for three days, and the district rallies. MUGHAL drops hard on heavy selling, and molten metal runs across its yard. EFERT announces a dividend.',
     37: 'Textiles: every company has opened higher for three days, and the district rallies. SSGC drops hard on heavy selling, and its pump hoses break loose.',
     38: 'Autos: SAZEW jumps on heavy trading, and its cars race round a loop of road in the sky.',
     39: 'Autos: HCAR drops hard on heavy selling, and the cars in its yard break down. FCCL and MARI keep climbing.',

@@ -7,6 +7,8 @@ import { LOT_SIZE, lotBackCorner } from '../config/layout';
 import { effectiveCompany, useCompanyVisual, useSimStore } from '../store/useSimStore';
 import { useWorldStore } from '../store/useWorldStore';
 import { ARCHETYPES, archetypeHeight } from './buildings';
+import { upgradeDone } from './buildings/shared';
+import { columnHeight } from './buildings/sitePlan';
 import { EventEffects } from './effects/EventEffects';
 import { HaltTape } from './effects/HaltTape';
 import { LightPool } from './effects/LightPool';
@@ -63,10 +65,11 @@ export function CompanyPlot({ company, plot, index }: { company: CompanyDefiniti
   });
 
   const buildings = useMemo(
-    () => <Buildings scale={company.scale} accent={company.accent} seed={seed} health={visual.health} tier={visual.tier} slots={slots} upgrades={upgrades} makes={company.makes} packs={company.packs} doses={company.doses} steel={company.steel} fuel={company.fuel} sugar={company.sugar} tech={company.tech} />,
-    [Buildings, company.scale, company.accent, seed, visual.health, visual.tier, slots, upgrades, company.makes, company.packs, company.doses, company.steel, company.fuel, company.sugar, company.tech],
+    () => <Buildings scale={company.scale} accent={company.accent} seed={seed} health={visual.health} tier={visual.tier} slots={slots} upgrades={upgrades} makes={company.makes} packs={company.packs} doses={company.doses} steel={company.steel} fuel={company.fuel} sugar={company.sugar} refinery={company.refinery} tech={company.tech} />,
+    [Buildings, company.scale, company.accent, seed, visual.health, visual.tier, slots, upgrades, company.makes, company.packs, company.doses, company.steel, company.fuel, company.sugar, company.refinery, company.tech],
   );
   const top = archetypeHeight(company.archetype, company.scale);
+  const column = company.archetype === 'refinery' ? columnHeight(company.scale, upgradeDone({ upgrades }, 0)) : undefined;
 
   return (
     <MotionContext.Provider value={motion}>
@@ -98,7 +101,7 @@ export function CompanyPlot({ company, plot, index }: { company: CompanyDefiniti
           <group position={[0, 0.18, 0]}>
             {buildings}
             <group position={[LOT_SIZE / 2, 0, depth / 2]}>
-              <EventEffects events={events} top={top} accent={company.accent} depth={depth} archetype={company.archetype} makes={company.makes} packs={company.packs} doses={company.doses} steel={company.steel} fuel={company.fuel} />
+              <EventEffects events={events} top={top} accent={company.accent} depth={depth} archetype={company.archetype} makes={company.makes} packs={company.packs} doses={company.doses} steel={company.steel} fuel={company.fuel} column={column} />
               {visual.halted && <HaltTape w={LOT_SIZE} d={depth} />}
             </group>
           </group>

@@ -1,4 +1,4 @@
-import type { Doses, Fuel, Makes, Packs, Steel, Sugar, Tech } from '../../config/companies';
+import type { Doses, Fuel, Makes, Packs, Refinery, Steel, Sugar, Tech } from '../../config/companies';
 import type { Health, SlotState } from '../../engine/types';
 
 export interface ArchetypeProps {
@@ -24,6 +24,8 @@ export interface ArchetypeProps {
   fuel?: Fuel;
   /** What a sugar mill makes besides sugar; molasses if it doesn't say. */
   sugar?: Sugar;
+  /** What a refinery is known for; bitumen if it doesn't say. */
+  refinery?: Refinery;
   /** What a tech company does; software if it doesn't say. */
   tech?: Tech;
 }

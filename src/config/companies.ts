@@ -1,7 +1,7 @@
 import { logPosition } from '../engine/size';
 import { SECTOR_BY_ID, type SectorId } from './sectors';
 
-export type Archetype = 'bank' | 'oil' | 'cement' | 'tech' | 'power' | 'fertilizer' | 'auto' | 'textile' | 'food' | 'pharma' | 'steel' | 'fuel' | 'sugar';
+export type Archetype = 'bank' | 'oil' | 'cement' | 'tech' | 'power' | 'fertilizer' | 'auto' | 'textile' | 'food' | 'pharma' | 'steel' | 'fuel' | 'sugar' | 'refinery';
 
 /** What an automobile plant builds: it shows on its line, in its yard and on its transporters. */
 export type Makes = 'cars' | 'bikes' | 'tractors' | 'trucks';
@@ -23,6 +23,9 @@ export type Fuel = 'petrol' | 'gas' | 'cylinders' | 'oils';
 
 /** What a sugar mill makes besides sugar: it shows in a corner of its yard. Every mill has molasses left over; it stands for those that only sell that. */
 export type Sugar = 'molasses' | 'ethanol' | 'power' | 'paper';
+
+/** What a refinery is known for: it shows in the front corner of its yard. `crude` is the floating buoy where ships unload, `oils` engine oil. */
+export type Refinery = 'bitumen' | 'crude' | 'jet' | 'oils';
 
 export interface CompanyDefinition {
   ticker: string;
@@ -48,6 +51,8 @@ export interface CompanyDefinition {
   fuel?: Fuel;
   /** Sugar companies only: what it makes besides sugar. */
   sugar?: Sugar;
+  /** Refineries only: what it is known for. */
+  refinery?: Refinery;
   /** Tech companies only: what it does. */
   tech?: Tech;
 }
@@ -63,7 +68,7 @@ export function accentFor(ticker: string): string {
   return `hsl(${hue}, 62%, 46%)`;
 }
 
-const ARCHETYPE_OF: Record<SectorId, Archetype> = { banks: 'bank', oil: 'oil', cement: 'cement', tech: 'tech', power: 'power', fertilizer: 'fertilizer', autos: 'auto', textiles: 'textile', food: 'food', pharma: 'pharma', steel: 'steel', fuel: 'fuel', sugar: 'sugar' };
+const ARCHETYPE_OF: Record<SectorId, Archetype> = { banks: 'bank', oil: 'oil', cement: 'cement', tech: 'tech', power: 'power', fertilizer: 'fertilizer', autos: 'auto', textiles: 'textile', food: 'food', pharma: 'pharma', steel: 'steel', fuel: 'fuel', sugar: 'sugar', refinery: 'refinery' };
 
 /**
  * Every company the city can show: the candidates for each district's lots.
@@ -212,6 +217,12 @@ const RAW_COMPANIES: RawCompany[] = [
   { ticker: 'SHSML', name: 'Shahmurad Sugar Mills', sectorId: 'sugar', marketCap: 7, accent: '#4a68c8', sharesOutstanding: 21118663, sugar: 'ethanol' },
   { ticker: 'MRNS', name: 'Mehran Sugar Mills', sectorId: 'sugar', marketCap: 4.3, accent: '#8f9a2a', sharesOutstanding: 74927989, sugar: 'molasses' },
   { ticker: 'MIRKS', name: 'Mirpurkhas Sugar Mills', sectorId: 'sugar', marketCap: 1.8, accent: '#3f9a58', sharesOutstanding: 66557888, sugar: 'paper' },
+
+  // refineries: all four under PSX's Refinery sector (price × shares, dps.psx.com.pk, 30 Dec 2026)
+  { ticker: 'ATRL', name: 'Attock Refinery', sectorId: 'refinery', marketCap: 88.3, accent: '#d0452f', sharesOutstanding: 106616250, refinery: 'bitumen' },
+  { ticker: 'CNERGY', name: 'Cnergyico PK', sectorId: 'refinery', marketCap: 55.2, accent: '#1f8fb5', sharesOutstanding: 5493447571, refinery: 'crude' },
+  { ticker: 'PRL', name: 'Pakistan Refinery', sectorId: 'refinery', marketCap: 45.4, accent: '#2f9a55', sharesOutstanding: 630000000, refinery: 'jet' },
+  { ticker: 'NRL', name: 'National Refinery', sectorId: 'refinery', marketCap: 31.1, accent: '#7a4fb0', sharesOutstanding: 79966560, refinery: 'oils' },
 ];
 
 /** Scale is each company's place in its sector's cap range, so UBL (Rs 1,026B) reads bigger than MEBL (Rs 955B), and TRG far smaller than a placeholder would have said. */
@@ -259,6 +270,7 @@ export const SITE_TIERS: Record<Archetype, SiteTier[]> = {
   steel: STANDARD_TIERS,
   fuel: STANDARD_TIERS,
   sugar: STANDARD_TIERS,
+  refinery: STANDARD_TIERS,
 };
 
 export const siteTier = (c: CompanyDefinition, tier: number) => SITE_TIERS[c.archetype][Math.min(tier, SITE_TIERS[c.archetype].length) - 1];

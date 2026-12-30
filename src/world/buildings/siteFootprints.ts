@@ -1,7 +1,7 @@
 import { BAY_Z, PYLON_BASE } from './sitePlan';
 
 /*
- * Ground footprints of everything that can stand on a bank, oil, tech, power, fertilizer, automobile, textile, food, pharmaceutical, steel, fuel or sugar site
+ * Ground footprints of everything that can stand on a bank, oil, tech, power, fertilizer, automobile, textile, food, pharmaceutical, steel, fuel, sugar or refinery site
  * (every tier, every upgrade), as plain rectangles in site coordinates, so
  * tests can check that nothing overlaps, nothing crowds the pad's edge and the
  * corners stay free for the event poles. Keep them in step with the site code:
@@ -678,6 +678,63 @@ export function sugarFootprints(): Rect[] {
     ...pallets.map((p, i) => of(`pallets ${i}`, p)),
     of('cane field', field),
     of('juice stall', stall),
+    ...bays(),
+  ];
+}
+
+// ── refinery ─────────────────────────────────────────────────────────────────
+
+export const REFINERY = {
+  /*
+   * From left to right: crude oil is heated in the furnace and parts into five
+   * fuels in the glass column. Each runs down its own pipe, over the rack and
+   * into its own tank, next to the tankers that take it away.
+   */
+  crude: { at: [1.45, 1.5], r: 1.1 },
+  /** The furnace's two chambers: the first from the start, the second with the level-6 upgrade. */
+  furnace: [
+    { at: [4.95, 1.35], w: 1.35, d: 1.5 },
+    { at: [3.5, 1.35], w: 1.35, d: 1.5 },
+  ],
+  column: { at: [6.75, 1.45], r: 1.0, body: 0.78 },
+  /** Where the five pipes come down beside the column, in the layers' order, and the lane each takes along the rack. */
+  drops: { x: [7.86, 8.03, 8.2, 8.37, 8.54], z: 1.15, lanes: [2.95, 3.12, 2.95, 2.8, 2.65] },
+  tanks: { x: [6.05, 7.2, 8.35, 9.5, 10.65], z: 4.05, r: 0.47 },
+  flare: { at: [8.95, 0.5], w: 0.4, d: 0.4 },
+  /** The control room, slot 0. */
+  control: { at: [10.3, 1.35], w: 1.9, d: 2.0 },
+  /** What the refinery is known for. */
+  extra: { at: [2.7, 4.5], w: 4.6, d: 2.5 },
+  /** Bigger tanks in build order: slots 1 and 4. */
+  stores: [
+    { at: [7.9, 8.3], w: 5.0, d: 2.1 },
+    { at: [8.4, 11.1], w: 4.6, d: 1.7 },
+  ],
+  /** The fire station, slot 2. */
+  fire: { at: [2.7, 8.0], w: 3.4, d: 3.1 },
+  /** The pond where the plant's water is cleaned, slot 3. */
+  pond: { at: [2.7, 12.05], w: 3.5, d: 3.2 },
+  /** Drums, slot 5. */
+  drums: { at: [8.4, 13.1], w: 4.6, d: 1.2 },
+} as const;
+
+export function refineryFootprints(): Rect[] {
+  const { crude, furnace, column, drops, tanks, flare, control, extra, stores, fire, pond, drums } = REFINERY;
+  const of = (name: string, p: { at: readonly [number, number]; w: number; d: number }) => rect(name, p.at[0], p.at[1], p.w, p.d);
+  return [
+    rect('crude tank', crude.at[0], crude.at[1], crude.r * 2, crude.r * 2),
+    ...furnace.map((p, i) => of(`furnace ${i}`, p)),
+    rect('column', column.at[0], column.at[1], column.r * 2, column.r * 2),
+    { name: 'drops', minX: drops.x[0] - 0.08, maxX: drops.x[4] + 0.08, minZ: drops.z - 0.1, maxZ: drops.lanes[4] - 0.1 },
+    { name: 'rack', minX: tanks.x[0] - 0.08, maxX: tanks.x[4] + 0.08, minZ: drops.lanes[4] - 0.1, maxZ: tanks.z - tanks.r - 0.05 },
+    ...tanks.x.map((x, i) => rect(`tank ${i}`, x, tanks.z, tanks.r * 2, tanks.r * 2)),
+    of('flare', flare),
+    of('control room', control),
+    of('known for', extra),
+    ...stores.map((p, i) => of(`stores ${i}`, p)),
+    of('fire station', fire),
+    of('pond', pond),
+    of('drums', drums),
     ...bays(),
   ];
 }

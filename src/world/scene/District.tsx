@@ -20,6 +20,7 @@ import { ElectricityMeter } from './ElectricityMeter';
 import { ConcreteMixer, SackField } from './landmarks';
 import { NoteCounter } from './NoteCounter';
 import { GurMaker } from './GurMaker';
+import { Lantern } from './Lantern';
 import { OilGusher } from './OilGusher';
 import { LAMP_H, LAMPS } from './parkPlan';
 
@@ -127,6 +128,8 @@ function Landmark({ id, color }: { id: SectorId; color: string }) {
       return <GiantPump color={color} />;
     case 'sugar':
       return <GurMaker color={color} />;
+    case 'refinery':
+      return <Lantern color={color} />;
   }
 }
 

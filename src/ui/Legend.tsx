@@ -89,7 +89,7 @@ export function Legend() {
       </Row>
 
       <Row icon={<span className="glyph">♪</span>} title="Sound (the speaker, top right; off until you turn it on)">
-        You hear what you look at. Zoomed out, the whole city hums softly, louder when trading is busy. Zoom in on a district or a company and only its own sound is left: coins and typing in a bank, a squeaking pumpjack, the drone of a cement works, humming servers, a power station's steam, pellets pouring into sacks, a bubbling cauldron with cows mooing in a dairy's field, pills rattling into bottles, a steel mill's roaring furnace and hammered anvil, fuel glugging into tanks at a petrol station, stoves lighting and pots bubbling at a gas company, or cane cracking between the rollers of a sugar mill. A halted company is silent. Events play a short sound as they start: rising for good news, falling for bad.
+        You hear what you look at. Zoomed out, the whole city hums softly, louder when trading is busy. Zoom in on a district or a company and only its own sound is left: coins and typing in a bank, a squeaking pumpjack, the drone of a cement works, humming servers, a power station's steam, pellets pouring into sacks, a bubbling cauldron with cows mooing in a dairy's field, pills rattling into bottles, a steel mill's roaring furnace and hammered anvil, fuel glugging into tanks at a petrol station, stoves lighting and pots bubbling at a gas company, cane cracking between the rollers of a sugar mill, or a refinery's furnace rumbling as fuel bubbles up its column. A halted company is silent. Events play a short sound as they start: rising for good news, falling for bad.
       </Row>
 
       <p className="legend-note">Building height comes from company size, never from price.</p>

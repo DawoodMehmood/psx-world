@@ -1,6 +1,6 @@
 import type { Archetype } from '../../config/companies';
 import { LOT_SIZE } from '../../config/layout';
-import { autoFootprints, bankFootprints, fertilizerFootprints, foodFootprints, fuelFootprints, oilFootprints, pharmaFootprints, powerFootprints, steelFootprints, sugarFootprints, techFootprints, textileFootprints, type Rect } from '../buildings/siteFootprints';
+import { autoFootprints, bankFootprints, fertilizerFootprints, foodFootprints, fuelFootprints, oilFootprints, pharmaFootprints, powerFootprints, refineryFootprints, steelFootprints, sugarFootprints, techFootprints, textileFootprints, type Rect } from '../buildings/siteFootprints';
 import { cementFootprints } from '../buildings/sitePlan';
 
 /**
@@ -36,7 +36,7 @@ export function cornerOffset(corner: Corner, depth: number): Spot {
 /** Any site position, relative to the centre of the site. */
 export const postOffset = ([x, z]: Spot, depth: number): Spot => [x - LOT_SIZE / 2, z - depth / 2];
 
-const FOOTPRINTS: Record<Archetype, () => Rect[]> = { cement: cementFootprints, bank: bankFootprints, oil: oilFootprints, tech: techFootprints, power: powerFootprints, fertilizer: fertilizerFootprints, auto: autoFootprints, textile: textileFootprints, food: foodFootprints, pharma: pharmaFootprints, steel: steelFootprints, fuel: fuelFootprints, sugar: sugarFootprints };
+const FOOTPRINTS: Record<Archetype, () => Rect[]> = { cement: cementFootprints, bank: bankFootprints, oil: oilFootprints, tech: techFootprints, power: powerFootprints, fertilizer: fertilizerFootprints, auto: autoFootprints, textile: textileFootprints, food: foodFootprints, pharma: pharmaFootprints, steel: steelFootprints, fuel: fuelFootprints, sugar: sugarFootprints, refinery: refineryFootprints };
 
 /** Whether a pole at `spot` keeps clear of every part that exists at this depth. */
 export function spotIsFree(archetype: Archetype, depth: number, [x, z]: Spot): boolean {

@@ -13,7 +13,7 @@ export type SoundId = SectorId | 'gas';
  */
 
 /** Long enough that the uneven details don't become a pattern of their own. */
-const LOOP_SECONDS: Record<SoundId, number> = { banks: 21, oil: 2 * 6.36, cement: 12, tech: 24, power: 13, fertilizer: 15, autos: 22, textiles: 19, food: 17, pharma: 21, steel: 22, fuel: 20, sugar: 24, gas: 23 };
+const LOOP_SECONDS: Record<SoundId, number> = { banks: 21, oil: 2 * 6.36, cement: 12, tech: 24, power: 13, fertilizer: 15, autos: 22, textiles: 19, food: 17, pharma: 21, steel: 22, fuel: 20, sugar: 24, refinery: 23, gas: 23 };
 const TAU = Math.PI * 2;
 
 /** Low-passed noise that joins up with its own start, about 0.3 rms whatever the cutoff. */
@@ -768,6 +768,35 @@ function crushing(out: Float32Array, rate: number, seconds: number, random: Rand
 }
 
 /** Seconds between one start of the herd's loop and the next: long, so the same moo is not soon heard again. */
+/**
+ * A refinery: a furnace that rumbles low and steady, and oil coming to the boil in the glass column. Every so often a slug of fuel
+ * goes down a pipe: a run of gulps, each lower than the last.
+ */
+function distilling(out: Float32Array, rate: number, seconds: number, random: Random) {
+  const deep = noise(out.length, rate, 110, random);
+  const fire = noise(out.length, rate, 165, random);
+  for (let i = 0; i < out.length; i++) {
+    const t = i / rate;
+    // slow and slight: a strong swell sounds like rushing air
+    const draught = 1 + 0.12 * Math.sin((TAU * 2 * t) / seconds) + 0.07 * Math.sin((TAU * 5 * t) / seconds + 1.4);
+    out[i] = (0.22 * deep[i] + 0.2 * fire[i]) * draught;
+  }
+  const bubble = bubbles(out, rate);
+  // the column: bubbles of every size, thick for a while and then thin
+  for (let t = 0; t < seconds; ) {
+    const thick = 0.5 + 0.5 * Math.sin((TAU * 3 * t) / seconds + 0.8);
+    const small = random() < 0.62;
+    bubble(t, small ? 330 + random() * 260 : 170 + random() * 90, small ? 0.05 + random() * 0.05 : 0.14 + random() * 0.08, (small ? 0.1 : 0.24) * (0.6 + random() * 0.5) * (0.6 + 0.5 * thick));
+    t += -Math.log(1 - random() * 0.97) * (0.3 - 0.17 * thick);
+  }
+  // fuel down a pipe
+  for (const at of scattered(4, seconds, random)) {
+    const gulps = 4 + Math.floor(random() * 4);
+    const from = 300 + random() * 70;
+    for (let k = 0, t = at; k < gulps; k++, t += 0.12 + random() * 0.13) bubble(t, from * 0.9 ** k * (0.95 + random() * 0.1), 0.13 + random() * 0.05, 0.36 * (1 - k / (gulps + 3)));
+  }
+}
+
 const HERD_SECONDS = 26;
 
 /**
@@ -829,9 +858,9 @@ function smooth(v: number): number {
 }
 
 /** Evens the sites out: the hall is mostly quiet, the factory never is. */
-const LEVEL: Record<SoundId, number> = { banks: 1.6, oil: 1.1, cement: 1, tech: 1, power: 1.1, fertilizer: 1.2, autos: 1.2, textiles: 1.2, food: 1, pharma: 1.1, steel: 1, fuel: 0.95, sugar: 1.1, gas: 1.12 };
+const LEVEL: Record<SoundId, number> = { banks: 1.6, oil: 1.1, cement: 1, tech: 1, power: 1.1, fertilizer: 1.2, autos: 1.2, textiles: 1.2, food: 1, pharma: 1.1, steel: 1, fuel: 0.95, sugar: 1.1, refinery: 1.1, gas: 1.12 };
 
-const SITES: Record<SoundId, typeof bank> = { banks: bank, oil: pumpjack, cement: factory, tech: servers, power: station, fertilizer: bagging, autos: assembly, textiles: weaving, food: kitchen, pharma: dispensary, steel: steelworks, fuel: forecourt, sugar: crushing, gas: stoves };
+const SITES: Record<SoundId, typeof bank> = { banks: bank, oil: pumpjack, cement: factory, tech: servers, power: station, fertilizer: bagging, autos: assembly, textiles: weaving, food: kitchen, pharma: dispensary, steel: steelworks, fuel: forecourt, sugar: crushing, refinery: distilling, gas: stoves };
 
 export function siteLoop(id: SoundId, rate: number, random: Random = Math.random): Float32Array {
   const out = new Float32Array(Math.round(rate * LOOP_SECONDS[id]));

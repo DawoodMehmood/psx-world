@@ -15,13 +15,13 @@ import { cloths, RIBBON } from '../buildings/TextileMill';
 import { painted } from '../buildings/glassRooms';
 import { COIN, COIN_PAINT, NOTES } from '../buildings/money';
 import { COOKING, PACK_PAINT, packShape } from '../buildings/packs';
-import { BANK, FERT, FOOD, FUEL, OIL, PHARMA, POWER, SUGAR, TECH, TEX, yardSpots } from '../buildings/siteFootprints';
-import { PYLON_H } from '../buildings/sitePlan';
+import { BANK, FERT, FOOD, FUEL, OIL, PHARMA, POWER, REFINERY, SUGAR, TECH, TEX, yardSpots } from '../buildings/siteFootprints';
+import { columnLayers, LAYERS, PYLON_H } from '../buildings/sitePlan';
 import { eventPosts, postOffset, POST_BASE_R } from './posts';
 import { Many } from '../movers';
 
 /** Effects are placed in coordinates centered on the site; `size` is the site's side. */
-type EffectProps = { magnitude: number; top: number; accent: string; seed: number; size: number; depth: number; archetype: Archetype; makes?: Makes; packs?: Packs; doses?: Doses; steel?: Steel; fuel?: Fuel };
+type EffectProps = { magnitude: number; top: number; accent: string; seed: number; size: number; depth: number; archetype: Archetype; makes?: Makes; packs?: Packs; doses?: Doses; steel?: Steel; fuel?: Fuel; column?: number };
 
 const EFFECTS: Partial<Record<EventType, (p: EffectProps) => React.JSX.Element>> = {
   BIG_UP: Fireworks,
@@ -50,6 +50,7 @@ const SECTOR_EFFECTS: Partial<Record<Archetype, Partial<Record<EventType, (p: Ef
   steel: { BIG_UP: GirderTower, BIG_DOWN: MeltSpill },
   fuel: { BIG_UP: Balloons, BIG_DOWN: LooseHoses },
   sugar: { BIG_UP: Candyfloss, BIG_DOWN: Ants },
+  refinery: { BIG_UP: StuntPlanes, BIG_DOWN: Leaks },
 };
 
 /**
@@ -57,13 +58,13 @@ const SECTOR_EFFECTS: Partial<Record<Archetype, Partial<Record<EventType, (p: Ef
  * mounted while its event is active and sized by the event's magnitude.
  * HALT has no entry here: the plot draws barrier tape and freezes instead.
  */
-export function EventEffects({ events, top, accent, depth, archetype, makes, packs, doses, steel, fuel }: { events: MarketEvent[]; top: number; accent: string; depth: number; archetype?: Archetype; makes?: Makes; packs?: Packs; doses?: Doses; steel?: Steel; fuel?: Fuel }) {
+export function EventEffects({ events, top, accent, depth, archetype, makes, packs, doses, steel, fuel, column }: { events: MarketEvent[]; top: number; accent: string; depth: number; archetype?: Archetype; makes?: Makes; packs?: Packs; doses?: Doses; steel?: Steel; fuel?: Fuel; column?: number }) {
   const size = Math.min(depth, LOT_SIZE);
   return (
     <>
       {events.map((e) => {
         const Effect = (archetype && SECTOR_EFFECTS[archetype]?.[e.type]) || EFFECTS[e.type];
-        return Effect ? <Effect key={e.id} magnitude={e.magnitude} top={top} accent={accent} seed={e.startIndex} size={size} depth={depth} archetype={archetype ?? 'cement'} makes={makes} packs={packs} doses={doses} steel={steel} fuel={fuel} /> : null;
+        return Effect ? <Effect key={e.id} magnitude={e.magnitude} top={top} accent={accent} seed={e.startIndex} size={size} depth={depth} archetype={archetype ?? 'cement'} makes={makes} packs={packs} doses={doses} steel={steel} fuel={fuel} column={column} /> : null;
       })}
     </>
   );
@@ -1908,6 +1909,180 @@ function Ants(p: EffectProps) {
         <mesh geometry={GEO.blob} material={mat('#ffffff')} position={[MARCH.heap[0] + 0.05, 0.08, MARCH.heap[1]]} scale={[0.36, 0.26, 0.22]} castShadow />
         <Many key={n} ref={bodies} args={[ant(), PACK_PAINT, n]} frustumCulled={false} castShadow />
         <Many key={`l${n}`} ref={lumps} args={[GEO.box, mat('#ffffff'), n]} frustumCulled={false} castShadow />
+      </group>
+    </>
+  );
+}
+
+let planeShape: BufferGeometry | null = null;
+/** A stunt plane, nose along +x. */
+const stuntPlane = (): BufferGeometry =>
+  (planeShape ??= painted([
+    [GEO.ball, [0.46, 0.13, 0.13], [0, 0, 0], '#ffffff'],
+    [GEO.ball, [0.14, 0.1, 0.09], [0.12, 0.09, 0], '#2f5a74'],
+    [GEO.box, [0.24, 0.035, 1.05], [0.02, -0.01, 0], '#e23b3b'],
+    [GEO.box, [0.14, 0.03, 0.42], [-0.4, 0.03, 0], '#e23b3b'],
+    [GEO.box, [0.16, 0.24, 0.035], [-0.4, 0.14, 0], '#e23b3b'],
+    [GEO.ball, [0.05, 0.05, 0.05], [0.47, 0, 0], '#ffd23f'],
+  ]));
+/** Pieces in one plane's trail, and how far apart in time they were left. */
+const TRAIL = 44;
+const TRAIL_STEP = 0.055;
+const TURN_RATE = 1.25;
+
+/** Refineries, big move up: five stunt planes fly rings round the column, each trailing one of its five fuels' colors. */
+function StuntPlanes(p: EffectProps) {
+  const { depth, magnitude, top } = p;
+  const planes = useRef<InstancedMesh>(null);
+  const trails = useRef<(InstancedMesh | null)[]>([]);
+  const [ox, oz] = postOffset([REFINERY.column.at[0], REFINERY.column.at[1]], depth);
+  const radius = 3.1 + magnitude * 0.7;
+  const age = useAge();
+  /** Where plane `i` is at time `t`: side by side, so the trails make one striped ribbon. */
+  const at = (i: number, t: number): Vec3 => {
+    const a = t * TURN_RATE;
+    const r = radius + (i - 2) * 0.1;
+    return [Math.cos(a) * r, top + 0.1 + Math.sin(a * 2 + 0.6) * 0.75 + (i - 2) * 0.27, -Math.sin(a) * r];
+  };
+  useFrame(({ clock }) => {
+    const since = age(clock.elapsedTime);
+    const t = effectTime(since);
+    const m = planes.current;
+    if (m) {
+      for (let i = 0; i < 5; i++) {
+        // the middle one leads, the others hang back on both sides
+        const now = t - Math.abs(i - 2) * 0.1;
+        const [x, y, z] = at(i, now);
+        const [nx, ny, nz] = at(i, now + 0.05);
+        dummy.position.set(x, y, z);
+        dummy.rotation.set(-0.5, Math.atan2(-(nz - z), nx - x), Math.atan2(ny - y, Math.hypot(nx - x, nz - z)), 'YZX');
+        dummy.scale.setScalar(1.05);
+        dummy.updateMatrix();
+        m.setMatrixAt(i, dummy.matrix);
+      }
+      m.instanceMatrix.needsUpdate = true;
+    }
+    trails.current.forEach((trail, i) => {
+      if (!trail) return;
+      for (let k = 0; k < TRAIL; k++) {
+        const then = t - Math.abs(i - 2) * 0.1 - 0.12 - k * TRAIL_STEP;
+        const [x, y, z] = at(i, then);
+        const [nx, ny, nz] = at(i, then - TRAIL_STEP);
+        dummy.position.set((x + nx) / 2, (y + ny) / 2, (z + nz) / 2);
+        dummy.rotation.set(0, Math.atan2(-(nz - z), nx - x), Math.atan2(ny - y, Math.hypot(nx - x, nz - z)), 'YZX');
+        const thin = then < 0 && !isCalm() ? 0 : 1 - (k / TRAIL) ** 2;
+        dummy.scale.set(Math.max(0.0001, Math.hypot(nx - x, ny - y, nz - z) * 1.12 * Math.min(1, thin * 4)), Math.max(0.0001, 0.2 * thin), Math.max(0.0001, 0.11 * thin));
+        dummy.updateMatrix();
+        trail.setMatrixAt(k, dummy.matrix);
+      }
+      trail.instanceMatrix.needsUpdate = true;
+    });
+    dummy.rotation.order = 'XYZ';
+  });
+  return (
+    <group position={[ox, 0, oz]}>
+      <Many ref={planes} args={[stuntPlane(), PACK_PAINT, 5]} frustumCulled={false} castShadow />
+      {LAYERS.map(({ color }, i) => (
+        <Many
+          key={i}
+          ref={(el) => {
+            trails.current[i] = el;
+          }}
+          args={[GEO.box, mat(color, 0.12), TRAIL]}
+          frustumCulled={false}
+        />
+      ))}
+    </group>
+  );
+}
+
+/** Where the column leaks: the way each layer's jet points (0 is +x, a quarter turn is +z) and how far out it lands. */
+const HOLES: [number, number][] = [
+  [1.75, 1.9],
+  [0.62, 2.1],
+  [1.45, 2.4],
+  [0.95, 2.6],
+  [1.95, 2.5],
+];
+const LEAK_DROPS = 26;
+
+/** Refineries, big move down: the sirens, and the glass column has sprung a leak in every layer. Jets in all five colors land in puddles, and sticking plasters don't help. */
+function Leaks(p: EffectProps) {
+  const { depth, magnitude, top, column = top - 2.1 } = p;
+  const calm = useCalm();
+  const n = particles(LEAK_DROPS, calm);
+  const drops = useRef<(InstancedMesh | null)[]>([]);
+  const pools = useRef<(Mesh | null)[]>([]);
+  const { at, body } = REFINERY.column;
+  const [ox, oz] = postOffset([at[0], at[1]], depth);
+  const layers = columnLayers(column);
+  const age = useAge();
+  useFrame(({ clock }) => {
+    const since = age(clock.elapsedTime);
+    const t = effectTime(since);
+    HOLES.forEach(([a, far], i) => {
+      const from = layers[i].y + layers[i].h * 0.45;
+      const m = drops.current[i];
+      // each layer goes a moment after the one below it
+      const open = isCalm() ? 1 : Math.max(0, Math.min(1, (since - i * 0.5) * 1.5));
+      if (m) {
+        for (let k = 0; k < n; k++) {
+          const q = (t * 0.85 + k / n) % 1;
+          const r = body + (far - body + 0.35) * q;
+          dummy.position.set(Math.cos(a) * r, from + 0.7 * q - (from + 0.65) * q * q, Math.sin(a) * r);
+          dummy.rotation.set(0, k, 0);
+          dummy.scale.setScalar(Math.max(0.0001, (0.1 + q * 0.03) * open * (0.8 + magnitude * 0.3)));
+          dummy.updateMatrix();
+          m.setMatrixAt(k, dummy.matrix);
+        }
+        m.instanceMatrix.needsUpdate = true;
+      }
+      const pool = pools.current[i];
+      if (pool) {
+        const size = Math.max(0.0001, (isCalm() ? 1 : Math.max(0, Math.min(1, (since - 1 - i * 0.5) / 4))) * (0.5 + magnitude * 0.22) * (1 + wobble(Math.sin(t * 2 + i)) * 0.03));
+        pool.scale.set(size, 0.03, size * 0.8);
+      }
+    });
+  });
+  return (
+    <>
+      <Alarm {...p} smoke={false} />
+      <group position={[ox, 0, oz]}>
+        {HOLES.map(([a, far], i) => (
+          <group key={i}>
+            <Many
+              key={n}
+              ref={(el) => {
+                drops.current[i] = el;
+              }}
+              args={[GEO.blob, mat(LAYERS[i].color, 0.08), n]}
+              frustumCulled={false}
+            />
+            <mesh
+              ref={(el) => {
+                pools.current[i] = el;
+              }}
+              geometry={GEO.cyl}
+              material={mat(LAYERS[i].color, 0.08)}
+              position={[Math.cos(a) * (far + 0.35), 0.075 + i * 0.006, Math.sin(a) * (far + 0.35)]}
+              receiveShadow
+            />
+          </group>
+        ))}
+        {/* crossed plasters round the leaks */}
+        <Static moving>
+          {[[0.35, 0.3], [1.15, 1.35], [0.45, 2.35], [1.35, 3.4], [0.5, 4.3]].map(([a, k]) => {
+            const i = Math.floor(k);
+            return (
+              <group key={k} position={[Math.cos(a) * (body + 0.02), layers[i].y + layers[i].h * (0.4 + (k % 1) * 0.5), Math.sin(a) * (body + 0.02)]} rotation={[0, Math.PI / 2 - a, 0]}>
+                {[-0.7, 0.7].map((r) => (
+                  <Box key={r} size={[0.44, 0.12, 0.03]} at={[0, -0.06, 0]} rot={[0, 0, r]} color="#f2c79a" shadow={false} />
+                ))}
+                <Box size={[0.12, 0.12, 0.05]} at={[0, -0.06, 0]} rot={[0, 0, 0.7]} color="#fdf3e4" shadow={false} />
+              </group>
+            );
+          })}
+        </Static>
       </group>
     </>
   );

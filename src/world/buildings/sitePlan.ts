@@ -236,6 +236,30 @@ export const furnaceHeight = (scale: number, upgraded: boolean) => 3.7 + scale *
 /** The boiling pan, from the ground to the foot of its dome: taller for a bigger company; the level-3 upgrade raises it. */
 export const panHeight = (scale: number, upgraded: boolean) => 3.3 + scale * 1.5 + (upgraded ? 0.9 : 0);
 
+// ── refinery ─────────────────────────────────────────────────────────────────
+
+/** The glass column, from the ground to the foot of its dome: taller for a bigger company; the level-3 upgrade raises it. */
+export const columnHeight = (scale: number, upgraded: boolean) => 4.7 + scale * 1.6 + (upgraded ? 0.9 : 0);
+/** Where the glass starts, above the skirt. */
+export const COLUMN_FOOT = 0.75;
+/** The five fuels in the column from the bottom up, heavy to light, with the share of the glass each fills. */
+export const LAYERS = [
+  { fuel: 'bitumen', color: '#2b2926', share: 0.15 },
+  { fuel: 'diesel', color: '#dfa437', share: 0.22 },
+  { fuel: 'jet fuel', color: '#93cde4', share: 0.21 },
+  { fuel: 'petrol', color: '#e46a5c', share: 0.22 },
+  { fuel: 'gas', color: '#f7f5ee', share: 0.2 },
+] as const;
+/** The bottom and height of each layer in a column `top` high. */
+export function columnLayers(top: number): { y: number; h: number }[] {
+  let y = COLUMN_FOOT;
+  return LAYERS.map(({ share }) => {
+    const h = share * (top - COLUMN_FOOT);
+    y += h;
+    return { y: y - h, h };
+  });
+}
+
 // ── fuel ─────────────────────────────────────────────────────────────────────
 
 /** The main tank: taller for a bigger company; the level-3 upgrade raises it. */

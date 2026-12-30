@@ -4,7 +4,7 @@ import { LOT_SIZE } from '../src/config/layout';
 import { CAR_GAP, newCars, PUMP_AT, ROAD_LENGTH, roadAt, stepCars } from '../src/world/buildings/forecourt';
 import { COIN_R, coinAt, COINS, doorAt, INSIDE_Z, TRACK_LENGTH, trackAt, wheelAt } from '../src/world/buildings/vault';
 import { packPath } from '../src/world/buildings/FoodPlant';
-import { AUTO, autoFootprints, BANK, bankFootprints, FERT, fertilizerFootprints, FOOD, foodFootprints, FUEL, fuelFootprints, oilFootprints, OIL, OIL_PIPES, PHARMA, pharmaFootprints, powerFootprints, STEEL, steelFootprints, sugarFootprints, techFootprints, TEX, textileFootprints, type Rect } from '../src/world/buildings/siteFootprints';
+import { AUTO, autoFootprints, BANK, bankFootprints, FERT, fertilizerFootprints, FOOD, foodFootprints, FUEL, fuelFootprints, oilFootprints, OIL, OIL_PIPES, PHARMA, pharmaFootprints, powerFootprints, REFINERY, refineryFootprints, STEEL, steelFootprints, sugarFootprints, techFootprints, TEX, textileFootprints, type Rect } from '../src/world/buildings/siteFootprints';
 
 const sites: [string, () => Rect[]][] = [
   ['banks', bankFootprints],
@@ -19,6 +19,7 @@ const sites: [string, () => Rect[]][] = [
   ['steel', steelFootprints],
   ['fuel', fuelFootprints],
   ['sugar', sugarFootprints],
+  ['refinery', refineryFootprints],
 ];
 
 describe.each(sites)('%s site footprints', (_, footprints) => {
@@ -44,6 +45,22 @@ describe.each(sites)('%s site footprints', (_, footprints) => {
       expect(r.maxX, r.name).toBeLessThanOrEqual(LOT_SIZE);
       expect(r.maxZ, r.name).toBeLessThanOrEqual(LOT_SIZE + 1e-6);
     }
+  });
+});
+
+describe('refinery site', () => {
+  it('never lets two of the five pipes touch between the column and their tanks', () => {
+    const { drops, tanks } = REFINERY;
+    // seen from above: forward from the column to the lane, along it, and forward again to the tank
+    const legs = drops.x.map((x, i) => [
+      { a: [x, drops.z], b: [x, drops.lanes[i]] },
+      { a: [x, drops.lanes[i]], b: [tanks.x[i], drops.lanes[i]] },
+      { a: [tanks.x[i], drops.lanes[i]], b: [tanks.x[i], tanks.z] },
+    ]);
+    const gap = (p: number[], q: number[], r: number[], s: number[], k: number) => Math.max(0, Math.max(Math.min(p[k], q[k]), Math.min(r[k], s[k])) - Math.min(Math.max(p[k], q[k]), Math.max(r[k], s[k])));
+    for (let i = 0; i < 5; i++)
+      for (let j = i + 1; j < 5; j++)
+        for (const { a, b } of legs[i]) for (const { a: c, b: d } of legs[j]) expect(Math.hypot(gap(a, b, c, d, 0), gap(a, b, c, d, 1)), `pipes ${i} and ${j}`).toBeGreaterThan(0.13);
   });
 });
 

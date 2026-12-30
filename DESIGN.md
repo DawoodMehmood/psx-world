@@ -354,6 +354,21 @@ Level 1 is the core site and always exists. **Footprint** (rows of the 14×14 lo
 | 9 | B | second yard of sacks |
 | 10 | U | candy-striped pipe winding up the pan |
 
+### Refineries (refinery)
+
+| Lvl | Type | Adds |
+|---|---|---|
+| 1 | core | tank of crude oil, furnace, glass column, five pipes over a rack to five tanks, flare, what the refinery is known for |
+| 2 | B | control room with dials |
+| 3 | U | taller column |
+| 4 | B + site | two bigger tanks: petrol, diesel |
+| 5 | B | fire station: engine, crew, a drill with a burning tray |
+| 6 | U | second furnace chamber |
+| 7 | B + site | pond with ducks, fed by the plant's cleaned water |
+| 8 | B | two more tanks: jet fuel, gas |
+| 9 | B | drums on pallets |
+| 10 | U | stair with lamps, winding up the column |
+
 ### Adding another sector
 
 A sector is complete when it defines: **the 10-level ladder, its closure order (§6), its activity actors, its hard-up effect, its hard-down effect, and its district landmark.** Everything else is shared. The files to touch are listed in README, *Add a sector*.
@@ -413,6 +428,7 @@ Closure applies to the newest ⌈⅓⌉ (WEAK) of built **buildings**; upgrades 
 | **Steel** | newest hall shut down: grey, dark, red tag | furnace cold, ladle hanging empty, a few bars still rolled; the steel in the yard rusts, magnet crane still, nobody on the beam, weeds |
 | **Fuel** | newest tanks drained: grey, red tag | station lights off, all pumps but one under bags, main tank empty and rusting, car wash still, shop shut, weeds. Gas networks: only the first home still cooks, the gauge at zero, ovens cold |
 | **Sugar** | newest hall shut down: grey, dark, red tag | a few dry stalks in the yard and on the belt, the pan barely bubbling, unsold sacks under sheets, field cut to stubble, juice stall shut, weeds |
+| **Refineries** | newest tanks drained: grey | furnace low, few bubbles, flare out, tanks rusting, drums under sheets, fire station shut, pond dried up, weeds |
 
 All archetypes also cone off bays and reduce the crew in proportion.
 
@@ -433,6 +449,7 @@ All archetypes also cone off bays and reduce the crew in proportion.
 | **Steel** | ladle barely moving, a wisp of smoke | ladle swinging and pouring in sparks, bars racing through the rolls, a full row of crew on the beam, trucks in every bay |
 | **Fuel** | a car or two at the pumps, one tanker loading | every pump taken and a queue behind, the tank level racing, cars nose to tail in the wash, tankers in every bay. Gas networks: from a few lumps of gas in the main to a steady stream, stoves flaring, the needle near red |
 | **Sugar** | rollers barely turning, a few lazy bubbles in the pan | rollers and spinner flat out, the pan boiling hard under a plume of steam, a queue at the juice stall and people on its rope beds, trucks in every bay |
+| **Refineries** | a low fire, a few lazy bubbles in the column | the furnace roaring, the column bubbling hard, fuel racing down the pipes, a tall flare, tankers in every bay |
 
 ### Hard-move effects, per sector
 
@@ -451,6 +468,7 @@ All archetypes also cone off bays and reduce the crew in proportion.
 | **Steel** | red-hot girders fly in from all around, lock into a tower over the mill and cool to the company's color; golden sparks | the melt breaks out of the caster and runs glowing across the yard, spitting and steaming |
 | **Fuel** | striped hot-air balloons in the company's color lift off one after another, burners flaring; golden confetti | the pump hoses break loose and thrash about like snakes, spraying fuel into puddles, or clouds of gas at a gas company |
 | **Sugar** | a paper stick stands in the pan's chimney and pink candyfloss is spun onto it from wisps whirling in; pink and white confetti | giant ants march in along the front of the yard, round a spilled heap and out again, each with a lump of sugar on its back |
+| **Refineries** | five stunt planes fly rings round the column, each trailing one of its fuels' colors, so together they draw a striped ribbon | every layer of the column springs a leak: five colored jets land in puddles, with sticking plasters round the holes |
 
 ## 7. Timescales and late joiners
 
@@ -595,7 +613,7 @@ Open the **Lab tab of the bottom dock** (next to Player; or press **B**, or "Ope
 
 ### More companies per sector: lots and rosters (built)
 
-- **Lots are separate from companies.** A district is a 3×3 grid of cells (eight lots plus the park in the far corner); the middle nine blocks are 180 wide and the whole city, five blocks each way, 290. `config/roster.ts` says who stands where: up to six per district by default (hand-picked for variety of size, not top-N by cap), chosen from a pool of 116 real companies (10 banks, 4 oil and gas exploration, 9 cement, 8 tech, 10 power, 5 fertilizer, 10 automobiles, 10 textiles, 10 food, 10 pharmaceuticals, 10 steel, 10 oil and gas marketing, 10 sugar).
+- **Lots are separate from companies.** A district is a 3×3 grid of cells (eight lots plus the park in the far corner); the middle nine blocks are 180 wide and the whole city, five blocks each way, 290. `config/roster.ts` says who stands where: up to six per district by default (hand-picked for variety of size, not top-N by cap), chosen from a pool of 120 real companies (10 banks, 4 oil and gas exploration, 9 cement, 8 tech, 10 power, 5 fertilizer, 10 automobiles, 10 textiles, 10 food, 10 pharmaceuticals, 10 steel, 10 oil and gas marketing, 10 sugar, 4 refineries).
 - **One district is one PSX sector** (29 December 2026, the user's rule). Six is a maximum, not a minimum: oil has the four listed exploration companies and fertilizer its five, and the empty lots are open ground. Fuel marketing (PSO, SNGP, APL, SSGC), refining (ATRL) and chemicals (LCI, LOTCHEM, EPCL, GCIL, SITC) are separate PSX sectors that could get blocks of their own; their entries are in git before that date.
 - **Heights compare across sectors** (29 December 2026). What is taller in real life is taller here, but the gaps are squeezed so nothing looks giant or tiny: `cityHeight(metres)` in `sitePlan.ts` is the guide, and `tests/sitePlan.test.ts` holds each sector's tallest structure to within a fifth of it, in real-life order. Give a new sector's tallest thing a line there. Real heights used: power station chimney ~165 m (assumed; cooling towers are commonly 100 to 200 m), bank head office 116 m (MCB Tower; HBL Plaza is about 100), urea prilling tower 60 to 80 m, tech office ~60 m (assumed), drilling rig ~55 m (43 m mast on a 9 m base), car tower 48 m (Autostadt). A storey is `STOREY` (0.75) and a door about 1.0; a person is 0.8. Two liberties: the power chimney is only about as tall as the biggest bank, and cooling towers and cement preheaters stay shorter than life so they don't hide the site.
 - **Bigger companies stand further back** (28 December 2026), so tall buildings don't hide small ones. The default roster sorts each district's companies by market cap onto its lots, back to front, whichever block the district is in; a test checks it. It uses the starting market cap, so companies keep their lots as they grow or shrink, and a viewer's own swaps stay where they put them.
@@ -705,6 +723,18 @@ Open the **Lab tab of the bottom dock** (next to Player; or press **B**, or "Ope
 - **Block:** `[2, 1]`, next to food, in the outer ring.
 - **Landmark:** a gur maker (`scene/GurMaker.tsx`): a man in a turban stirs a wide pan of boiling cane juice over a fire, with blocks of gur stacked beside it. He stirs faster and the fire burns higher when the district is busy. The user chose it over a cup of chai and a jalebi pan (more food than sugar), a juice press (the mills have one), sacks, a heap of sugar, and a tractor going round a field (fertilizer has one; it brings the mills their cane instead).
 - **Sound:** a low hum of motors, bundles of cane crunched between the rollers, juice trickling into a tank after each, and big slow bubbles from the pan. The first version had rumbling noise, single snaps and sugar sliding down a chute; the user heard white noise, popcorn and air whooshing. Tested for whine, steady beats and hiss.
+
+### A fourteenth sector: refineries (built)
+
+- **Companies:** all four under PSX's *Refinery* sector, with prices and share counts from dps.psx.com.pk on 30 December 2026. Two lots stay empty.
+- **What each one is known for** (`refinery`) stands in the front corner: Attock bitumen, with a roller on a fresh road; Cnergyico the floating buoy where ships unload crude; Pakistan Refinery jet fuel, with a plane filling up; National engine oil, poured from a giant oil can into drums on a turning table.
+- **One idea carries the site:** black crude goes in on the left, five fuels in five colors come out on the right. The color is the label: layer, pipe, tank and the bands on the tankers all match (`LAYERS` in `sitePlan.ts`). The pipes come down beside the column and never cross (tested).
+- **The glass column is the signature,** heavy at the bottom and light on top as in a real one: bitumen, diesel, jet fuel, petrol, gas.
+- **Big events follow size** (`moveMag` in `company.ts`): NRL, the smallest, never sets one off, however hard it moves, so Cnergyico has the big drop.
+- **The leaks need the column's real height,** so `CompanyPlot` passes it to the effects (`column`).
+- **Block:** `[-1, 2]`, in the outer ring, touching the oil fields at a corner.
+- **Landmark:** a giant laltain, the kerosene lantern (`scene/Lantern.tsx`), with a tin of kerosene and a box of matches beside it. The flame is higher when the district is busy. Chosen by the user from three ideas. Moths round the light were tried and dropped: they looked like scraps of paper.
+- **Sound:** a low, steady furnace, bubbles of every size in the column, and now and then a run of gulps down a pipe, each lower than the last. The furnace hardly swells, as swelling noise was heard as air whooshing at the sugar mill. Tested for whine, steady beats and hiss.
 
 ### The banks, rebuilt (29 December 2026)
 

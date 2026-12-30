@@ -208,6 +208,10 @@ describe('map editor moves', () => {
     for (const c of COMPANIES) expect(c.fuel !== undefined, c.ticker).toBe(c.sectorId === 'fuel');
   });
 
+  it('says what every refinery is known for, and nobody else', () => {
+    for (const c of COMPANIES) expect(c.refinery !== undefined, c.ticker).toBe(c.sectorId === 'refinery');
+  });
+
   it('says what every sugar mill makes besides sugar, and nobody else', () => {
     for (const c of COMPANIES) expect(c.sugar !== undefined, c.ticker).toBe(c.sectorId === 'sugar');
   });
