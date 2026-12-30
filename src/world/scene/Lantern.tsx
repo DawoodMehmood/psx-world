@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { DoubleSide, LatheGeometry, MeshBasicMaterial, MeshStandardMaterial, TorusGeometry, Vector2, type Group } from 'three';
 import { Ball, Box, Cyl, Dome, mat, Rope } from '../kit';
 import { wobble } from '../calm';
+import { dropMark } from '../dropMark';
 import { useMotion } from '../motion';
 import { Static } from '../Static';
 
@@ -38,6 +39,8 @@ const LAYERS: [number, number, string, number][] = [
   [0.36, 1.24, '#ff9d14', 0.6],
   [0.2, 0.74, '#ffe36a', 0.75],
 ];
+/** The drop of kerosene on the tin's label. */
+const TIN_MARK = dropMark(0.1, 0.3);
 /** Half of the wire handle: a tall hoop standing over the cap. */
 const HANDLE = new TorusGeometry(1.42, 0.065, 8, 30, Math.PI).scale(1, 1.18, 1);
 const WIRE = new TorusGeometry(1.36, 0.035, 6, 36).rotateX(Math.PI / 2);
@@ -126,8 +129,7 @@ export function Lantern({ color }: { color: string }) {
         <group position={[-2.3, 0.14, 1.4]} rotation={[0, 0.35, 0]}>
           <Box size={[0.95, 1.05, 0.62]} color="#4f8fc4" rounded={0.06} />
           <Box size={[0.97, 0.36, 0.64]} at={[0, 0.3, 0]} color="#f6f1e4" shadow={false} />
-          <Cyl r={0.13} h={0.02} at={[0, 0.46, 0.32]} rot={[Math.PI / 2, 0, 0]} color="#e2a21f" center shadow={false} />
-          <Box size={[0.18, 0.18, 0.02]} at={[0, 0.45, 0.32]} rot={[0, 0, Math.PI / 4]} color="#e2a21f" shadow={false} />
+          <mesh geometry={TIN_MARK} material={mat('#e2a21f')} position={[0, 0.33, 0.332]} />
           <Rope from={[-0.36, 1.02, 0]} to={[-0.22, 1.26, 0]} r={0.045} color={DARK} />
           <Rope from={[-0.22, 1.26, 0]} to={[0.08, 1.26, 0]} r={0.045} color={DARK} />
           <Rope from={[0.08, 1.26, 0]} to={[0.18, 1.02, 0]} r={0.045} color={DARK} />

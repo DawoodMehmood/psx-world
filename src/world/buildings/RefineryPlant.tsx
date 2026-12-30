@@ -6,6 +6,7 @@ import { HEALTH } from '../../engine/types';
 import { crewMax } from '../../engine/visual';
 import { FuelTruck, Worker, Workers, type Lane } from '../agents';
 import { wobble } from '../calm';
+import { dropMark } from '../dropMark';
 import { UpgradeSite } from '../construction/UpgradeSite';
 import { Ball, Blob, Box, Cone, Cyl, Dome, GEO, mat, Rope, type Vec3 } from '../kit';
 import { useMotion } from '../motion';
@@ -223,6 +224,10 @@ export function RefineryPlant(props: ArchetypeProps) {
 
 const PIPE_Y = 0.42;
 
+/** The drops on the crude tank's plate and round the oil can's label. */
+const CRUDE_MARK = dropMark(0.145, 0.44);
+const OILS_MARK = dropMark(0.1, 0.28, 0.815);
+
 /** The tank of crude oil: black, open under a rail, so the oil shows from above. */
 function CrudeTank({ accent, scale, rusty }: { accent: string; scale: number; rusty: boolean }) {
   const { at, r } = REFINERY.crude;
@@ -242,8 +247,7 @@ function CrudeTank({ accent, scale, rusty }: { accent: string; scale: number; ru
         {/* a black drop on a white round plate: what is in it */}
         <group rotation={[0, Math.PI / 4, 0]}>
           <Cyl r={0.36} h={0.05} at={[0, 0.1 + h * 0.34, body - 0.01]} rot={[Math.PI / 2, 0, 0]} color={WHITE} center shadow={false} />
-          <Cyl r={0.15} h={0.07} at={[0, 0.04 + h * 0.34, body]} rot={[Math.PI / 2, 0, 0]} color={CRUDE} center shadow={false} />
-          <Box size={[0.2, 0.2, 0.07]} at={[0, 0.06 + h * 0.34, body]} rot={[0, 0, Math.PI / 4]} color={CRUDE} shadow={false} />
+          <mesh geometry={CRUDE_MARK} material={mat(CRUDE)} position={[0, h * 0.34 - 0.1, body + 0.03]} />
         </group>
       </Static>
     </group>
@@ -1327,8 +1331,7 @@ function OilFilling({ accent }: { accent: string }) {
           <Cyl r={0.17} h={0.14} at={[0, 1.38, 0]} color={STEEL} low />
           {/* a golden drop on the label, toward the camera */}
           <group rotation={[0, Math.PI / 4, 0]}>
-            <Cyl r={0.12} h={0.05} at={[0, 0.43, 0.8]} rot={[Math.PI / 2, 0, 0]} color={GOLD} center shadow={false} />
-            <Box size={[0.165, 0.165, 0.05]} at={[0, 0.435, 0.8]} rot={[0, 0, Math.PI / 4]} color={GOLD} shadow={false} />
+            <mesh geometry={OILS_MARK} material={mat(GOLD)} position={[0, 0.33, 0]} />
           </group>
           {/* the handle, at the back */}
           <Rope from={[-0.74, 0.9, 0]} to={[-0.98, 0.62, 0]} r={0.06} color={STEEL_DARK} shadow />

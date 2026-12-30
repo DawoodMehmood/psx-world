@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { LatheGeometry, Object3D, PlaneGeometry, TorusGeometry, Vector2, type Group, type InstancedMesh } from 'three';
+import { LatheGeometry, Object3D, TorusGeometry, Vector2, type Group, type InstancedMesh } from 'three';
 import { createRng } from '../../engine/rng';
 import { wobble } from '../calm';
+import { dropMark } from '../dropMark';
 import { Blob, Box, Cone, Cyl, GEO, mat, Rope, type Vec3 } from '../kit';
 import { Many } from '../movers';
 import { useMotion } from '../motion';
@@ -101,24 +102,8 @@ const DROPS = 96;
 const CREST = 11;
 const DIRT = 14;
 
-/** A drop of oil painted on a drum: a round foot running up to a point, laid round the drum's curve, inside its white band. */
-const OIL_MARK = (() => {
-  const foot = 0.23;
-  const tall = 0.68;
-  const lean = foot / (tall - foot);
-  const side = foot + foot * lean;
-  const r = BARREL.r + 0.03;
-  const g = new PlaneGeometry(1, 1, 8, 20);
-  const at = g.attributes.position;
-  for (let i = 0; i < at.count; i++) {
-    const y = (at.getY(i) + 0.5) * tall;
-    const half = y < side ? Math.sqrt(Math.max(0, foot ** 2 - (y - foot) ** 2)) : (foot * Math.sqrt(1 - lean ** 2) * (tall - y)) / (tall - side);
-    const a = (at.getX(i) * 2 * half) / r;
-    at.setXYZ(i, Math.sin(a) * r, y, Math.cos(a) * r);
-  }
-  g.computeVertexNormals();
-  return g;
-})();
+/** A drop of oil painted on a drum, inside its white band. */
+const OIL_MARK = dropMark(0.23, 0.68, BARREL.r + 0.03);
 
 /** A drum like the ones oil is sold in, closed, with its cap. */
 function Drum({ at, paint, marked = false }: { at: Vec3; paint: string; marked?: boolean }) {
