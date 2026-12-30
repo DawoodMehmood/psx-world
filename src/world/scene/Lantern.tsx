@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { CatmullRomCurve3, DoubleSide, LatheGeometry, MeshBasicMaterial, MeshStandardMaterial, TorusGeometry, TubeGeometry, Vector2, Vector3, type Group } from 'three';
-import { Ball, Box, Cyl, Dome, mat, Rope, type Vec3 } from '../kit';
+import { Ball, Bend, Box, Cyl, Dome, mat, Rope, type Vec3 } from '../kit';
 import { wobble } from '../calm';
 import { dropMark } from '../dropMark';
 import { useMotion } from '../motion';
@@ -111,12 +111,7 @@ export function Lantern({ color }: { color: string }) {
           const way: [number, number][] = [[1.06, 0.98], [1.49, 1.48], [1.73, 2.38], [1.68, 3.32], [1.39, 4.14], [0.86, 4.61]];
           return (
             <group key={s}>
-              {way.slice(1).map(([x, y], i) => (
-                <Rope key={i} from={[s * way[i][0], way[i][1], 0]} to={[s * x, y, 0]} r={0.135} color={RED} shadow />
-              ))}
-              {way.slice(1, -1).map(([x, y]) => (
-                <Ball key={y} r={0.137} at={[s * x, y, 0]} color={RED} shadow={false} />
-              ))}
+              <Bend path={way.map(([x, y]) => [s * x, y, 0])} r={0.135} color={RED} sides={10} shadow />
             </group>
           );
         })}

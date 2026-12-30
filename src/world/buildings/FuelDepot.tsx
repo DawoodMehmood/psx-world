@@ -6,7 +6,7 @@ import { HEALTH, type SlotState } from '../../engine/types';
 import { crewMax, movingVehicles } from '../../engine/visual';
 import { FuelTruck, OfficeWorker, Workers, type Lane } from '../agents';
 import { UpgradeSite } from '../construction/UpgradeSite';
-import { Ball, Box, Cone, Cyl, GEO, mat, Rope, type Vec3 } from '../kit';
+import { Ball, Bend as BentPipe, Box, Cone, Cyl, GEO, mat, Rope, type Vec3 } from '../kit';
 import { agentCount, useMotion } from '../motion';
 import { Static } from '../Static';
 import { newCars, roadAt, stepCars } from './forecourt';
@@ -639,8 +639,7 @@ function Cars({ accent, seed, working }: { accent: string; seed: number; working
           }}
         >
           <Static moving single>
-            <Rope from={[x + 0.24, 0.5, FUEL.canopy.at[1] + 0.05]} to={[x + 0.31, 0.2, 5.3]} color="#2c2c34" r={0.03} />
-            <Rope from={[x + 0.31, 0.2, 5.3]} to={[x + 0.3, 0.27, 5.56]} color="#2c2c34" r={0.035} />
+            <BentPipe path={[[x + 0.24, 0.5, FUEL.canopy.at[1] + 0.05], [x + 0.31, 0.2, 5.3], [x + 0.3, 0.27, 5.56]]} color="#2c2c34" r={0.033} sides={6} />
           </Static>
         </group>
       ))}

@@ -5,7 +5,7 @@ import { beltBasis } from '../belt';
 import { SITE_TIERS } from '../../config/companies';
 import { HEALTH, type SlotState } from '../../engine/types';
 import { MixerTruck, Workers, type Lane } from '../agents';
-import { Box, Cone, Cyl, GEO, mat, Roof, Rope, TARP_BLUE, type Vec3 } from '../kit';
+import { Bend, Box, Cone, Cyl, GEO, mat, Roof, Rope, TARP_BLUE, type Vec3 } from '../kit';
 import { Static } from '../Static';
 import { agentCount, useMotion } from '../motion';
 import { BAY_Z, BayLines, BayVehicles, ClosedBay, DOCK_X, isBuilt, openBays, runningCount, Slots, Weeds, type SlotDesign } from './shared';
@@ -293,8 +293,7 @@ function KilnLine({ line, scale, accent, health, slots, upgrades, bare = false }
           {[-0.7, 0.7].map((px) => (
             <Box key={px} size={[0.08, 0.6, 0.08]} at={[px, 0, 0]} color="#5f584f" shadow={false} />
           ))}
-          <Rope from={[-0.7, 0.5, 0]} to={[0, 0.38, 0]} color="#e8c547" r={0.02} />
-          <Rope from={[0, 0.38, 0]} to={[0.7, 0.5, 0]} color="#e8c547" r={0.02} />
+          <Bend path={[[-0.7, 0.5, 0], [0, 0.38, 0], [0.7, 0.5, 0]]} color="#e8c547" r={0.02} sides={6} />
           <Box size={[0.32, 0.22, 0.04]} at={[0, 0.2, -0.02]} color="#e8463a" shadow={false} />
           </Static>
         </group>

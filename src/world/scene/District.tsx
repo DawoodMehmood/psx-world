@@ -7,7 +7,7 @@ import type { SectorMood } from '../../engine/types';
 import { useSectorVisual } from '../../store/useSimStore';
 import { useWorldStore } from '../../store/useWorldStore';
 import { CROSS_GREEN } from '../buildings/packs';
-import { Ball, Blob, Box, Car, Cone, Cyl, GEO, mat, Rope } from '../kit';
+import { Ball, Bend, Blob, Box, Car, Cone, Cyl, GEO, mat, Rope, type Vec3 } from '../kit';
 import { FountainWater } from '../FountainWater';
 import { Static, StaticScope } from '../Static';
 import { glowFor } from '../../engine/visual';
@@ -207,8 +207,8 @@ export function Fountain() {
 }
 
 /** The thread from the needle's eye: out over the rim of the spool and back in to where it is wound, and a loose end on the other side. */
-const THREAD = new CatmullRomCurve3([new Vector3(0, 4.45, 0), new Vector3(0.75, 4.65, 0.1), new Vector3(1.6, 4.15, 0.2), new Vector3(1.88, 3.4, 0.15), new Vector3(1.62, 2.65, 0.05), new Vector3(1.22, 2.3, 0)]).getPoints(16);
-const LOOSE_END = new CatmullRomCurve3([new Vector3(0, 4.45, 0), new Vector3(-0.42, 4.4, -0.05), new Vector3(-0.66, 4.0, 0), new Vector3(-0.58, 3.6, 0.1)]).getPoints(8);
+const THREAD: Vec3[] = [[0, 4.45, 0], [0.75, 4.65, 0.1], [1.6, 4.15, 0.2], [1.88, 3.4, 0.15], [1.62, 2.65, 0.05], [1.22, 2.3, 0]];
+const LOOSE_END: Vec3[] = [[0, 4.45, 0], [-0.42, 4.4, -0.05], [-0.66, 4.0, 0], [-0.58, 3.6, 0.1]];
 
 /** A button with four holes, lying flat with its underside at y = 0, and the raised edge round its top. */
 const BUTTON = { r: 0.8, thick: 0.13, rim: 0.1 };
@@ -277,7 +277,7 @@ function ThreadSpool({ color }: { color: string }) {
             ))}
             <Box size={[0.13, 0.1, 0.32]} at={[0, 4.02, 0]} color="#d3dadd" />
             <Cyl r={0.16} h={0.13} at={[0, 4.72, 0]} rot={[0, 0, Math.PI / 2]} color="#d3dadd" low center />
-            {[THREAD, LOOSE_END].flatMap((points, k) => points.slice(1).map((p, i) => <Rope key={`${k}${i}`} from={points[i].toArray()} to={p.toArray()} color={color} r={0.055} />))}
+            {[THREAD, LOOSE_END].map((path, k) => <Bend key={k} path={path} color={color} r={0.055} />)}
           </Static>
         </group>
       </group>

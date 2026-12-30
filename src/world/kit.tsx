@@ -301,6 +301,72 @@ export function Rope({ from, to, color = '#3a3328', r = 0.025, shadow = false }:
   return <mesh geometry={GEO.cylLow} material={mat(color)} position={mid} quaternion={q} scale={[r, len, r]} castShadow={shadow} />;
 }
 
+/**
+ * The way a bent pipe runs through `path`, as points along it. With `corner`
+ * it runs straight and turns each corner in an arc that starts that far before
+ * it (a metal pipe); without, it flows through every point (a hose, a rope).
+ */
+export function bendPoints(path: readonly Vec3[], corner?: number): THREE.Vector3[] {
+  const via = path.map((p) => new THREE.Vector3(...p));
+  if (corner === undefined) return new THREE.CatmullRomCurve3(via, false, 'centripetal').getSpacedPoints((via.length - 1) * 6);
+  const out = [via[0]];
+  for (let i = 1; i < via.length - 1; i++) {
+    const before = via[i - 1].clone().sub(via[i]);
+    const after = via[i + 1].clone().sub(via[i]);
+    const a = via[i].clone().addScaledVector(before, Math.min(corner / before.length(), 0.5));
+    const b = via[i].clone().addScaledVector(after, Math.min(corner / after.length(), 0.5));
+    out.push(...new THREE.QuadraticBezierCurve3(a, via[i], b).getPoints(5));
+  }
+  out.push(via[via.length - 1]);
+  return out.filter((p, i) => !i || p.distanceTo(out[i - 1]) > 1e-4);
+}
+
+const bends = new Map<string, THREE.BufferGeometry>();
+function bendGeometry(path: readonly Vec3[], r: number, corner: number | undefined, sides: number) {
+  const key = `${path.map((p) => p.join()).join('|')}/${r}/${corner}/${sides}`;
+  const known = bends.get(key);
+  if (known) return known;
+  const way = bendPoints(path, corner);
+  const n = way.length;
+  const at: number[] = [];
+  const faces: number[] = [];
+  const along = (i: number) => way[Math.min(n - 1, i + 1)].clone().sub(way[Math.max(0, i - 1)]).normalize();
+  // carried from ring to ring, so the pipe does not twist
+  let side = new THREE.Vector3(1, 0, 0);
+  if (Math.abs(along(0).x) > 0.8) side.set(0, 0, 1);
+  for (let i = 0; i < n; i++) {
+    const t = along(i);
+    side = side.addScaledVector(t, -side.dot(t)).normalize();
+    const up = t.clone().cross(side);
+    for (let k = 0; k < sides; k++) {
+      const a = (k / sides) * Math.PI * 2;
+      const p = way[i].clone().addScaledVector(side, Math.cos(a) * r).addScaledVector(up, Math.sin(a) * r);
+      at.push(p.x, p.y, p.z);
+      if (i) {
+        const [a0, b0] = [(i - 1) * sides + k, (i - 1) * sides + ((k + 1) % sides)];
+        faces.push(a0, b0, a0 + sides, b0, b0 + sides, a0 + sides);
+      }
+    }
+  }
+  // the two ends, closed
+  at.push(...way[0].toArray(), ...way[n - 1].toArray());
+  for (let k = 0; k < sides; k++) {
+    const l = (n - 1) * sides;
+    faces.push(n * sides, (k + 1) % sides, k, n * sides + 1, l + k, l + ((k + 1) % sides));
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
+  g.setIndex(faces);
+  g.computeVertexNormals();
+  bends.set(key, g);
+  return g;
+}
+
+/** A pipe, hose or rope that bends, in one smooth piece (see `bendPoints`). Use this, not a chain of `Rope`s, whose joints gape. For paths that never change. */
+export function Bend({ path, r, color, corner, sides = 8, shadow = false }: { path: readonly Vec3[]; r: number; color: string; corner?: number; sides?: number; shadow?: boolean }) {
+  return <mesh geometry={bendGeometry(path, r, corner, sides)} material={mat(color)} castShadow={shadow} receiveShadow />;
+}
+
 export const TARP_BLUE = '#3d7fd9';
 
 /**

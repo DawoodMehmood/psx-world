@@ -7,7 +7,7 @@ import { crewMax } from '../../engine/visual';
 import { CaneTractor, OfficeWorker, SugarTruck, Worker, Workers, type Lane } from '../agents';
 import { wobble } from '../calm';
 import { UpgradeSite } from '../construction/UpgradeSite';
-import { Ball, Blob, Box, Cone, Cyl, Dome, GEO, mat, Rope, type Vec3 } from '../kit';
+import { Ball, Bend, Blob, Box, Cone, Cyl, Dome, GEO, mat, Rope, type Vec3 } from '../kit';
 import { agentCount, useMotion } from '../motion';
 import { Many } from '../movers';
 import { Static } from '../Static';
@@ -232,7 +232,7 @@ function CaneYard({ poor }: { poor: boolean }) {
         {[-0.78, 0.78].map((x, i) => (
           <group key={x} position={[x, 0.04, 0]}>
             {poor ? <CanePile rows={i ? [3] : [5, 3]} long={1.25} colors={DRY_CANE} turn={i * 3} /> : <CanePile rows={[8, 7, 6, 4]} long={1.38} turn={i * 3} />}
-            {!poor && [-0.36, 0.36].flatMap((dx) => TIE.slice(1).map(([z, y], k) => <Rope key={`${dx}${k}`} from={[dx, TIE[k][1], TIE[k][0]]} to={[dx, y, z]} r={0.02} color="#e6d3a2" />))}
+            {!poor && [-0.36, 0.36].map((dx) => <Bend key={dx} path={TIE.map(([z, y]) => [dx, y, z])} corner={0.06} r={0.02} sides={6} color="#e6d3a2" />)}
           </group>
         ))}
       </Static>
@@ -372,10 +372,7 @@ function Crusher({ accent, top }: { accent: string; top: number }) {
         </Static>
       </group>
       <Static>
-        <Rope from={[KX + 0.95, 0.24, KZ + 0.86]} to={[riser[0], 0.24, KZ + 0.86]} r={0.075} color={JUICE} shadow />
-        <Rope from={[riser[0], 0.24, KZ + 0.9]} to={[riser[0], 0.24, riser[2]]} r={0.075} color={JUICE} shadow />
-        <Cyl r={0.075} h={top - 0.05} at={[riser[0], 0.18, riser[2]]} color={JUICE} low />
-        <Rope from={[riser[0], top + 0.08, riser[2]]} to={[px, top + 0.2, pz]} r={0.075} color={JUICE} shadow />
+        <Bend path={[[KX + 0.95, 0.24, KZ + 0.86], [riser[0], 0.24, KZ + 0.86], [riser[0], 0.24, riser[2]], [riser[0], top + 0.08, riser[2]], [px, top + 0.2, pz]]} corner={0.16} r={0.075} color={JUICE} shadow />
       </Static>
       {ROLLERS.map(([y, z], i) => (
         <group
@@ -795,8 +792,7 @@ function Extra({ kind, accent }: { kind: Sugar; accent: string }) {
             <Ball r={0.36} at={[-0.35, 0.52, 0]} color={COPPER} />
             <Cyl r={0.13} h={0.3} at={[-0.35, 0.8, 0]} color={COPPER} low />
             {/* the pipe bends down and goes in through the lid */}
-            <Rope from={[-0.35, 1.07, 0]} to={[0.43, 0.98, 0]} r={0.06} color={COPPER} shadow />
-            <Rope from={[0.43, 1.02, 0]} to={[0.43, 0.58, 0]} r={0.06} color={COPPER} shadow />
+            <Bend path={[[-0.35, 1.07, 0], [0.43, 1.0, 0], [0.43, 0.58, 0]]} corner={0.14} r={0.06} color={COPPER} shadow />
             <Cyl r={0.095} h={0.05} at={[0.43, 0.6, 0]} color="#a85a2a" low shadow={false} />
             {/* the barrel: upright boards and two hoops, shut with a lid, as spirit left open dries away */}
             <group position={[0.43, 0.05, 0]}>

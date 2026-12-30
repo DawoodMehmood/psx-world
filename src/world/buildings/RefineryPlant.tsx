@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { CatmullRomCurve3, LatheGeometry, MeshStandardMaterial, Object3D, TubeGeometry, Vector2, Vector3, type Group, type InstancedMesh } from 'three';
+import { LatheGeometry, MeshStandardMaterial, Object3D, Vector2, type Group, type InstancedMesh } from 'three';
 import { SITE_TIERS, type Refinery } from '../../config/companies';
 import { HEALTH } from '../../engine/types';
 import { crewMax } from '../../engine/visual';
@@ -8,7 +8,7 @@ import { FuelTruck, Worker, Workers, type Lane } from '../agents';
 import { wobble } from '../calm';
 import { dropMark } from '../dropMark';
 import { UpgradeSite } from '../construction/UpgradeSite';
-import { Ball, Blob, Box, Cone, Cyl, Dome, GEO, mat, Rope, type Vec3 } from '../kit';
+import { Ball, Bend, bendPoints, Blob, Box, Cone, Cyl, Dome, GEO, mat, Rope, type Vec3 } from '../kit';
 import { useMotion } from '../motion';
 import { Many } from '../movers';
 import { Static } from '../Static';
@@ -316,10 +316,14 @@ function Furnace({ chambers, accent, poor }: { chambers: number; accent: string;
             <Box size={[w - 0.3, 0.14, 0.32]} at={[0, 0.12, 0.56]} color={DARK} shadow={false} />
             {/* the coil: the oil darkens the first turn and glows by the last */}
             {[CRUDE, '#7a3014', HOT].map((color, k) => (
-              <group key={color}>
-                <Rope from={[-0.46, 0.72 + k * 0.17, 0.6]} to={[0.46, 0.72 + k * 0.17, 0.6]} r={0.05} color={color} />
-                {k < 2 && <Rope from={[k ? -0.46 : 0.46, 0.72 + k * 0.17, 0.6]} to={[k ? -0.46 : 0.46, 0.89 + k * 0.17, 0.6]} r={0.05} color={color} />}
-              </group>
+              // each color runs from the middle of one turn to the middle of the next
+              <Bend
+                key={color}
+                path={([[-1, -0.085], [-1, 0], [1, 0], [1, 0.085]] as const).slice(k ? 0 : 1, k < 2 ? 4 : 3).map(([s, y]) => [s * (k === 1 ? -0.46 : 0.46), 0.72 + k * 0.17 + y, 0.6])}
+                corner={0.08}
+                r={0.05}
+                color={color}
+              />
             ))}
             <Box size={[w, 0.14, d]} at={[0, CHAMBER_H + 0.12, 0]} color={accent} />
             <Box size={[w - 0.35, 0.22, d - 0.4]} at={[0, CHAMBER_H + 0.26, -0.1]} color={STEEL} />
@@ -698,28 +702,19 @@ const BELL = new LatheGeometry([[0.13, 0], [0.155, 0.012], [0.15, 0.035], [0.112
 const FIRE_DOORS = [-0.92, 0, 0.92];
 
 /** The hose, one smooth pipe: out of the pump on the engine's side, round on the ground and up through both pairs of hands. */
-const FIRE_HOSE = new TubeGeometry(
-  new CatmullRomCurve3(
-    [
-      [-0.64, 0.36, 0.12],
-      [-0.48, 0.31, 0.17],
-      [-0.33, 0.1, 0.36],
-      [-0.2, 0.095, 0.75],
-      [-0.2, 0.095, 1.15],
-      [-0.46, 0.095, 1.4],
-      [-0.82, 0.095, 1.34],
-      [-0.95, 0.24, 1.14],
-      [-0.74, 0.45, 1.04],
-      [-0.4, 0.5, 1.03],
-      [0.12, 0.53, 0.99],
-    ].map(([x, y, z]) => new Vector3(x, y, z)),
-    false,
-    'centripetal',
-  ),
-  72,
-  0.045,
-  8,
-);
+const FIRE_HOSE: Vec3[] = [
+  [-0.64, 0.36, 0.12],
+  [-0.48, 0.31, 0.17],
+  [-0.33, 0.1, 0.36],
+  [-0.2, 0.095, 0.75],
+  [-0.2, 0.095, 1.15],
+  [-0.46, 0.095, 1.4],
+  [-0.82, 0.095, 1.34],
+  [-0.95, 0.24, 1.14],
+  [-0.74, 0.45, 1.04],
+  [-0.4, 0.5, 1.03],
+  [0.12, 0.53, 0.99],
+];
 
 /** The refinery's own fire crew: a red engine in its garage, and a drill with a burning tray and a hose. Shut when the refinery struggles. */
 function FireStation({ health }: ArchetypeProps) {
@@ -791,7 +786,7 @@ function FireStation({ health }: ArchetypeProps) {
         {on && (
           <>
             <Cyl r={0.085} h={0.05} at={[-0.65, 0.36, 0.12]} rot={[0, 0, Math.PI / 2]} color={STEEL} center shadow={false} />
-            <mesh geometry={FIRE_HOSE} material={mat('#f0e2b8')} receiveShadow />
+            <Bend path={FIRE_HOSE} r={0.045} color="#f0e2b8" />
             <Rope from={[0.08, 0.525, 0.99]} to={[JET_FROM[0] + 0.28, JET_FROM[1] + 0.1, JET_FROM[2]]} r={0.055} color="#c9402f" shadow />
           </>
         )}
@@ -1237,9 +1232,7 @@ function Mooring({ accent }: { accent: string }) {
         <Box size={[4.35, 0.05, 2.28]} at={[0, 0.05, 0]} color="#2f8fc0" shadow={false} />
         <Box size={[4.0, 0.012, 1.95]} at={[0, 0.095, 0]} color="#3f9fd0" shadow={false} />
         {/* the pipe that brings it ashore, to the black tank */}
-        <Rope from={[BUOY[0], 0.12, BUOY[2]]} to={[-1.35, 0.12, -1.1]} r={0.06} color={CRUDE} />
-        <Rope from={[-1.35, 0.12, -1.1]} to={[-1.35, 0.5, -1.2]} r={0.06} color={CRUDE} shadow />
-        <Rope from={[-1.35, 0.5, -1.2]} to={[-1.35, 0.5, -2.1]} r={0.06} color={CRUDE} shadow />
+        <Bend path={[[BUOY[0], 0.12, BUOY[2]], [-1.35, 0.12, -1.1], [-1.35, 0.5, -1.2], [-1.35, 0.5, -2.1]]} corner={0.14} r={0.06} color={CRUDE} shadow />
       </Static>
       <group ref={buoy} position={BUOY}>
         <Static moving single>
@@ -1278,18 +1271,20 @@ function Mooring({ accent }: { accent: string }) {
   );
 }
 
+/** The jet fuel hose, round behind the plane's engine and up to its wing, and the way the fuel runs along it. */
+const JET_HOSE: Vec3[] = [
+  [0.9, 0.34, 0.95],
+  [0.6, 0.1, 0.97],
+  [-0.08, 0.1, 0.9],
+  [-0.2, 0.385, 0.72],
+];
+const JET_WAY = bendPoints(JET_HOSE);
+
 /** Jet fuel: a plane fills up from an airport fuel truck, a hose up to its wing. */
 function Refuelling({ accent }: { accent: string }) {
   const motion = useMotion();
   const fans = useRef<(Group | null)[]>([]);
   const pulses = useRef<InstancedMesh>(null);
-  const hose: Vec3[] = [
-    // round behind the engine and up to the wing
-    [0.9, 0.34, 0.95],
-    [0.6, 0.1, 0.97],
-    [-0.08, 0.1, 0.9],
-    [-0.2, 0.385, 0.72],
-  ];
   useFrame(() => {
     fans.current.forEach((g) => {
       if (g) g.rotation.x = motion.t * 3;
@@ -1297,10 +1292,10 @@ function Refuelling({ accent }: { accent: string }) {
     const m = pulses.current;
     if (!m) return;
     for (let i = 0; i < 5; i++) {
-      const q = ((motion.t * 0.35 + i / 5) % 1) * (hose.length - 1);
-      const k = Math.min(hose.length - 2, Math.floor(q));
+      const q = ((motion.t * 0.35 + i / 5) % 1) * (JET_WAY.length - 1);
+      const k = Math.min(JET_WAY.length - 2, Math.floor(q));
       const f = q - k;
-      dummy.position.set(hose[k][0] + (hose[k + 1][0] - hose[k][0]) * f, hose[k][1] + (hose[k + 1][1] - hose[k][1]) * f, hose[k][2] + (hose[k + 1][2] - hose[k][2]) * f);
+      dummy.position.lerpVectors(JET_WAY[k], JET_WAY[k + 1], f);
       dummy.rotation.set(0, 0, 0);
       dummy.scale.setScalar(0.062);
       dummy.updateMatrix();
@@ -1331,9 +1326,7 @@ function Refuelling({ accent }: { accent: string }) {
             <Cyl key={x} r={0.12} h={0.5} at={[x, 0.12, 0]} rot={[Math.PI / 2, 0, 0]} color="#2c2c34" low center shadow={false} />
           ))}
         </group>
-        {hose.slice(1).map((p, k) => (
-          <Rope key={k} from={hose[k]} to={p} r={0.04} color="#33383d" />
-        ))}
+        <Bend path={JET_HOSE} r={0.04} color="#33383d" />
       </Static>
       {[-1, 1].map((s, i) => (
         <group
@@ -1399,13 +1392,9 @@ function OilFilling({ accent }: { accent: string }) {
             <mesh geometry={OILS_MARK} material={mat(GOLD)} position={[0, 0.33, 0]} />
           </group>
           {/* the handle, at the back */}
-          <Rope from={[-0.74, 0.9, 0]} to={[-0.98, 0.62, 0]} r={0.06} color={STEEL_DARK} shadow />
-          <Rope from={[-0.98, 0.62, 0]} to={[-0.76, 0.24, 0]} r={0.06} color={STEEL_DARK} shadow />
+          <Bend path={[[-0.74, 0.9, 0], [-0.98, 0.62, 0], [-0.76, 0.24, 0]]} r={0.06} color={STEEL_DARK} shadow />
         </group>
-        <Rope from={[-1.3, 1.5, 0.05]} to={[-0.55, 1.78, 0.17]} r={0.075} color={STEEL} shadow />
-        <Rope from={[-0.55, 1.78, 0.17]} to={[spout[0], 1.62, spout[2]]} r={0.062} color={STEEL} shadow />
-        <Rope from={[spout[0], 1.64, spout[2]]} to={spout} r={0.055} color={STEEL} shadow />
-        <Ball r={0.08} at={[-0.55, 1.78, 0.17]} color={STEEL} shadow={false} />
+        <Bend path={[[-1.3, 1.5, 0.05], [-0.55, 1.78, 0.17], [spout[0], 1.64, spout[2]], spout]} corner={0.2} r={0.066} color={STEEL} shadow />
         {/* the table's foot, and full drums waiting */}
         <Cyl r={0.35} h={0.24} at={[tx, 0.05, tz]} color={STEEL_DARK} />
         {[[-0.35, -0.95], [0.1, -0.95], [0.55, -0.95], [1.0, -0.95], [1.45, -0.95]].map(([x, z]) => (
