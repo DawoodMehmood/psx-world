@@ -687,7 +687,7 @@ export function sugarFootprints(): Rect[] {
 export const REFINERY = {
   /*
    * From left to right: crude oil is heated in the furnace and parts into five
-   * fuels in the glass column. Each runs down its own pipe, over the rack and
+   * fuels in the glass column. Each runs down its own pipe
    * into its own tank, next to the tankers that take it away.
    */
   crude: { at: [1.45, 1.5], r: 1.1 },
@@ -697,7 +697,7 @@ export const REFINERY = {
     { at: [3.5, 1.35], w: 1.35, d: 1.5 },
   ],
   column: { at: [6.75, 1.45], r: 1.0, body: 0.78 },
-  /** Where the five pipes come down beside the column, in the layers' order, and the lane each takes along the rack. */
+  /** Where the five pipes come down beside the column, in the layers' order, and the lane each takes to its tank. */
   drops: { x: [7.86, 8.03, 8.2, 8.37, 8.54], z: 1.15, lanes: [2.95, 3.12, 2.95, 2.8, 2.65] },
   tanks: { x: [6.05, 7.2, 8.35, 9.5, 10.65], z: 4.05, r: 0.47 },
   flare: { at: [8.95, 0.5], w: 0.4, d: 0.4 },

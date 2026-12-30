@@ -358,7 +358,7 @@ Level 1 is the core site and always exists. **Footprint** (rows of the 14×14 lo
 
 | Lvl | Type | Adds |
 |---|---|---|
-| 1 | core | tank of crude oil, furnace, glass column, five pipes over a rack to five tanks, flare, what the refinery is known for |
+| 1 | core | tank of crude oil, furnace, glass column, five pipes to five tanks, flare, what the refinery is known for |
 | 2 | B | control room with dials |
 | 3 | U | taller column |
 | 4 | B + site | two bigger tanks: petrol, diesel |

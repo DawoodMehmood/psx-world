@@ -24,7 +24,7 @@ import type { ArchetypeProps } from './types';
  *   back edge     the black tank of crude oil, the furnace that heats it (two
  *                 chambers from level 6), the glass column it parts in, the
  *                 flare, the control room
- *   in front      five pipes from the column's five layers over a rack to five
+ *   in front      five pipes from the column's five layers to five
  *                 tanks, each in its fuel's color
  *   front corner  what this refinery is known for
  *
@@ -423,7 +423,8 @@ function Stair({ top, accent }: { top: number; accent: string }) {
 
 // ── the pipes and the tanks ──────────────────────────────────────────────────
 
-const RACK = 1.6;
+/** How high the pipes run on their way to the tanks. */
+const RUN_Y = 1.6;
 const PIPE_R = 0.062;
 const TANK_H = 1.1;
 /** How many swellings run down each pipe at once. */
@@ -436,14 +437,14 @@ function pipePath(i: number, top: number): Vec3[] {
   const from = y + h / 2;
   const [x, lane, to] = [drops.x[i], drops.lanes[i], tanks.x[i]];
   // the layers' pipes leave the column side by side, so each comes down past the ones below it
-  const rack = i === 0 ? Math.min(RACK, from) : RACK;
+  const run = i === 0 ? Math.min(RUN_Y, from) : RUN_Y;
   return [
     [CX + BODY - 0.1, from, drops.z],
     [x, from, drops.z],
-    [x, rack, drops.z],
-    [x, rack, lane],
-    [to, rack, lane],
-    [to, rack, tanks.z],
+    [x, run, drops.z],
+    [x, run, lane],
+    [to, run, lane],
+    [to, run, tanks.z],
     [to, TANK_H, tanks.z],
   ];
 }
@@ -469,7 +470,6 @@ function Pipes({ top, poor }: { top: number; poor: boolean }) {
   const motion = useMotion();
   const refs = useRef<(InstancedMesh | null)[]>([]);
   const paths = LAYERS.map((_, i) => pipePath(i, top));
-  const { drops, tanks } = REFINERY;
   const n = poor ? 2 : PULSES;
   useFrame(() => {
     refs.current.forEach((m, i) => {
@@ -503,16 +503,6 @@ function Pipes({ top, poor }: { top: number; poor: boolean }) {
             ))}
           </group>
         ))}
-        {/* the rack the pipes lie on */}
-        {[6.65, 8.95, 10.05].map((x) => (
-          <group key={x} position={[x, 0, 0]}>
-            <Box size={[0.07, 0.06, 0.62]} at={[0, RACK - 0.13, 2.89]} color={STEEL_DARK} shadow={false} />
-            {[2.62, 3.17].map((z) => (
-              <Box key={z} size={[0.06, RACK - 0.12, 0.06]} at={[0, 0, z]} color={STEEL_DARK} />
-            ))}
-          </group>
-        ))}
-        <Box size={[tanks.x[4] - tanks.x[0], 0.03, 0.7]} at={[(tanks.x[4] + tanks.x[0]) / 2, 0, (drops.lanes[1] + drops.lanes[4]) / 2]} color="#b4b5b0" shadow={false} />
       </Static>
       {LAYERS.map(({ color }, i) => (
         <Many
