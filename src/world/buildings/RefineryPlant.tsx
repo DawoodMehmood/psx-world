@@ -933,14 +933,30 @@ function DrumBase() {
   );
 }
 
-function Drum({ at, color, lid = STEEL }: { at: Vec3; color: string; lid?: string }) {
+const DRUM_H = 0.52;
+const drumPart = (points: [number, number][]) => new LatheGeometry(points.map(([x, y]) => new Vector2(x, y)), 16);
+/** A steel drum: up its side over the two ribs it rolls on, over the edge and a little way down inside. */
+const DRUM_SHELL = drumPart([[0.19, 0], [0.19, 0.145], [0.208, 0.16], [0.208, 0.18], [0.19, 0.195], [0.19, 0.325], [0.208, 0.34], [0.208, 0.36], [0.19, 0.375], [0.19, DRUM_H], [0.172, DRUM_H], [0.172, DRUM_H - 0.09]]);
+const DRUM_BAND = drumPart([[0.193, 0.2], [0.193, 0.32]]);
+const DRUM_RIM = drumPart([[0.2, DRUM_H - 0.015], [0.2, DRUM_H + 0.01], [0.168, DRUM_H + 0.01]]);
+const DRUM_FOOT = drumPart([[0.2, 0], [0.2, 0.025], [0.19, 0.025]]);
+
+/** A drum of oil: closed with a lid and its cap, or open and full of `oil`. */
+function Drum({ at, color, oil }: { at: Vec3; color: string; oil?: string }) {
   return (
     <group position={at}>
-      <Cyl r={0.2} h={0.44} color={color} low />
-      {[0.12, 0.29].map((y) => (
-        <Cyl key={y} r={0.212} h={0.035} at={[0, y, 0]} color={WHITE} low shadow={false} />
-      ))}
-      <Cyl r={0.175} h={0.012} at={[0, 0.44, 0]} color={lid} low shadow={false} />
+      <mesh geometry={DRUM_SHELL} material={mat(color)} castShadow receiveShadow />
+      <mesh geometry={DRUM_BAND} material={mat(WHITE)} receiveShadow />
+      <mesh geometry={DRUM_RIM} material={mat(DARK)} receiveShadow />
+      <mesh geometry={DRUM_FOOT} material={mat(DARK)} receiveShadow />
+      {oil ? (
+        <Cyl r={0.175} h={0.02} at={[0, DRUM_H - 0.08, 0]} color={oil} shadow={false} />
+      ) : (
+        <>
+          <Cyl r={0.175} h={0.02} at={[0, DRUM_H - 0.035, 0]} color={color} shadow={false} />
+          <Cyl r={0.038} h={0.03} at={[0.06, DRUM_H - 0.015, 0.08]} color={STEEL} low shadow={false} />
+        </>
+      )}
     </group>
   );
 }
@@ -956,11 +972,11 @@ function Drums({ health, seed }: ArchetypeProps) {
         {PALLETS.map((x, p) => (
           <group key={x} position={[x, 0.13, 0]}>
             {unsold ? (
-              <Box size={[0.96, 0.5, 0.96]} color="#b5b0a2" rounded={0.08} />
+              <Box size={[0.96, 0.58, 0.96]} color="#b5b0a2" rounded={0.08} />
             ) : (
               <>
                 {[-0.235, 0.235].flatMap((dx) => [-0.235, 0.235].map((dz) => <Drum key={`${dx}${dz}`} at={[dx, 0, dz]} color={LAYERS[p].color} />))}
-                {(p + seed) % 3 !== 0 && <Drum at={[-0.1, 0.46, -0.1]} color={LAYERS[p].color} />}
+                {(p + seed) % 3 !== 0 && <Drum at={[-0.1, DRUM_H + 0.01, -0.1]} color={LAYERS[p].color} />}
               </>
             )}
           </group>
@@ -1041,9 +1057,9 @@ function RoadWork({ accent }: { accent: string }) {
         </group>
         {/* drums of bitumen, black to the brim */}
         {[[0.0, -0.95], [0.46, -0.95], [0.92, -0.95], [0.23, -0.56], [0.69, -0.56]].map(([x, z]) => (
-          <Drum key={`${x}${z}`} at={[x, 0, z]} color={accent} lid={CRUDE} />
+          <Drum key={`${x}${z}`} at={[x, 0, z]} color={accent} oil={CRUDE} />
         ))}
-        <Drum at={[0.46, 0.45, -0.8]} color={accent} lid={CRUDE} />
+        <Drum at={[0.46, DRUM_H + 0.01, -0.8]} color={accent} oil={CRUDE} />
       </Static>
       <group position={[1.75, 0, -0.75]} rotation={[0, 0.2, 0]}>
         <Worker />
@@ -1330,11 +1346,11 @@ function OilFilling({ accent }: { accent: string }) {
         <Ball r={0.08} at={[-0.55, 1.78, 0.17]} color={STEEL} shadow={false} />
         {/* the table's foot, and full drums waiting */}
         <Cyl r={0.35} h={0.24} at={[tx, 0.05, tz]} color={STEEL_DARK} />
-        {[[-0.35, -0.95], [0.1, -0.95], [0.55, -0.95], [1.0, -0.95], [1.45, -0.95]].map(([x, z], i) => (
-          <Drum key={x} at={[x, 0.05, z]} color={i % 2 ? accent : GOLD} />
+        {[[-0.35, -0.95], [0.1, -0.95], [0.55, -0.95], [1.0, -0.95], [1.45, -0.95]].map(([x, z]) => (
+          <Drum key={x} at={[x, 0.05, z]} color={accent} />
         ))}
-        {[-0.12, 0.78, 1.22].map((x, i) => (
-          <Drum key={x} at={[x, 0.51, -0.95]} color={i % 2 ? GOLD : accent} />
+        {[-0.12, 0.78, 1.22].map((x) => (
+          <Drum key={x} at={[x, DRUM_H + 0.06, -0.95]} color={accent} />
         ))}
       </Static>
       <group ref={table} position={[tx, 0.29, tz]}>
@@ -1342,12 +1358,11 @@ function OilFilling({ accent }: { accent: string }) {
           <Cyl r={TABLE.r + 0.27} h={0.07} color={STEEL} />
           {Array.from({ length: SEATS }, (_, i) => {
             const a = Math.PI + (i * Math.PI * 2) / SEATS;
-            return <Drum key={i} at={[Math.cos(a) * TABLE.r, 0.07, Math.sin(a) * TABLE.r]} color={i % 2 ? accent : '#5a6b78'} lid={GOLD} />;
+            return <Drum key={i} at={[Math.cos(a) * TABLE.r, 0.07, Math.sin(a) * TABLE.r]} color={accent} oil={GOLD} />;
           })}
-          <Cyl r={0.16} h={0.3} at={[0, 0.07, 0]} color={SAFETY} />
         </Static>
       </group>
-      <group ref={stream} position={[spout[0], 0.8, spout[2]]}>
+      <group ref={stream} position={[spout[0], 0.81, spout[2]]}>
         <mesh geometry={GEO.cylLow} material={mat(GOLD, 0.15)} position={[0, 0.32, 0]} scale={[0.045, 0.64, 0.045]} />
       </group>
       <group position={[2.0, 0.05, 0.75]} rotation={[0, -Math.PI / 2 - 0.4, 0]}>
