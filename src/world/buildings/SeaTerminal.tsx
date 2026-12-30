@@ -168,11 +168,12 @@ const SHARK_GREY = '#6f8794';
 const HUNTS: [fin: [number, number], from: [number, number], to: [number, number]][] = [
   [[-0.3, 0.92], [0.75, 0.8], [1.75, 0.8]],
   [[1.3, -1.25], [0, -1.2], [-0.98, -1.2]],
+  [[-1.95, -1.35], [-1.95, -0.15], [-1.85, 0.75]],
 ];
 /** The fin comes by once in this much of the plot's time and cuts along for a while. */
 const HUNT_EVERY = 7;
 const FIN_TIME = 4;
-/** The shark leaps at the end of one pass in this many; on the others the fin swims on and sinks. An odd number, so the leaps change sides too. */
+/** The shark leaps at the end of one pass in this many; on the others the fin swims on and sinks. */
 const LEAP_ONE_IN = 3;
 const LEAP_TIME = 1.3;
 /** How deep its middle is when a leap starts, and how high above that it gets. */
@@ -234,7 +235,8 @@ export function SeaTerminal({ accent }: { accent: string }) {
     const since = t % HUNT_EVERY;
     const pass = Math.floor(t / HUNT_EVERY);
     const leaps = pass % LEAP_ONE_IN === LEAP_ONE_IN - 1;
-    const [rise, from, to] = HUNTS[pass % HUNTS.length];
+    // one further on after each leap, so it leaps in a different place every time
+    const [rise, from, to] = HUNTS[(pass + Math.floor(pass / LEAP_ONE_IN)) % HUNTS.length];
     if (stalk.current) {
       const end = leaps ? from : to;
       const f = since / (leaps ? FIN_TIME : FIN_TIME * 1.5);
