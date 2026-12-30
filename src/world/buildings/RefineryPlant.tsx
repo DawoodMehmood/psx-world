@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { LatheGeometry, MeshStandardMaterial, Object3D, Vector2, type Group, type InstancedMesh } from 'three';
+import { CatmullRomCurve3, LatheGeometry, MeshStandardMaterial, Object3D, TubeGeometry, Vector2, Vector3, type Group, type InstancedMesh } from 'three';
 import { SITE_TIERS, type Refinery } from '../../config/companies';
 import { HEALTH } from '../../engine/types';
 import { crewMax } from '../../engine/visual';
@@ -688,24 +688,38 @@ function Stores({ index, health, slots }: ArchetypeProps & { index: number }) {
 
 const SPRAY = 22;
 /** Where the hose is held, where the water lands (from the middle of the fire station's yard), and how high it goes over. */
-const JET_FROM: Vec3 = [0.05, 0.62, 0.95];
+const JET_FROM: Vec3 = [0.3, 0.62, 0.95];
 const JET_TO: Vec3 = [1.22, 0.3, 0.95];
+
+/** A bell from its flared lip up over its crown. */
+const BELL = new LatheGeometry([[0.13, 0], [0.155, 0.012], [0.15, 0.035], [0.112, 0.08], [0.095, 0.15], [0.085, 0.205], [0.055, 0.245], [0, 0.26]].map(([x, y]) => new Vector2(x, y)), 16);
 
 /** The middles of the station's doors, left to right. */
 const FIRE_DOORS = [-0.92, 0, 0.92];
 
-const FIRE_HOSE: Vec3[] = [
-  [-0.64, 0.36, 0.12],
-  [-0.46, 0.3, 0.16],
-  [-0.38, 0.09, 0.34],
-  [-0.36, 0.09, 0.85],
-  [-0.42, 0.09, 1.2],
-  [-0.68, 0.09, 1.4],
-  [-1.0, 0.09, 1.36],
-  [-1.12, 0.22, 1.16],
-  [-0.92, 0.48, 1.03],
-  [-0.15, 0.5, 0.98],
-];
+/** The hose, one smooth pipe: out of the pump on the engine's side, round on the ground and up through both pairs of hands. */
+const FIRE_HOSE = new TubeGeometry(
+  new CatmullRomCurve3(
+    [
+      [-0.64, 0.36, 0.12],
+      [-0.48, 0.31, 0.17],
+      [-0.33, 0.1, 0.36],
+      [-0.2, 0.095, 0.75],
+      [-0.2, 0.095, 1.15],
+      [-0.46, 0.095, 1.4],
+      [-0.82, 0.095, 1.34],
+      [-0.95, 0.24, 1.14],
+      [-0.74, 0.45, 1.04],
+      [-0.4, 0.5, 1.03],
+      [0.12, 0.53, 0.99],
+    ].map(([x, y, z]) => new Vector3(x, y, z)),
+    false,
+    'centripetal',
+  ),
+  72,
+  0.045,
+  8,
+);
 
 /** The refinery's own fire crew: a red engine in its garage, and a drill with a burning tray and a hose. Shut when the refinery struggles. */
 function FireStation({ health }: ArchetypeProps) {
@@ -721,7 +735,7 @@ function FireStation({ health }: ArchetypeProps) {
       for (let i = 0; i < SPRAY; i++) {
         const q = (t * 0.9 + i / SPRAY) % 1;
         const spread = q * 0.09;
-        dummy.position.set(JET_FROM[0] + 0.28 + (JET_TO[0] - JET_FROM[0] - 0.28) * q + Math.sin(i * 5) * spread, JET_FROM[1] + (JET_TO[1] - JET_FROM[1]) * q + 2.6 * q * (1 - q), JET_FROM[2] + Math.cos(i * 7) * spread);
+        dummy.position.set(JET_FROM[0] + 0.28 + (JET_TO[0] - JET_FROM[0] - 0.28) * q + Math.sin(i * 5) * spread, JET_FROM[1] + (JET_TO[1] - JET_FROM[1]) * q + 2.1 * q * (1 - q), JET_FROM[2] + Math.cos(i * 7) * spread);
         dummy.rotation.set(0, i, 0);
         dummy.scale.setScalar(0.05 + q * 0.045);
         dummy.updateMatrix();
@@ -761,8 +775,11 @@ function FireStation({ health }: ArchetypeProps) {
             ))}
           </group>
         ))}
-        {/* the bell over the doors */}
-        <Ball r={0.11} at={[0, 1.06, -0.2]} color={SAFETY} shadow={false} />
+        {/* the fire bell, hanging from an arm over the doors */}
+        <Box size={[0.05, 0.05, 0.36]} at={[0, 1.13, -0.09]} color={DARK} shadow={false} />
+        <Box size={[0.03, 0.06, 0.03]} at={[0, 1.08, 0.05]} color={DARK} shadow={false} />
+        <mesh geometry={BELL} material={mat(SAFETY)} position={[0, 0.82, 0.05]} castShadow receiveShadow />
+        <Ball r={0.042} at={[0, 0.805, 0.05]} color={DARK} shadow={false} />
         {on && (
           <group position={[FIRE_DOORS[0], 0.05, 0.1]} rotation={[0, -Math.PI / 2, 0]}>
             <FireEngine />
@@ -773,16 +790,15 @@ function FireStation({ health }: ArchetypeProps) {
         <Cyl r={0.31} h={0.02} at={[JET_TO[0], 0.2, JET_TO[2]]} color={CRUDE} shadow={false} />
         {on && (
           <>
-            {/* the hose: out of the pump on the engine's side, round on the ground and up through both pairs of hands */}
             <Cyl r={0.085} h={0.05} at={[-0.65, 0.36, 0.12]} rot={[0, 0, Math.PI / 2]} color={STEEL} center shadow={false} />
-            {FIRE_HOSE.map((p, k) => (k ? <Rope key={k} from={FIRE_HOSE[k - 1]} to={p} r={0.045} color="#f0e2b8" /> : null))}
-            <Rope from={[-0.15, 0.5, 0.98]} to={[JET_FROM[0] + 0.28, JET_FROM[1] + 0.1, JET_FROM[2]]} r={0.055} color="#c9402f" shadow />
+            <mesh geometry={FIRE_HOSE} material={mat('#f0e2b8')} receiveShadow />
+            <Rope from={[0.08, 0.525, 0.99]} to={[JET_FROM[0] + 0.28, JET_FROM[1] + 0.1, JET_FROM[2]]} r={0.055} color="#c9402f" shadow />
           </>
         )}
       </Static>
       {on && (
         <>
-          {[-0.02, -0.76].map((x) => (
+          {[0.23, -0.51].map((x) => (
             <group key={x} position={[x, 0.05, 0.86]} rotation={[0, Math.PI / 2, 0]}>
               <Worker helmet="#d8372c" />
             </group>
@@ -842,16 +858,57 @@ function PondBank() {
   );
 }
 
+/** A duck's body in one piece, breast to tail, the tail drawn up to a point: [how far along, half its width, half its height, how high its middle is]. */
+const DUCK_SHAPE: [number, number, number, number][] = [
+  [-0.37, 0.003, 0.003, 0.235],
+  [-0.31, 0.045, 0.02, 0.195],
+  [-0.22, 0.095, 0.055, 0.14],
+  [-0.11, 0.138, 0.092, 0.1],
+  [0.01, 0.152, 0.115, 0.085],
+  [0.12, 0.135, 0.118, 0.092],
+  [0.2, 0.088, 0.09, 0.108],
+  [0.245, 0.002, 0.002, 0.12],
+];
+const DUCK_BODY = (() => {
+  const g = new LatheGeometry(DUCK_SHAPE.map((_, i) => new Vector2(1, i)), 10);
+  const at = g.attributes.position;
+  for (let i = 0; i < at.count; i++) {
+    const [x, w, h, y] = DUCK_SHAPE[Math.round(at.getY(i))];
+    at.setXYZ(i, x, y - at.getX(i) * h, at.getZ(i) * w);
+  }
+  g.computeVertexNormals();
+  return g;
+})();
+
 /** A duck, beak along +x, sitting on the water at the origin. Put it inside a `Static`. */
 function Duck({ color, size = 1 }: { color: string; size?: number }) {
   return (
     <group scale={size}>
-      <Blob size={[0.24, 0.13, 0.15]} at={[0, 0.07, 0]} color={color} />
-      <Cone r={0.08} h={0.16} at={[-0.23, 0.1, 0]} rot={[0, 0, 0.9]} color={color} />
+      <mesh geometry={DUCK_BODY} material={mat(color)} castShadow receiveShadow />
       <Ball r={0.1} at={[0.18, 0.27, 0]} color={color === '#ffffff' ? color : '#2f7f55'} />
       <Box size={[0.12, 0.035, 0.08]} at={[0.31, 0.24, 0]} color="#f2a02a" shadow={false} />
       <Ball r={0.018} at={[0.24, 0.3, 0.07]} color="#22242a" shadow={false} />
       <Ball r={0.018} at={[0.24, 0.3, -0.07]} color="#22242a" shadow={false} />
+    </group>
+  );
+}
+
+/** One petal, standing on its foot: widest a third of the way up, then to a point. */
+const PETAL = new LatheGeometry([[0.1, 0], [0.5, 0.35], [0.4, 0.65], [0, 1]].map(([x, y]) => new Vector2(x, y)), 6);
+
+/** A water lily open on its leaf: a ring of petals lying wide, a ring standing up inside it, and a yellow heart. */
+function WaterLily({ at }: { at: Vec3 }) {
+  const ring = (n: number, lean: number, long: number, wide: number, color: string, turn = 0) =>
+    Array.from({ length: n }, (_, i) => (
+      <group key={`${n}${i}`} rotation={[0, turn + (i / n) * Math.PI * 2, 0]}>
+        <mesh geometry={PETAL} material={mat(color)} position={[0.012, 0, 0]} rotation={[0, 0, -lean]} scale={[0.022, long, wide]} />
+      </group>
+    ));
+  return (
+    <group position={at}>
+      {ring(8, 1.15, 0.14, 0.08, '#f390b6')}
+      {ring(6, 0.6, 0.12, 0.07, '#fbc3d8', 0.3)}
+      <Ball r={0.03} at={[0, 0.045, 0]} color="#ffd23f" shadow={false} />
     </group>
   );
 }
@@ -865,9 +922,14 @@ function Pond({ health }: ArchetypeProps) {
   const { at } = REFINERY.pond;
   useFrame(() => {
     if (ducks.current) {
+      // a mother and three ducklings, one behind the other round the pond, a sliver of water between each
+      let a = motion.t * 0.22;
       ducks.current.children.forEach((g, i) => {
-        // a mother and three ducklings, one behind the other round the pond
-        const a = motion.t * 0.22 - i * 0.44;
+        if (i) {
+          const gap = i === 1 ? 0.61 : 0.45;
+          const mid = a - gap / 1.48;
+          a -= gap / Math.hypot(Math.sin(mid) * 0.82, Math.cos(mid) * 0.66);
+        }
         g.position.set(Math.cos(a) * 0.82, 0.1 + wobble(Math.sin(motion.t * 2.4 + i * 1.4)) * 0.012, Math.sin(a) * 0.66);
         g.rotation.y = -Math.atan2(Math.cos(a) * 0.66, -Math.sin(a) * 0.82);
       });
@@ -910,7 +972,7 @@ function Pond({ health }: ArchetypeProps) {
             {[[-0.72, 0.72], [0.2, 0.92], [0.98, 0.3]].map(([x, z], i) => (
               <group key={x}>
                 <Cyl r={0.16} h={0.02} at={[x, 0.1, z]} color="#4f9a48" low shadow={false} />
-                {i !== 1 && <Ball r={0.06} at={[x, 0.15, z]} color="#f7a8c4" shadow={false} />}
+                {i !== 1 && <WaterLily at={[x, 0.12, z]} />}
               </group>
             ))}
           </>
