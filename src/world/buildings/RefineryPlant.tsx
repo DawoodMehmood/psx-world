@@ -1055,11 +1055,11 @@ function RoadWork({ accent }: { accent: string }) {
           <Cyl r={0.06} h={0.42} at={[-0.35, 0.86, 0]} color={DARK} low />
           {[-0.3, 0.3].flatMap((x) => [-0.27, 0.27].map((z) => <Cyl key={`${x}${z}`} r={0.14} h={0.08} at={[x, 0.14, z]} rot={[Math.PI / 2, 0, 0]} color="#2c2c34" low center shadow={false} />))}
         </group>
-        {/* drums of bitumen, black to the brim */}
-        {[[0.0, -0.95], [0.46, -0.95], [0.92, -0.95], [0.23, -0.56], [0.69, -0.56]].map(([x, z]) => (
+        {/* drums of bitumen, black to the brim, clear of the road's gravel edge */}
+        {[[0.0, -1.03], [0.46, -1.03], [0.92, -1.03], [0.23, -0.66], [0.69, -0.66]].map(([x, z]) => (
           <Drum key={`${x}${z}`} at={[x, 0, z]} color={accent} oil={CRUDE} />
         ))}
-        <Drum at={[0.46, DRUM_H + 0.01, -0.8]} color={accent} oil={CRUDE} />
+        <Drum at={[0.46, DRUM_H + 0.01, -0.88]} color={accent} oil={CRUDE} />
       </Static>
       <group position={[1.75, 0, -0.75]} rotation={[0, 0.2, 0]}>
         <Worker />
