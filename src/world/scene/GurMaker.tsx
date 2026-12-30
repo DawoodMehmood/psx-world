@@ -1,4 +1,3 @@
-import { Plinth } from './Plinth';
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { CylinderGeometry, LatheGeometry, MeshStandardMaterial, Object3D, TorusGeometry, Vector2, type Group, type InstancedMesh } from 'three';
@@ -107,10 +106,6 @@ export function GurMaker({ color }: { color: string }) {
     }
   });
   return (
-    <>
-      <Static>
-        <Plinth edge="#b9a47e" top="#cdb892" />
-      </Static>
     <group position={[0, 0.28 - 0.14 * 0.75, 0]} rotation={[0, FACING, 0]} scale={0.75}>
       <Static>
         {/* the clay furnace, burning crushed cane */}
@@ -202,6 +197,5 @@ export function GurMaker({ color }: { color: string }) {
       <Many ref={bubbles} args={[GEO.blob, mat('#f0b558'), GUR_BUBBLES]} frustumCulled={false} />
       <Many ref={steam} args={[GEO.blob, mat('#ffffff'), GUR_STEAM]} frustumCulled={false} />
     </group>
-    </>
   );
 }

@@ -1,4 +1,3 @@
-import { Plinth } from './Plinth';
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { CatmullRomCurve3, DoubleSide, LatheGeometry, MeshBasicMaterial, MeshStandardMaterial, TorusGeometry, TubeGeometry, Vector2, Vector3, type Group } from 'three';
@@ -81,10 +80,6 @@ export function Lantern({ color }: { color: string }) {
   });
   const top = GLOBE_Y + 2.35;
   return (
-    <>
-      <Static>
-        <Plinth edge="#b9a47e" top="#cdb892" />
-      </Static>
     <group position={[0, 0.28 - 0.14 * 0.84, 0]} rotation={[0, FACING, 0]} scale={0.84}>
       <Static>
         <group position={[0, 0.14, 0]}>
@@ -180,6 +175,5 @@ export function Lantern({ color }: { color: string }) {
         <mesh key={i} geometry={g} material={SHINE_PAINT} position={[0, GLOBE_Y, 0]} renderOrder={1} />
       ))}
     </group>
-    </>
   );
 }

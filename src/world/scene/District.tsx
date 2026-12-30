@@ -1,4 +1,3 @@
-import { Plinth } from './Plinth';
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { BufferGeometry, CatmullRomCurve3, Color, CylinderGeometry, ExtrudeGeometry, Float32BufferAttribute, MeshBasicMaterial, MeshStandardMaterial, Object3D, Path, Shape, TorusGeometry, TubeGeometry, Vector3, type Group, type InstancedMesh } from 'three';
@@ -23,6 +22,7 @@ import { NoteCounter } from './NoteCounter';
 import { GurMaker } from './GurMaker';
 import { Lantern } from './Lantern';
 import { OilGusher } from './OilGusher';
+import { Plinth } from './Plinth';
 import { LAMP_H, LAMPS, PLINTH } from './parkPlan';
 
 /*
@@ -75,7 +75,9 @@ export function District({ sector }: { sector: SectorDefinition }) {
         </mesh>
         <LightPool at={[0, 0.14, 0]} w={LOT_SIZE} d={LOT_SIZE} />
         {selected && <ParkRing color={sector.color} />}
-        <Landmark id={sector.id} color={sector.color} />
+        <Plinth id={sector.id} color={sector.color}>
+          <Landmark id={sector.id} color={sector.color} />
+        </Plinth>
         <Lamps />
         <Bunting mood={state.mood} color={sector.color} />
       </group>
@@ -126,7 +128,7 @@ function Landmark({ id, color }: { id: SectorId; color: string }) {
     case 'steel':
       return <Anvil color={color} />;
     case 'fuel':
-      return <GiantPump color={color} />;
+      return <GiantPump />;
     case 'sugar':
       return <GurMaker color={color} />;
     case 'refinery':
@@ -240,20 +242,19 @@ function ThreadSpool({ color }: { color: string }) {
     <group>
       {/* two buttons: one lying on the paving, and a smaller one leaning on it */}
       <Static>
-        <Plinth edge="#c9bda9" top="#e6dccb" />
         <group rotation={[0, FACING + 0.5, 0]}>
-          <group position={[0, PLINTH.top, 1.86]} scale={0.6}>
+          <group position={[0, PLINTH.top, 1.92]} scale={0.52}>
             <SewingButton paint="#35b3ad" edge="#4cc7c0" />
           </group>
-          <group position={[-0.76, PLINTH.top + 0.08, 1.72]} rotation={[0, -1.25, 0]}>
-            <group rotation={[0.22, 0, 0]} scale={0.45}>
+          <group position={[-0.66, PLINTH.top + 0.07, 1.82]} rotation={[0, -1.25, 0]}>
+            <group rotation={[0.22, 0, 0]} scale={0.4}>
               <SewingButton paint="#eeb23c" edge="#f7c75c" />
             </group>
           </group>
         </group>
       </Static>
       {/* low enough to leave the district's sign behind it readable */}
-      <group position={[0, PLINTH.top - 0.4 * 0.86, 0]} scale={0.86}>
+      <group position={[0, PLINTH.top - 0.4 * 0.93, 0]} scale={0.93}>
         <group ref={spool} position={[0, 0.4, 0]}>
           <Static moving>
             <Cyl r={1.6} h={0.34} color="#c99a5b" />
@@ -325,10 +326,6 @@ function CookingPot({ color }: { color: string }) {
     m.instanceMatrix.needsUpdate = true;
   });
   return (
-    <>
-      <Static>
-        <Plinth edge="#8f8578" top="#a59a8b" />
-      </Static>
     <group position={[0, PLINTH.top - 0.14, 0]}>
       <Static>
         {/* the fire: four thick logs, their pale cut ends well out past the pot, and a few odd stones */}
@@ -379,7 +376,6 @@ function CookingPot({ color }: { color: string }) {
       </group>
       <Many ref={steam} args={[GEO.blob, mat('#fbfbf8', 0.12), POT_PUFFS]} frustumCulled={false} />
     </group>
-    </>
   );
 }
 
@@ -449,9 +445,6 @@ function BigComputer({ color }: { color: string }) {
   const shade = '#d3c5a5';
   return (
     <group>
-      <Static>
-        <Plinth edge="#c9bda4" top="#eee5d2" />
-      </Static>
       <group rotation={[0, FACING, 0]}>
         <Static>
           {/* the box it stands on, with its disk drive and power light */}
@@ -488,7 +481,6 @@ function MortarPestle({ color }: { color: string }) {
   return (
     <group>
       <Static>
-        <Plinth edge="#b9c4bd" top="#dfe6e1" />
         {/* a foot, a waist, a round bowl and a thick lip */}
         <Cyl r={0.98} h={0.2} at={[0, 0.28, 0]} color={stone} />
         <Cyl r={0.62} h={0.36} at={[0, 0.48, 0]} color="#dde2dd" />
@@ -618,7 +610,6 @@ function Anvil({ color }: { color: string }) {
   return (
     <group>
       <Static>
-        <Plinth edge="#b4b9b4" top="#dcdfdb" />
         {/* a log for a block, with two hoops */}
         <Cyl r={1.3} h={0.9} at={[0, 0.28, 0]} color="#a37444" />
         <Cyl r={1.17} h={0.02} at={[0, 1.17, 0]} color="#c99a63" shadow={false} />
@@ -668,7 +659,7 @@ const DROP_FALL = 0.4;
 const REELS = 3;
 
 /** Fuel: an old-fashioned petrol pump as tall as a house, with a glowing globe on top. Drops fall from its nozzle into a can and the numbers roll, faster when the district is busy. */
-function GiantPump({ color }: { color: string }) {
+function GiantPump() {
   const motion = useMotion();
   const drop = useRef<Group>(null);
   const reels = useRef<(Group | null)[]>([]);
@@ -689,8 +680,6 @@ function GiantPump({ color }: { color: string }) {
   return (
     <group>
       <Static>
-        <Plinth edge="#c2bcb0" top="#e2ded4" />
-        <Cyl r={PLINTH.floor + 0.04} h={0.1} at={[0, 0.14, 0]} color={color} shadow={false} />
         <group rotation={[0, Math.PI / 4, 0]}>
           <group position={[-0.45, 0.28, 0]}>
             <Box size={[1.6, 0.22, 1.15]} color="#5b656d" />

@@ -1,4 +1,3 @@
-import { Plinth } from './Plinth';
 import { useEffect, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { CanvasTexture, Color, ExtrudeGeometry, LatheGeometry, MeshStandardMaterial, PlaneGeometry, Shape, SRGBColorSpace, TorusGeometry, Vector2, type Group } from 'three';
@@ -159,9 +158,6 @@ export function ElectricityMeter() {
   const wide = DIAL.wheels * WHEELS.w;
   return (
     <group>
-      <Static>
-        <Plinth edge="#b9b4a8" top="#dcd7ca" />
-      </Static>
       <group position={[0, 0.08, 0]} rotation={[0, FACING - 0.15, 0]}>
         <Static>
           {/* the black base, narrow at the neck, and the terminal cover with its four slots of screws */}

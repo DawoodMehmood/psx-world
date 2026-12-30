@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { SECTORS } from '../src/config/sectors';
 import { badForTree, BUSHES, behindLamp, behindLandmark, LAMPS, PLINTH } from '../src/world/scene/parkPlan';
 
 const scene = import.meta.glob('../src/world/scene/*.tsx', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 
 describe('park plan', () => {
   it('stands every landmark on the same paving', () => {
-    // each landmark uses the shared base once, and nobody draws a wide round base of their own
+    // the park draws the paving, so no landmark draws a wide round base of its own
     const all = Object.entries(scene).filter(([file]) => !/Plinth|Scenery/.test(file)).map(([, code]) => code).join('\n');
-    expect(all.match(/<Plinth /g)).toHaveLength(SECTORS.length);
+    expect(all.match(/<Plinth /g)).toHaveLength(1);
     const own = [...all.matchAll(/<Cyl r=\{(\d[\d.]*)\} h=\{0\.\d+\} color/g)].map((m) => Number(m[1]));
     expect(Math.max(...own)).toBeLessThan(PLINTH.floor);
   });

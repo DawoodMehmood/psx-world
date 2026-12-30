@@ -1,5 +1,4 @@
 import { PLINTH } from './parkPlan';
-import { Plinth } from './Plinth';
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { BufferGeometry, Color, Float32BufferAttribute, LatheGeometry, Object3D, TorusGeometry, Vector2, type Group, type InstancedMesh } from 'three';
@@ -107,9 +106,6 @@ export function ConcreteMixer({ color }: { color: string }) {
   const paint = '#ee8a2a';
   return (
     <group>
-      <Static>
-        <Plinth edge="#b0aba1" top="#d6d1c6" />
-      </Static>
       <group position={[0, 0.28, 0]} rotation={[0, FACING - ASIDE, 0]}>
         <Static>
           {/* the stand: a post on a long foot at each side, tied together behind */}
@@ -325,10 +321,6 @@ export function SackField({ color }: { color: string }) {
   });
   const sack = '#f4f1e6';
   return (
-    <>
-      <Static>
-        <Plinth edge="#c4bca6" top="#d8d0bb" />
-      </Static>
     <group position={[0, PLINTH.top - 0.1, 0]}>
       <Static>
         <Cyl r={FIELD.outer} h={0.16} color="#8a6238" />
@@ -391,7 +383,6 @@ export function SackField({ color }: { color: string }) {
         </group>
       </group>
     </group>
-    </>
   );
 }
 
