@@ -12,6 +12,9 @@ export interface LevelRule {
 /** % change since previous close → DOWN_HARD · DOWN · FLAT · UP · UP_HARD */
 export const DIRECTION_RULE: LevelRule = { cuts: [-3, -0.75, 0.75, 3], margins: [0.3, 0.1, 0.1, 0.3] };
 
+/** % change of the market index since its last close → bear leads · too close to call · bull leads. Counts within 0.15%, so a lead does not flip on noise. */
+export const LEAD_RULE: LevelRule = { cuts: [-0.1, 0.1], margins: [0.05, 0.05] };
+
 /** Volume ratio vs. a normal day → QUIET · NORMAL · BUSY · FRENZY */
 export const ACTIVITY_RULE: LevelRule = { cuts: [0.6, 1.5, 3], margins: [0.06, 0.15, 0.3] };
 

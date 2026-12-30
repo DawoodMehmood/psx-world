@@ -1,51 +1,85 @@
 import { describe, expect, it } from 'vitest';
-import { bullShare, createSeesaw, lean, rock, TIP } from '../src/engine/seesaw';
+import { ENGINE_COMPANIES } from '../src/config/companies';
+import { MARKET_CAP_RANGE } from '../src/config/sectors';
+import { runMarket } from '../src/engine/market';
+import { createSeesaw, lean, PUSH_EVERY, rock, TIP } from '../src/engine/seesaw';
+import type { IndexPoint, Lead } from '../src/engine/types';
+import { generateMarket } from '../src/sim/generator';
+import { simulate } from '../src/sim/run';
+import { twoMonths } from '../src/sim/scenarios/twoMonths';
 
-/** Share of ten minutes the bull spends higher than the bear. */
-function timeUp(breadth: number, dt = 1 / 60) {
-  const s = createSeesaw();
-  let up = 0;
-  const steps = Math.round(600 / dt);
-  for (let i = 0; i < steps; i++) {
-    rock(s, breadth, dt);
-    expect(Math.abs(s.tilt)).toBeLessThanOrEqual(TIP);
-    if (s.tilt > 0) up++;
+const play = (s: ReturnType<typeof createSeesaw>, lead: Lead, seconds: number, dt = 1 / 60) => {
+  const tilts: number[] = [];
+  for (let t = 0; t < seconds; t += dt) {
+    rock(s, lead, dt);
+    tilts.push(s.tilt);
   }
-  return up / steps;
-}
+  return tilts;
+};
 
 describe('the bull and bear seesaw', () => {
-  it('shares the time evenly when the market is even', () => {
-    expect(timeUp(0)).toBeCloseTo(0.5, 1);
-  });
+  for (const dt of [1 / 60, 0.1]) {
+    it(`goes to the winner and never lets the other one up, at ${Math.round(1 / dt)} frames a second`, () => {
+      for (const lead of [1, -1] as const) {
+        const s = createSeesaw();
+        play(s, (-lead) as Lead, 10, dt);
+        play(s, lead, 5, dt);
+        const tilts = play(s, lead, 60, dt).map((t) => t * lead);
+        expect(Math.min(...tilts)).toBeGreaterThan(TIP * 0.4);
+        expect(Math.max(...tilts)).toBeLessThanOrEqual(TIP);
+      }
+    });
+  }
 
-  it('keeps the bull up longer the more companies are up, and the bear when they are down', () => {
-    const shares = [-1, -0.3, 0, 0.3, 1].map((b) => timeUp(b));
-    expect([...shares].sort((a, b) => a - b)).toEqual(shares);
-    expect(timeUp(0.5)).toBeGreaterThan(0.8);
-    expect(timeUp(-0.5)).toBeLessThan(0.2);
-  });
-
-  it('gives both a turn even in a broad rally or selloff', () => {
-    expect(bullShare(1)).toBeLessThan(1);
-    expect(bullShare(-1)).toBeGreaterThan(0);
-  });
-
-  it('comes to rest at the end of each turn instead of trembling', () => {
+  it('rests between pushes, and does push', () => {
     const s = createSeesaw();
-    for (let i = 0; i < 4.8 * 60; i++) rock(s, 0, 1 / 60);
-    expect(s.tilt).toBeCloseTo(TIP, 3);
+    play(s, 1, 5);
+    const tilts = play(s, 1, PUSH_EVERY * 3);
+    expect(tilts.filter((t) => t === TIP).length / tilts.length).toBeGreaterThan(0.5);
+    expect(Math.min(...tilts)).toBeLessThan(TIP * 0.9);
   });
 
-  it('rocks the same on a slow computer', () => {
-    expect(timeUp(0.3, 0.1)).toBeCloseTo(timeUp(0.3), 1);
+  it('rocks a little to both sides when it is too close to call', () => {
+    const s = createSeesaw();
+    play(s, 1, 5);
+    play(s, 0, 6);
+    const tilts = play(s, 0, 30);
+    expect(Math.max(...tilts)).toBeGreaterThan(0.02);
+    expect(Math.min(...tilts)).toBeLessThan(-0.02);
+    expect(Math.max(...tilts.map(Math.abs))).toBeLessThan(TIP * 0.5);
   });
 
   it('with reduced motion settles leaning toward the winner', () => {
-    for (const [breadth, sign] of [[0.6, 1], [0, 0], [-0.6, -1]]) {
+    for (const lead of [1, 0, -1] as const) {
       const s = createSeesaw();
-      for (let i = 0; i < 600; i++) lean(s, breadth, 1 / 60);
-      expect(s.tilt).toBeCloseTo(sign * TIP, 3);
+      for (let i = 0; i < 600; i++) lean(s, lead, 1 / 60);
+      expect(s.tilt).toBeCloseTo(lead * TIP, 3);
     }
+  });
+});
+
+describe('who leads', () => {
+  const tickers = ENGINE_COMPANIES.map((c) => c.ticker);
+  const data = generateMarket(twoMonths, tickers, { prices: {}, capHistory: Object.fromEntries(tickers.map((t) => [t, [100]])) });
+  const leads = (index?: IndexPoint[]) => runMarket({ ...data, index }, ENGINE_COMPANIES, { market: MARKET_CAP_RANGE }).map((s) => s.market.lead);
+
+  it('needs only the index level and its last close', () => {
+    const at = (pct: number): IndexPoint => ({ level: 170000 * (1 + pct / 100), prevClose: 170000 });
+    // a lead must clear 0.15%, and is lost below 0.05%
+    const pcts = [0, 0.12, 0.2, 0.07, 0.02, -0.12, -0.6, -0.08, 0.4];
+    expect(leads(data.observations.map((_, i) => at(pcts[Math.min(i, pcts.length - 1)]))).slice(0, pcts.length)).toEqual([0, 0, 1, 1, 0, 0, -1, -1, 1]);
+  });
+
+  it('has nobody leading without an index', () => {
+    expect(new Set(leads())).toEqual(new Set([0]));
+  });
+
+  it('follows the story: the bear on the worst day, the bull in the big rally', () => {
+    const run = simulate(twoMonths);
+    const lead = (day: number, tick: number) => run[(day - 1) * 8 + tick].market.lead;
+    expect(lead(14, 6)).toBe(-1);
+    expect(lead(17, 6)).toBe(1);
+    // both get their days, and neither the whole story
+    for (const l of [1, 0, -1]) expect(run.filter((s) => s.market.lead === l).length).toBeGreaterThan(run.length * 0.05);
   });
 });

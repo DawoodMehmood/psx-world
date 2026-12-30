@@ -119,7 +119,7 @@ export const useMarketVisual = () =>
   useSimStore(
     useShallow((s) => {
       const m = s.snapshots[s.index].market;
-      return { mood: m.mood, stormy: m.stormy, activity: m.activity, breadth: Math.round(m.breadth * 6) / 6 };
+      return { mood: m.mood, stormy: m.stormy, activity: m.activity, breadth: Math.round(m.breadth * 6) / 6, lead: m.lead };
     }),
   );
 

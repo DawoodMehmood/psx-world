@@ -6,6 +6,7 @@ import type { Snapshot } from '../engine/types';
 import { CAP_SEEDS, historySeed } from './capSeeds';
 import { generateMarket } from './generator';
 import { generateCapHistory } from './history';
+import { demoIndex } from './marketIndex';
 import type { Scenario } from './types';
 
 /** Generate a scenario's data and run the engine over it. */
@@ -22,5 +23,5 @@ export function simulate(scenario: Scenario): Snapshot[] {
     ENGINE_COMPANIES.map((c) => c.ticker),
     { prices, capHistory },
   );
-  return runMarket(data, ENGINE_COMPANIES, { market: MARKET_CAP_RANGE, rules: { ...SIZE_RULES, smoothDays: scenario.size?.smoothDays ?? SIZE_RULES.smoothDays, dwellDays: scenario.size?.dwellDays ?? SIZE_RULES.dwellDays } });
+  return runMarket({ ...data, index: demoIndex(data, ENGINE_COMPANIES) }, ENGINE_COMPANIES, { market: MARKET_CAP_RANGE, rules: { ...SIZE_RULES, smoothDays: scenario.size?.smoothDays ?? SIZE_RULES.smoothDays, dwellDays: scenario.size?.dwellDays ?? SIZE_RULES.dwellDays } });
 }

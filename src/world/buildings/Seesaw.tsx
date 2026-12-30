@@ -11,8 +11,8 @@ import { tube, type Ring } from './bronze';
 
 /*
  * A bull and a bear on a playground seesaw, in the Exchange's front garden: the
- * whole market at a glance. It keeps rocking, and whoever is winning stays up
- * longer (engine/seesaw.ts). The two are toys, rounder and smaller than the
+ * whole market at a glance. The bull is up when the index is above its last
+ * close, the bear when it is below (engine/seesaw.ts). The two are toys, rounder and smaller than the
  * bronze statues by the doors, so they don't read as copies of them.
  *
  * The plank lies along x and is seen from +z. The bull is on the right, the
@@ -83,9 +83,9 @@ const SEAT = 3.15;
 const TOY = 1.12;
 
 export function Seesaw({ at }: { at: [number, number, number] }) {
-  const { breadth } = useMarketVisual();
-  const market = useRef(breadth);
-  market.current = breadth;
+  const { lead } = useMarketVisual();
+  const market = useRef(lead);
+  market.current = lead;
   const plank = useRef<Group>(null);
   const state = useRef(createSeesaw());
 

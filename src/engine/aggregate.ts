@@ -45,7 +45,7 @@ export class Aggregator {
     private scaleOf: Record<string, number>,
   ) {}
 
-  update(companies: Record<string, CompanyState>): { sectors: Record<string, SectorState>; market: MarketState } {
+  update(companies: Record<string, CompanyState>): { sectors: Record<string, SectorState>; market: Omit<MarketState, 'lead'> } {
     const all = Object.values(companies);
     const groups = new Map<string, CompanyState[]>();
     all.forEach((c) => {

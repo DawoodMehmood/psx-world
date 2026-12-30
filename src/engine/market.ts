@@ -1,8 +1,9 @@
-import { SECTOR_RELATIVE_WEIGHT, SIZE_RULES } from '../config/thresholds';
+import { LEAD_RULE, SECTOR_RELATIVE_WEIGHT, SIZE_RULES } from '../config/thresholds';
 import { Aggregator } from './aggregate';
 import { CompanyTracker, type EngineCompany } from './company';
+import { classify } from './levels';
 import { BuiltLevelTracker, ceilingLevel, cyclePosition, smoothSeries, type CapRange, type SizeRules } from './size';
-import { TICKS_PER_DAY, type History, type Observation, type Snapshot } from './types';
+import { TICKS_PER_DAY, type History, type IndexPoint, type Lead, type Observation, type Snapshot } from './types';
 
 export interface MarketData {
   /** Number of scenario days. */
@@ -12,6 +13,8 @@ export interface MarketData {
   capHistory: Record<string, number[]>;
   /** observations[index] holds one observation per company for that tick. */
   observations: Observation[][];
+  /** The market index, one point per tick. Without it nobody leads. */
+  index?: IndexPoint[];
 }
 
 const median = (xs: number[]) => {
@@ -89,6 +92,8 @@ export function runMarket(data: MarketData, companies: EngineCompany[], options:
     Object.fromEntries(companies.map((c) => [c.ticker, c.scale])),
   );
 
+  let lead = 1; // an index into the rule's levels: too close to call
+
   return data.observations.map((tickObs, index) => {
     const day = Math.floor(index / TICKS_PER_DAY) + 1;
     const tick = index % TICKS_PER_DAY;
@@ -103,6 +108,9 @@ export function runMarket(data: MarketData, companies: EngineCompany[], options:
       trackers.forEach((t, i) => t.advanceConstruction(sizes[i].closeDay(t.lastPrice)));
     }
     const companiesNow = Object.fromEntries(trackers.map((t) => [t.ticker, t.snapshot(index, tick)]));
-    return { clock: { index, day, tick }, companies: companiesNow, ...aggregator.update(companiesNow) };
+    const point = data.index?.[index];
+    if (point) lead = classify((point.level / point.prevClose - 1) * 100, LEAD_RULE, lead);
+    const { sectors, market } = aggregator.update(companiesNow);
+    return { clock: { index, day, tick }, companies: companiesNow, sectors, market: { ...market, lead: (lead - 1) as Lead } };
   });
 }

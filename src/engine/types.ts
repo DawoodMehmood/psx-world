@@ -127,6 +127,16 @@ export interface MarketState {
   mood: MarketMood;
   /** Volatility is high across many companies: rain over the city. */
   stormy: boolean;
+  /** Who the market index favours today, against its last close: 1 the bull (up), -1 the bear (down), 0 too close to call. */
+  lead: Lead;
+}
+
+export type Lead = -1 | 0 | 1;
+
+/** The market index (KSE-100) at one tick. */
+export interface IndexPoint {
+  level: number;
+  prevClose: number;
 }
 
 export interface Snapshot {

@@ -85,7 +85,7 @@ export function Legend() {
 
       <h3>The whole market</h3>
       <Row icon={<span className="glyph">☼</span>} title="Exchange and sky">
-        The Exchange's dome light and the light over its plaza follow the whole market; its plaza fills up when trading is busy. On the seesaw in its front garden, the bull stays up longer when most companies are up, the bear when most are down. The sky warms in a broad rally, clouds over in a broad selloff and rains when the market is stormy.
+        The Exchange's dome light and the light over its plaza follow the whole market; its plaza fills up when trading is busy. On the seesaw in its front garden, the bull is up when the market index is above yesterday's close, the bear when it is below, and it rocks around level when it is too close to call. The sky warms in a broad rally, clouds over in a broad selloff and rains when the market is stormy.
       </Row>
 
       <Row icon={<span className="glyph">♪</span>} title="Sound (the speaker, top right; off until you turn it on)">
