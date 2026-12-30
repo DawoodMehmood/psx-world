@@ -705,6 +705,8 @@ export const REFINERY = {
   control: { at: [10.3, 1.35], w: 1.9, d: 2.0 },
   /** What the refinery is known for. */
   extra: { at: [2.7, 4.5], w: 4.6, d: 2.5 },
+  /** The sea needs more room than the others: it reaches further back and to the right. */
+  sea: { at: [2.8, 4.275], w: 4.8, d: 2.95 },
   /** Bigger tanks in build order: slots 1 and 4. These two rows and the drums start and end in line, clear of the fire station and the pond. */
   stores: [
     { at: [8.12, 8.3], w: 5.66, d: 2.1 },
@@ -719,7 +721,7 @@ export const REFINERY = {
 } as const;
 
 export function refineryFootprints(): Rect[] {
-  const { crude, furnace, column, drops, tanks, flare, control, extra, stores, fire, pond, drums } = REFINERY;
+  const { crude, furnace, column, drops, tanks, flare, control, sea, stores, fire, pond, drums } = REFINERY;
   const of = (name: string, p: { at: readonly [number, number]; w: number; d: number }) => rect(name, p.at[0], p.at[1], p.w, p.d);
   return [
     rect('crude tank', crude.at[0], crude.at[1], crude.r * 2, crude.r * 2),
@@ -730,7 +732,8 @@ export function refineryFootprints(): Rect[] {
     ...tanks.x.map((x, i) => rect(`tank ${i}`, x, tanks.z, tanks.r * 2, tanks.r * 2)),
     of('flare', flare),
     of('control room', control),
-    of('known for', extra),
+    // the largest of the things a refinery can be known for
+    of('known for', sea),
     ...stores.map((p, i) => of(`stores ${i}`, p)),
     of('fire station', fire),
     of('pond', pond),

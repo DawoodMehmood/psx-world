@@ -6,6 +6,7 @@ import { Ball, Bend, bendPoints, Box, Cyl, GEO, mat, Rope, type Vec3 } from '../
 import { useMotion } from '../motion';
 import { Many } from '../movers';
 import { Static } from '../Static';
+import { REFINERY } from './siteFootprints';
 
 /*
  * Where ships unload out at sea (a "single point mooring"): the tanker ties its
@@ -14,8 +15,10 @@ import { Static } from '../Static';
  */
 
 const WATER = 0.1;
-const BUOY: Vec3 = [-1.4, WATER, -0.12];
-const SHIP: Vec3 = [0.72, WATER, -0.16];
+/** The sea, from the middle of the ground other refineries use for what they are known for. */
+const SEA = { x: REFINERY.sea.at[0] - REFINERY.extra.at[0], z: REFINERY.sea.at[1] - REFINERY.extra.at[1], w: REFINERY.sea.w, d: REFINERY.sea.d };
+const BUOY: Vec3 = [-1.4, WATER, -0.38];
+const SHIP: Vec3 = [0.88, WATER, -0.4];
 /** The ship and the buoy are drawn at one size and shown at these. */
 const SHIP_SIZE = 1.2;
 const BUOY_SIZE = 0.75;
@@ -101,11 +104,11 @@ const RISER: Vec3[] = [
 /** The floating hose, from its last stretch beside the ship round to the buoy. */
 const HOSE: Vec3[] = [
   [SHIP[0] + RISER[0][0] * SHIP_SIZE, SHIP[1] + RISER[0][1] * SHIP_SIZE, SHIP[2] + RISER[0][2] * SHIP_SIZE],
-  [0.15, 0.12, 0.74],
-  [-0.36, 0.12, 0.75],
-  [-0.82, 0.12, 0.48],
-  [-1.08, 0.12, 0.1],
-  [-1.26, 0.14, -0.06],
+  [0.28, 0.12, 0.5],
+  [-0.28, 0.12, 0.54],
+  [-0.78, 0.12, 0.28],
+  [-1.07, 0.12, -0.12],
+  [-1.26, 0.14, -0.31],
 ];
 const HOSE_R = 0.048;
 const HOSE_WAY = bendPoints(HOSE);
@@ -163,12 +166,14 @@ const SHARK_GREY = '#6f8794';
 
 /** Its hunts over open water, clear of the ship, the hose and the buoy: where the fin comes up, then where it leaps from and to. */
 const HUNTS: [fin: [number, number], from: [number, number], to: [number, number]][] = [
-  [[-0.05, 0.96], [0.75, 0.9], [1.7, 0.9]],
-  [[1.2, -0.94], [-0.1, -0.92], [-1.02, -0.92]],
+  [[-0.3, 0.92], [0.75, 0.8], [1.75, 0.8]],
+  [[1.3, -1.25], [0, -1.2], [-0.98, -1.2]],
 ];
-/** One hunt in this much of the plot's time: the fin cuts along for a while, then the shark is in the air for a moment. */
-const HUNT_EVERY = 13;
+/** The fin comes by once in this much of the plot's time and cuts along for a while. */
+const HUNT_EVERY = 7;
 const FIN_TIME = 4;
+/** The shark leaps at the end of one pass in this many; on the others the fin swims on and sinks. An odd number, so the leaps change sides too. */
+const LEAP_ONE_IN = 3;
 const LEAP_TIME = 1.3;
 /** How deep its middle is when a leap starts, and how high above that it gets. */
 const LEAP_DEEP = 0.32;
@@ -218,7 +223,7 @@ export function SeaTerminal({ accent }: { accent: string }) {
     if (w) {
       for (let i = 0; i < CURLS; i++) {
         const q = (t * 0.06 + i * 0.29) % 1;
-        dummy.position.set(-1.85 + ((i * 0.382) % 1) * 3.4 + q * 0.35, WATER + 0.003, -0.92 + ((i * 0.618) % 1) * 1.86);
+        dummy.position.set(-1.85 + ((i * 0.382) % 1) * 3.4 + q * 0.35, WATER + 0.003, -1.35 + ((i * 0.618) % 1) * 2.3);
         dummy.rotation.set(0, Math.PI / 4, 0);
         dummy.scale.setScalar(Math.max(0.0001, Math.sin(Math.PI * q)));
         dummy.updateMatrix();
@@ -227,14 +232,17 @@ export function SeaTerminal({ accent }: { accent: string }) {
       w.instanceMatrix.needsUpdate = true;
     }
     const since = t % HUNT_EVERY;
-    const [rise, from, to] = HUNTS[Math.floor(t / HUNT_EVERY) % HUNTS.length];
+    const pass = Math.floor(t / HUNT_EVERY);
+    const leaps = pass % LEAP_ONE_IN === LEAP_ONE_IN - 1;
+    const [rise, from, to] = HUNTS[pass % HUNTS.length];
     if (stalk.current) {
-      const f = since / FIN_TIME;
+      const end = leaps ? from : to;
+      const f = since / (leaps ? FIN_TIME : FIN_TIME * 1.5);
       stalk.current.visible = f < 1;
-      stalk.current.position.set(rise[0] + (from[0] - rise[0]) * f, WATER - 0.21 + 0.16 * Math.min(1, Math.sin(Math.PI * Math.min(1, f)) * 3), rise[1] + (from[1] - rise[1]) * f);
-      stalk.current.rotation.y = -Math.atan2(from[1] - rise[1], from[0] - rise[0]) + wobble(Math.sin(t * 5)) * 0.08;
+      stalk.current.position.set(rise[0] + (end[0] - rise[0]) * f, WATER - 0.21 + 0.16 * Math.min(1, Math.sin(Math.PI * Math.min(1, f)) * 3), rise[1] + (end[1] - rise[1]) * f);
+      stalk.current.rotation.y = -Math.atan2(end[1] - rise[1], end[0] - rise[0]) + wobble(Math.sin(t * 5)) * 0.08;
     }
-    const leap = since - FIN_TIME;
+    const leap = leaps ? since - FIN_TIME : -1;
     const [dx, dz] = [to[0] - from[0], to[1] - from[1]];
     if (shark.current) {
       const f = leap / LEAP_TIME;
@@ -268,14 +276,14 @@ export function SeaTerminal({ accent }: { accent: string }) {
   return (
     <>
       <Static>
-        <Box size={[4.6, 0.07, 2.5]} color="#e3d2a0" shadow={false} />
-        <Box size={[4.35, 0.05, 2.28]} at={[0, 0.05, 0]} color="#2f8fc0" shadow={false} />
-        <Box size={[4.0, 0.012, 1.95]} at={[0, 0.09, 0]} color="#3f9fd0" shadow={false} />
+        <Box size={[SEA.w, 0.07, SEA.d]} at={[SEA.x, 0, SEA.z]} color="#e3d2a0" shadow={false} />
+        <Box size={[SEA.w - 0.25, 0.05, SEA.d - 0.22]} at={[SEA.x, 0.05, SEA.z]} color="#2f8fc0" shadow={false} />
+        <Box size={[SEA.w - 0.6, 0.012, SEA.d - 0.55]} at={[SEA.x, 0.09, SEA.z]} color="#3f9fd0" shadow={false} />
         {/* foam where the sea laps at the ship and the buoy */}
         <mesh geometry={SHIP_FOAM} material={mat(FOAM)} position={[SHIP[0], WATER + 0.004, SHIP[2]]} scale={[SHIP_SIZE, 1, SHIP_SIZE]} receiveShadow />
         <Cyl r={0.41 * BUOY_SIZE} h={0.008} at={[BUOY[0], WATER, BUOY[2]]} color={FOAM} shadow={false} />
         {/* the pipe that brings the oil ashore, to the black tank */}
-        <Bend path={[[BUOY[0], 0.12, BUOY[2]], [BUOY[0], 0.12, -1.1], [-1.35, 0.5, -1.2], [-1.35, 0.5, -2.1]]} corner={0.14} r={0.06} color={CRUDE} shadow />
+        <Bend path={[[BUOY[0], 0.12, BUOY[2]], [BUOY[0], 0.12, -1.48], [-1.35, 0.5, -1.58], [-1.35, 0.5, -2.1]]} corner={0.14} r={0.06} color={CRUDE} shadow />
         <Bend path={HOSE} r={HOSE_R} color={ORANGE} />
         {BANDS.map((path, i) => (
           <Bend key={i} path={path} r={HOSE_R + 0.006} color={WHITE} />
