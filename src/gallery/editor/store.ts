@@ -268,7 +268,7 @@ export const FIELDS: Record<string, Field[]> = {
     { key: 'length', label: 'Length', kind: 'num', def: 0.6, step: 0.02, min: 0.2 },
     ...(['head', 'chest', 'waist', 'tail'] as const).map((key): Field => ({ key, label: `${key[0].toUpperCase()}${key.slice(1)} (tall, wide)`, kind: 'vec', def: [0.1, 0.1], step: 0.01, min: 0.01 })),
     { key: 'eye', label: 'Eye size', kind: 'num', def: 0.013, step: 0.001, min: 0.001 },
-    { key: 'color', label: 'Back color', kind: 'color', def: '#6f8794' },
+    { key: 'color', label: 'Back color', kind: 'color', def: '#647884' },
     { key: 'belly', label: 'Belly color', kind: 'color', def: '#f2f0e8' },
   ],
   SharkFin: [{ key: 'size', label: 'Size (long, tall)', kind: 'vec', def: [1, 1], step: 0.05, min: 0.05 }, { ...POS, step: 0.01 }, ROT, COLOR],

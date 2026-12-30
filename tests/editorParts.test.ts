@@ -275,7 +275,7 @@ describe('bay vehicles', () => {
 describe('the shark', () => {
   it('has a body and three kinds of fin, every value of which can be edited', () => {
     const parts = listParts(sharkCode);
-    expect(parts.map((p) => p.name)).toEqual(['SharkFin', 'SharkBody', 'SharkFin', 'SharkFin']);
+    expect(parts.map((p) => p.name)).toEqual(['SharkFin', 'SharkBody', 'SharkFin', 'SharkFin', 'SharkFin', 'SharkFin']);
     for (const p of parts) for (const [key, a] of Object.entries(describePart(sharkCode, p).attrs)) {
       expect(a.kind, key).not.toBe('expr');
       if (a.kind === 'array') expect(a.items.every((i) => i.kind === 'const'), key).toBe(true);
@@ -283,7 +283,8 @@ describe('the shark', () => {
   });
 
   it('writes a new chest back into the source and nothing else', () => {
-    const next = applyChanges(sharkCode, 1, { chest: [0.25, null] });
-    expect(next).toBe(sharkCode.replace('chest={[0.216, ', 'chest={[0.25, '));
+    // whatever size it has now: the editor saves over these numbers
+    const next = applyChanges(sharkCode, 1, { chest: [0.77, null] });
+    expect(next).toBe(sharkCode.replace(/(<SharkBody [^>]*chest=\{\[)[^,]+/, '$10.77'));
   });
 });

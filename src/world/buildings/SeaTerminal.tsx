@@ -326,7 +326,7 @@ export function SeaTerminal({ accent }: { accent: string }) {
       {/* all that shows of the shark until it leaps: its fin */}
       <group ref={stalk} visible={false}>
         <Static moving single cast={false}>
-          <group position={[0, -0.03, 0]}>
+          <group position={[0, -0.01, 0]}>
             <SharkBackFin />
           </group>
         </Static>

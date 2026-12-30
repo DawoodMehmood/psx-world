@@ -727,7 +727,7 @@ Open the **Lab tab of the bottom dock** (next to Player; or press **B**, or "Ope
 ### A fourteenth sector: refineries (built)
 
 - **Companies:** all four under PSX's *Refinery* sector, with prices and share counts from dps.psx.com.pk on 30 December 2026. Two lots stay empty.
-- **What each one is known for** (`refinery`) stands in the front corner: Attock bitumen, with a roller on a fresh road; Cnergyico the floating buoy where ships unload crude; Pakistan Refinery jet fuel, with a plane filling up; National engine oil, poured from a giant oil can into drums on a turning table.
+- **What each one is known for** (`refinery`) stands in the front corner: Attock bitumen, with a roller on a fresh road; Cnergyico the floating buoy where ships unload crude (with a great white shark, `Shark.tsx`, whose shape can be changed at `?assets=shark`); Pakistan Refinery jet fuel, with a plane filling up; National engine oil, poured from a giant oil can into drums on a turning table.
 - **One idea carries the site:** black crude goes in on the left, five fuels in five colors come out on the right. The color is the label: layer, pipe, tank and the bands on the tankers all match (`LAYERS` in `sitePlan.ts`). The pipes come down beside the column and never cross (tested).
 - **The glass column is the signature,** heavy at the bottom and light on top as in a real one: bitumen, diesel, jet fuel, petrol, gas.
 - **Big events follow size** (`moveMag` in `company.ts`): NRL, the smallest, never sets one off, however hard it moves, so Cnergyico has the big drop.
