@@ -394,14 +394,16 @@ const KEY_ROWS = 3;
 const KEY_COLS = 9;
 /** The middle of the keyboard: left of the computer's middle, so the mouse fits on the paving beside it. */
 const KEYBOARD = { x: -0.12, z: 1.21 };
+/** How far back the computer stands, so that paving shows between it and the keyboard. */
+const PC_BACK = -0.32;
 /** From the nose of the mouse round to the computer's right side. */
 const MOUSE_LEAD: Vec3[] = [
   [1.27, 0.36, 0.95],
   [1.29, 0.31, 0.76],
-  [1.42, 0.31, 0.5],
-  [1.46, 0.31, 0.16],
-  [1.37, 0.38, -0.12],
-  [1.22, 0.42, -0.2],
+  [1.42, 0.31, 0.42],
+  [1.46, 0.31, -0.02],
+  [1.37, 0.38, -0.36],
+  [1.22, 0.42, -0.46],
 ];
 const CODE_INKS = ['#7ef0a8', '#ffd76a', '#8fd0ff', '#ff9ec4', '#ffffff', '#7ef0a8'];
 const CODE_PAINT = new MeshBasicMaterial({ color: '#ffffff', toneMapped: false });
@@ -458,19 +460,21 @@ function BigComputer({ color }: { color: string }) {
     <group>
       <group rotation={[0, FACING, 0]}>
         <Static>
-          {/* the box it stands on, with its disk drive and power light */}
-          <Box size={[2.5, 0.62, 1.5]} at={[0, 0.28, -0.1]} color={beige} rounded={0.06} />
-          <Box size={[0.9, 0.07, 0.03]} at={[0.6, 0.62, 0.66]} color="#3a3f44" shadow={false} />
-          <Box size={[0.9, 0.05, 0.03]} at={[0.6, 0.46, 0.66]} color={shade} shadow={false} />
-          <Box size={[0.12, 0.07, 0.03]} at={[-1.0, 0.6, 0.66]} color="#5cf2a0" glow={0.9} shadow={false} />
-          <Box size={[2.52, 0.09, 1.52]} at={[0, 0.8, -0.1]} color={color} shadow={false} />
-          {/* the screen */}
-          <Box size={[0.9, 0.22, 0.8]} at={[0, 0.88, -0.05]} color={shade} />
-          <Box size={[2.3, 2.0, 1.0]} at={[0, 1.1, 0.3]} color={beige} rounded={0.08} />
-          <Box size={[1.7, 1.5, 0.8]} at={[0, 1.3, -0.5]} color={shade} rounded={0.08} />
-          <Box size={[1.96, 1.48, 0.06]} at={[0, 1.44, 0.8]} color="#4a4f52" shadow={false} />
-          <Box size={[1.8, 1.32, 0.06]} at={[0, 1.52, 0.86]} color="#14283a" glow={0.3} shadow={false} />
-          <Cyl r={0.06} h={0.06} at={[0.9, 1.25, 0.82]} rot={[Math.PI / 2, 0, 0]} color={color} low center shadow={false} />
+          <group position={[0, 0, PC_BACK]}>
+            {/* the box it stands on, with its disk drive and power light */}
+            <Box size={[2.5, 0.62, 1.5]} at={[0, 0.28, -0.1]} color={beige} rounded={0.06} />
+            <Box size={[0.9, 0.07, 0.03]} at={[0.6, 0.62, 0.66]} color="#3a3f44" shadow={false} />
+            <Box size={[0.9, 0.05, 0.03]} at={[0.6, 0.46, 0.66]} color={shade} shadow={false} />
+            <Box size={[0.12, 0.07, 0.03]} at={[-1.0, 0.6, 0.66]} color="#5cf2a0" glow={0.9} shadow={false} />
+            <Box size={[2.52, 0.09, 1.52]} at={[0, 0.8, -0.1]} color={color} shadow={false} />
+            {/* the screen */}
+            <Box size={[0.9, 0.22, 0.8]} at={[0, 0.88, -0.05]} color={shade} />
+            <Box size={[2.3, 2.0, 1.0]} at={[0, 1.1, 0.3]} color={beige} rounded={0.08} />
+            <Box size={[1.7, 1.5, 0.8]} at={[0, 1.3, -0.5]} color={shade} rounded={0.08} />
+            <Box size={[1.96, 1.48, 0.06]} at={[0, 1.44, 0.8]} color="#4a4f52" shadow={false} />
+            <Box size={[1.8, 1.32, 0.06]} at={[0, 1.52, 0.86]} color="#14283a" glow={0.3} shadow={false} />
+            <Cyl r={0.06} h={0.06} at={[0.9, 1.25, 0.82]} rot={[Math.PI / 2, 0, 0]} color={color} low center shadow={false} />
+          </group>
           {/* the keyboard's tray */}
           <Box size={[2.1, 0.16, 0.8]} at={[KEYBOARD.x, 0.28, KEYBOARD.z]} color={shade} rounded={0.04} />
           {/* the mouse, with its two buttons and its lead */}
@@ -480,7 +484,9 @@ function BigComputer({ color }: { color: string }) {
           </group>
           <Bend path={MOUSE_LEAD} r={0.03} color={shade} />
         </Static>
-        <Many ref={code} args={[GEO.box, CODE_PAINT, CODE_LINES.length + 1]} frustumCulled={false} />
+        <group position={[0, 0, PC_BACK]}>
+          <Many ref={code} args={[GEO.box, CODE_PAINT, CODE_LINES.length + 1]} frustumCulled={false} />
+        </group>
         <Many ref={keys} args={[GEO.box, mat('#fbf5e4'), KEY_ROWS * KEY_COLS]} frustumCulled={false} />
       </group>
     </group>
