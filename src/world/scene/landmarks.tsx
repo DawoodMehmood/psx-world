@@ -1,9 +1,9 @@
 import { PLINTH, STONE } from './parkPlan';
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { BufferGeometry, Color, Float32BufferAttribute, LatheGeometry, Object3D, TorusGeometry, Vector2, type Group, type InstancedMesh } from 'three';
+import { BufferGeometry, Color, ExtrudeGeometry, Float32BufferAttribute, LatheGeometry, Object3D, Shape, TorusGeometry, Vector2, type Group, type InstancedMesh } from 'three';
 import { mergeBufferGeometries } from 'three-stdlib';
-import { Ball, Box, Cyl, GEO, mat, Rope } from '../kit';
+import { Ball, Box, Cone, Cyl, GEO, mat, Rope } from '../kit';
 import { Many } from '../movers';
 import { useMotion } from '../motion';
 import { Static } from '../Static';
@@ -93,6 +93,20 @@ const SAND = (() => {
   return geo;
 })();
 
+/** A shovel's blade: square shoulders at the top, coming to a rounded point at the bottom. */
+const SHOVEL_BLADE = (() => {
+  const [half, top] = [0.17, 0.24];
+  const outline = new Shape()
+    .moveTo(-half, top - 0.04)
+    .lineTo(-half + 0.04, top)
+    .lineTo(half - 0.04, top)
+    .lineTo(half, top - 0.04)
+    .lineTo(half, -0.08)
+    .quadraticCurveTo(half * 0.9, -0.24, 0, -0.3)
+    .quadraticCurveTo(-half * 0.9, -0.24, -half, -0.08);
+  return new ExtrudeGeometry(outline, { depth: 0.03, bevelEnabled: false }).translate(0, 0, -0.015);
+})();
+
 const TEETH = 22;
 
 /** Cement: the tilting concrete mixer of every building site, as tall as a house. Its drum turns round the wet concrete, which lies still and level in it. */
@@ -170,8 +184,13 @@ export function ConcreteMixer({ color }: { color: string }) {
             </group>
           ))}
           <mesh geometry={SAND} material={mat('#b48d62')} position={[-0.53, 0.28, 1.38]} castShadow receiveShadow />
-          <Rope from={[-0.4, 0.5, 1.42]} to={[-0.62, 1.3, 1.58]} r={0.035} color="#a37444" shadow />
-          <Box size={[0.24, 0.05, 0.06]} at={[-0.62, 1.28, 1.58]} color="#a37444" />
+          {/* y = 0 is about where the sand comes up to on the blade */}
+          <group position={[-0.47, 0.6, 1.5]} rotation={[0.1, 0, 0.08]}>
+            <mesh geometry={SHOVEL_BLADE} material={mat('#8e9aa2')} castShadow receiveShadow />
+            <Cone r={0.075} h={0.3} at={[0, 0.18, 0]} color="#75828b" />
+            <Cyl r={0.035} h={0.62} at={[0, 0.28, 0]} color="#a37444" />
+            <Box size={[0.26, 0.06, 0.07]} at={[0, 0.88, 0]} color="#a37444" />
+          </group>
         </group>
       </Static>
     </group>
