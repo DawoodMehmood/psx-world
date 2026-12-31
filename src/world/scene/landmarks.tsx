@@ -1,4 +1,4 @@
-import { PLINTH } from './parkPlan';
+import { PLINTH, STONE } from './parkPlan';
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { BufferGeometry, Color, Float32BufferAttribute, LatheGeometry, Object3D, TorusGeometry, Vector2, type Group, type InstancedMesh } from 'three';
@@ -323,8 +323,8 @@ export function SackField({ color }: { color: string }) {
   return (
     <group position={[0, PLINTH.top - 0.1, 0]}>
       <Static>
-        <Cyl r={FIELD.outer} h={0.16} color="#8a6238" />
-        <Cyl r={FIELD.inner} h={0.2} color="#d8d0bb" />
+        <Cyl round r={FIELD.outer} h={0.16} color="#8a6238" />
+        <Cyl round r={FIELD.inner} h={0.2} color={STONE.top} />
         <group position={[0, 0.2, 0]} rotation={[0, FACING, 0]}>
           {/* the sack: fuller at the bottom, its mouth rolled down over a heap of white grains */}
           <mesh geometry={SACK} material={mat(sack)} castShadow receiveShadow />

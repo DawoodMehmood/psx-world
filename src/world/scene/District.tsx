@@ -75,7 +75,7 @@ export function District({ sector }: { sector: SectorDefinition }) {
         </mesh>
         <LightPool at={[0, 0.14, 0]} w={LOT_SIZE} d={LOT_SIZE} />
         {selected && <ParkRing color={sector.color} />}
-        <Plinth id={sector.id} color={sector.color}>
+        <Plinth id={sector.id}>
           <Landmark id={sector.id} color={sector.color} />
         </Plinth>
         <Lamps />

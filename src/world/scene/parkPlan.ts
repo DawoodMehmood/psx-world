@@ -3,6 +3,9 @@
 /** The paving under every landmark: how far it reaches from the middle, how far its upper step does, and how high that is. A landmark and everything beside it stay within `floor`. */
 export const PLINTH = { r: 2.6, floor: 2.34, top: 0.28 };
 
+/** The paving's stone, the same in every park: the lower step, then the upper one. */
+export const STONE = { edge: '#c9bda4', top: '#eee5d2' };
+
 /**
  * One lamp post beside each arm of the path cross, always on the left as you walk out from the middle, so that
  * none stands in front of the landmark or behind it. In order round the park: the bunting is strung between them.
