@@ -164,8 +164,8 @@ export function Lantern({ color }: { color: string }) {
             <mesh geometry={TIN_HANDLE} material={mat(DARK)} castShadow />
             <Cyl round r={0.11} h={0.14} at={[0.34, 1.03, 0]} color={RED} />
           </group>
-          {/* a box of matches, one of them used, clear of the lamp post in front */}
-          <group position={[2.27, 0.14, 0]} rotation={[0, -0.35, 0]} scale={0.8}>
+          {/* a box of matches, one of them used, on the paving in front of the wheel that turns the wick up */}
+          <group position={[1.2, 0.14, 1.47]} rotation={[0, 0.47, 0]} scale={0.8}>
             <Box size={[1.15, 0.36, 0.74]} color="#e9b83a" />
             <Box size={[1.17, 0.2, 0.76]} at={[0, 0.07, 0]} color="#7a3b24" shadow={false} />
             <Box size={[0.62, 0.02, 0.4]} at={[0, 0.36, 0]} color={RED} shadow={false} />
