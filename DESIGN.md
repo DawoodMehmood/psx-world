@@ -786,6 +786,7 @@ The user compared several of each in the running city. The rule they follow: one
 - **Automobiles:** a sports car wheel (`scene/AlloyWheel.tsx`): a thick road tyre, forked spokes, and a brake that stays still behind them. It replaced a plainer giant wheel. A cross-shaped wheel wrench and two wheel nuts lie in front, where the paving was bare (1 January 2027). Turned down: a toy car, and two cut-open engines, one straight and one V-shaped.
 
 Steel's anvil and pharma's mortar follow the rule less closely, being the tool and not the product. The user is fine with them as they are. The hammer strikes a bare face, as the user asked on 29 December 2026: a red-hot bar was tried twice on 1 January 2027 and looked like a ribbon across the anvil, then like a gauge set into it.
+- **Smooth landmarks (1 January 2027):** each of the 14 landmarks was looked at up close with the user and its flat sides rounded. The rest of the city (trees, vehicles, small buildings, steam) stays low-poly: there are hundreds of them, and that is the style. Steam looks the same everywhere; a soft, see-through kind was tried on the sugar pan and taken out for that reason. Bark must be nearly smooth: deep ridges were called "way too rough". The two tool holes on the anvil read as stray spots and were removed.
 
 ### One green, unless the ground means something (30 December 2026)
 
