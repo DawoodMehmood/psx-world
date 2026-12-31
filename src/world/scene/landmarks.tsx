@@ -1,9 +1,10 @@
 import { PLINTH, STONE } from './parkPlan';
+import { usePrint } from './usePrint';
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { BufferGeometry, Color, ExtrudeGeometry, Float32BufferAttribute, LatheGeometry, Object3D, Shape, TorusGeometry, Vector2, type Group, type InstancedMesh } from 'three';
+import { BufferGeometry, Color, ExtrudeGeometry, Float32BufferAttribute, IcosahedronGeometry, LatheGeometry, Object3D, Shape, TorusGeometry, Vector2, type Group, type InstancedMesh } from 'three';
 import { mergeBufferGeometries } from 'three-stdlib';
-import { Ball, Box, Cyl, GEO, mat, Rope } from '../kit';
+import { Box, Cyl, GEO, mat, Rope } from '../kit';
 import { Many } from '../movers';
 import { useMotion } from '../motion';
 import { Static } from '../Static';
@@ -202,64 +203,138 @@ const HAND_WHEEL = new TorusGeometry(0.48, 0.05, 6, 18);
 
 // ── fertilizer: a sack in a field that grows back ────────────────────────────
 
-/** The sack as slices from the ground up: [height, width, depth]. Fat below, drawn in at the neck. */
-const SLICES: [number, number, number][] = [
-  [0, 1.22, 0.8],
-  [0.14, 1.5, 1.02],
-  [0.75, 1.54, 1.06],
-  [1.3, 1.4, 0.94],
-  [1.72, 1.2, 0.78],
-  [1.86, 1.2, 0.78],
+/** A shape through slices from the ground up: [height, width, depth]. */
+type Slices = [number, number, number][];
+/** Fat below and sagging a little over its foot, drawn in at the neck. */
+const SACK_SLICES: Slices = [
+  [0, 1.5, 0.98],
+  [0.07, 1.76, 1.2],
+  [0.3, 1.9, 1.34],
+  [0.8, 1.9, 1.34],
+  [1.3, 1.78, 1.24],
+  [1.75, 1.58, 1.08],
+  [2.05, 1.48, 1.0],
+  [2.25, 1.48, 1.0],
 ];
-/** A soft-cornered body through the slices. */
-function bag(slices: [number, number, number][], closed = false) {
-  const N = 20;
+/** The top rolled down over itself, like a cuff. */
+const CUFF_SLICES: Slices = [
+  [2.1, 1.44, 0.96],
+  [2.0, 1.6, 1.12],
+  [2.05, 1.76, 1.28],
+  [2.2, 1.82, 1.34],
+  [2.35, 1.76, 1.28],
+  [2.41, 1.62, 1.14],
+  [2.34, 1.46, 0.98],
+];
+/** The width and depth at a height, on a smooth line through the slices. */
+const sizeAt = (y: number) => {
+  const k = Math.max(1, SACK_SLICES.findIndex(([top]) => top >= y));
+  const [[y0, w0, d0], [y1, w1, d1]] = [SACK_SLICES[k - 1], SACK_SLICES[k]];
+  const f = smooth(0, 1, (y - y0) / (y1 - y0)) * 0.4 + ((y - y0) / (y1 - y0)) * 0.6;
+  return [w0 + (w1 - w0) * f, d0 + (d1 - d0) * f];
+};
+/** A place on soft-cornered cloth, `a` round from its right side, `out` in front of it. The cloth gathers in folds towards the neck and sags in a few wide ones below. */
+function onCloth(y: number, w: number, d: number, a: number, out = 0): number[] {
+  const [c, z] = [Math.cos(a), Math.sin(a)];
+  const soft = (v: number) => Math.sign(v) * Math.abs(v) ** 0.6;
+  const gathered = smooth(1.2, 1.95, y) * 0.035 * Math.sin(a * 11 + Math.sin(a * 3) * 1.4);
+  const sagging = smooth(0.05, 0.4, y) * (1 - smooth(1.1, 1.7, y)) * 0.022 * Math.sin(a * 4 + y * 3.2 + 0.8);
+  const swell = 1 + gathered + sagging;
+  return [soft(c) * (w / 2) * swell + c * out, y, soft(z) * (d / 2) * swell + z * out];
+}
+const AROUND = 72;
+function cloth(slices: Slices, out = 0) {
   const pos: number[] = [];
-  const at = ([y, w, d]: [number, number, number], i: number) => {
-    const a = (i / N) * Math.PI * 2;
-    const [c, z] = [Math.cos(a), Math.sin(a)];
-    const soft = (v: number) => Math.sign(v) * Math.abs(v) ** 0.55;
-    return [(soft(c) * w) / 2, y, (soft(z) * d) / 2];
-  };
-  const tri = (...p: number[][]) => p.forEach((q) => pos.push(...q));
   for (let k = 1; k < slices.length; k++)
-    for (let i = 0; i < N; i++) {
+    for (let i = 0; i < AROUND; i++) {
+      const at = ([y, w, d]: Slices[number], n: number) => onCloth(y, w, d, (n / AROUND) * Math.PI * 2, out);
       const [a, b, c, d] = [at(slices[k - 1], i), at(slices[k - 1], i + 1), at(slices[k], i + 1), at(slices[k], i)];
-      tri(a, c, b);
-      tri(a, d, c);
+      pos.push(...a, ...c, ...b, ...a, ...d, ...c);
     }
-  if (closed) for (let i = 1; i < N - 1; i++) tri(at(slices[slices.length - 1], 0), at(slices[slices.length - 1], i + 1), at(slices[slices.length - 1], i));
   const geo = new BufferGeometry().setAttribute('position', new Float32BufferAttribute(pos, 3));
   geo.computeVertexNormals();
   return geo;
 }
-const SACK = bag(SLICES);
-/** The top rolled down over itself, like a cuff. */
-const SACK_MOUTH = bag(
-  [
-    [1.74, 1.24, 0.82],
-    [1.74, 1.42, 0.98],
-    [1.86, 1.48, 1.04],
-    [2.0, 1.44, 1.0],
-    [2.04, 1.34, 0.9],
-  ],
-  true,
-);
-/** Two stripes printed round it, lying on its slope. */
-const SACK_BANDS = [
-  [1.34, 1.54],
-  [1.23, 1.29],
-].map(([low, high]) =>
-  bag(
-    [low, high].map((y) => {
-      const k = SLICES.findIndex(([top]) => top >= y);
-      const [[y0, w0, d0], [y1, w1, d1]] = [SLICES[k - 1], SLICES[k]];
-      const f = (y - y0) / (y1 - y0);
-      return [y, w0 + (w1 - w0) * f + 0.02, d0 + (d1 - d0) * f + 0.02];
-    }),
-  ),
-);
+/** The sack's own slices from one height to another, close together. */
+const part = (low: number, high: number, n: number): Slices =>
+  Array.from({ length: n + 1 }, (_, i) => {
+    const y = i === n ? high : low + ((high - low) * i) / n;
+    const [w, d] = sizeAt(y);
+    return [y, w, d];
+  });
+const SACK = cloth([...part(0, 0.07, 2), ...part(0.12, 2.25, 24)]);
+const SACK_MOUTH = cloth(CUFF_SLICES);
+/** Printed round it: a wide band for its name, a thin line under that, and a band at its foot. */
+const BAND = { low: 1.3, high: 1.8 };
+const SACK_BANDS = [cloth(part(BAND.low, BAND.high, 8), 0.016), cloth(part(1.19, 1.25, 1), 0.016), cloth(part(0.13, 0.25, 2), 0.016)];
+/** The part of its front that the lettering is on, lying on the cloth. `LABEL.w` is measured along the cloth. */
+const LABEL = { low: 0.3, high: 1.8, w: 1.5 };
+const SACK_LABEL = (() => {
+  const [cols, rows] = [28, 20];
+  const [pos, uv]: number[][] = [[], []];
+  const grid = part(LABEL.low, LABEL.high, rows).map(([y, w, d]) => {
+    const line = Array.from({ length: cols + 1 }, (_, i) => onCloth(y, w, d, Math.PI * (0.76 - (0.52 * i) / cols), 0.03));
+    const along = [0];
+    for (let i = 1; i <= cols; i++) along.push(along[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][2] - line[i - 1][2]));
+    return line.map((p, i) => ({ p, uv: [0.5 + (along[i] - along[cols] / 2) / LABEL.w, (y - LABEL.low) / (LABEL.high - LABEL.low)] }));
+  });
+  for (let r = 0; r < rows; r++)
+    for (let i = 0; i < cols; i++) {
+      const [a, b, c, d] = [grid[r][i], grid[r][i + 1], grid[r + 1][i + 1], grid[r + 1][i]];
+      for (const q of [a, b, c, a, c, d]) {
+        pos.push(...q.p);
+        uv.push(...q.uv);
+      }
+    }
+  const geo = new BufferGeometry().setAttribute('position', new Float32BufferAttribute(pos, 3)).setAttribute('uv', new Float32BufferAttribute(uv, 2));
+  geo.computeVertexNormals();
+  return geo;
+})();
+/** The lettering: what is in it, a green shoot, and how much. No maker's name. */
+function drawLabel(c: HTMLCanvasElement) {
+  const g = c.getContext('2d')!;
+  const u = c.width / LABEL.w;
+  const Y = (y: number) => (LABEL.high - y) * u;
+  const middle = c.width / 2;
+  g.clearRect(0, 0, c.width, c.height);
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  const word = (text: string, y: number, size: number, ink: string) => {
+    g.font = `700 ${size * u}px Fredoka, system-ui, sans-serif`;
+    g.fillStyle = ink;
+    g.fillText(text, middle, Y(y));
+  };
+  word('UREA', (BAND.low + BAND.high) / 2 - 0.02, 0.44, '#ffffff');
+  word('50 KG', 0.41, 0.24, '#3f7a1e');
+  // a stem with two leaves
+  g.strokeStyle = g.fillStyle = '#5b962c';
+  g.lineWidth = 0.05 * u;
+  g.lineCap = 'round';
+  g.beginPath();
+  g.moveTo(middle, Y(0.6));
+  g.quadraticCurveTo(middle + 0.02 * u, Y(0.75), middle, Y(0.88));
+  g.stroke();
+  for (const [side, y, long] of [[-1, 0.8, 0.33], [1, 0.86, 0.4]]) {
+    g.beginPath();
+    g.moveTo(middle, Y(y));
+    g.quadraticCurveTo(middle + side * long * 0.25 * u, Y(y + 0.27), middle + side * long * u, Y(y + 0.24));
+    g.quadraticCurveTo(middle + side * long * 0.85 * u, Y(y - 0.03), middle, Y(y));
+    g.fill();
+  }
+}
+/** The grains heaped in its mouth: a mound with its corners, so that it fills the mouth to the edge, and single ones lying on it. */
+const MOUND = { y: 2.24, w: 1.5, d: 1.02, h: 0.46 };
+const moundTop = (q: number) => MOUND.y + Math.sqrt(Math.max(0, 1 - q * q)) * MOUND.h;
+const SACK_FILL = cloth([1, 0.97, 0.9, 0.78, 0.6, 0.35, 0.001].map((q) => [moundTop(q), MOUND.w * q, MOUND.d * q]));
+const GRAIN = new IcosahedronGeometry(1, 1);
+const HEAP = Array.from({ length: 96 }, (_, i) => {
+  const q = Math.sqrt((i + 0.5) / 96) * 0.95;
+  const [x, y, z] = onCloth(moundTop(q), MOUND.w * q, MOUND.d * q, i * 2.4);
+  return [x, y, z, 0.05 + ((i * 7) % 5) * 0.005];
+});
 
+/** Turned a little aside, so that its depth shows as well as its front. */
+const SACK_TURN = FACING - 0.2;
 const FIELD = { inner: 1.05, outer: 2.3, middle: 1.68 };
 /** Where the wheat stands: [angle, distance from the middle, size]. */
 const PLANTS: [number, number, number][] = [
@@ -338,33 +413,29 @@ export function SackField({ color }: { color: string }) {
     for (const m of [a, b, c]) m.instanceMatrix.needsUpdate = true;
     for (const m of [a, b]) if (m.instanceColor) m.instanceColor.needsUpdate = true;
   });
-  const sack = '#f4f1e6';
+  const sack = '#f7f5ec';
+  const label = usePrint(drawLabel, 1024, 1024);
   return (
     <group position={[0, PLINTH.top - 0.1, 0]}>
       <Static>
         <Cyl round r={FIELD.outer} h={0.16} color="#8a6238" />
         <Cyl round r={FIELD.inner} h={0.2} color={STONE.top} />
-        <group position={[0, 0.2, 0]} rotation={[0, FACING, 0]}>
+        <group position={[0, 0.2, 0]} rotation={[0, SACK_TURN, 0]}>
           {/* the sack: fuller at the bottom, its mouth rolled down over a heap of white grains */}
           <mesh geometry={SACK} material={mat(sack)} castShadow receiveShadow />
-          <mesh geometry={SACK_MOUTH} material={mat('#e4dfcd')} castShadow receiveShadow />
-          <mesh geometry={SACK_BANDS[0]} material={mat(color)} />
-          <mesh geometry={SACK_BANDS[1]} material={mat('#f0bd3c')} />
-          <group position={[0, 2.02, 0]} scale={[1.2, 0.56, 0.8]}>
-            <Ball r={0.54} color="#ffffff" />
-          </group>
-          {HEAP.map(([x, y, z], i) => (
-            <Ball key={i} r={0.085} at={[x, y, z]} color={i % 3 ? '#ffffff' : '#e9eef0'} shadow={false} />
+          <mesh geometry={SACK_MOUTH} material={mat('#e9e4d4')} castShadow receiveShadow />
+          {SACK_BANDS.map((band, i) => (
+            <mesh key={i} geometry={band} material={mat(i === 1 ? '#f0bd3c' : color)} receiveShadow />
           ))}
-          {/* a green shoot printed on its front */}
-          <Box size={[0.07, 0.56, 0.04]} at={[0, 0.42, 0.515]} color={color} shadow={false} />
-          {[-1, 1].map((s) => (
-            <group key={s} position={[s * 0.2, s > 0 ? 1.0 : 0.86, 0.505]} rotation={[0, 0, s * 0.6]} scale={[1, 0.46, 0.14]}>
-              <Ball r={0.23} color={color} shadow={false} />
-            </group>
+          <mesh geometry={SACK_FILL} material={mat('#f3f3ee')} receiveShadow />
+          {HEAP.map(([x, y, z, r], i) => (
+            <mesh key={i} geometry={GRAIN} material={mat(i % 3 ? '#ffffff' : '#e6ecee')} position={[x, y, z]} scale={r} />
           ))}
         </group>
       </Static>
+      <mesh geometry={SACK_LABEL} position={[0, 0.2, 0]} rotation={[0, SACK_TURN, 0]} receiveShadow>
+        <meshStandardMaterial map={label} transparent roughness={0.85} />
+      </mesh>
       <Many ref={stalks} args={[STALK, mat('#ffffff'), PLANTS.length]} frustumCulled={false} castShadow />
       <Many ref={ears} args={[EAR, mat('#ffffff'), PLANTS.length]} frustumCulled={false} castShadow />
       <Many ref={grains} args={[GEO.ball, mat('#ffffff'), GRAINS]} frustumCulled={false} />
@@ -404,10 +475,3 @@ export function SackField({ color }: { color: string }) {
     </group>
   );
 }
-
-/** Loose grains lying on the heap in the sack. */
-const HEAP = Array.from({ length: 22 }, (_, i): [number, number, number] => {
-  const a = i * 2.4;
-  const r = Math.sqrt((i + 0.5) / 22) * 0.88;
-  return [Math.cos(a) * r * 0.648, 2.02 + 0.302 * Math.sqrt(1 - r * r), Math.sin(a) * r * 0.432];
-});

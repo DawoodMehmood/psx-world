@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { CanvasTexture, Color, ExtrudeGeometry, LatheGeometry, MeshStandardMaterial, PlaneGeometry, Shape, SRGBColorSpace, TorusGeometry, Vector2, type Group } from 'three';
+import { Color, ExtrudeGeometry, LatheGeometry, MeshStandardMaterial, PlaneGeometry, Shape, TorusGeometry, Vector2, type Group } from 'three';
 import { Bend, Box, Cyl, GEO, mat, type Vec3 } from '../kit';
 import { useMotion } from '../motion';
 import { Static } from '../Static';
 import { BARS, LIT } from './NoteCounter';
 import { PLINTH } from './parkPlan';
+import { usePrint } from './usePrint';
 
 /** The way to the camera, as a turn about the vertical. */
 const FACING = Math.PI / 4;
@@ -103,35 +104,6 @@ function drawPlate(c: HTMLCanvasElement) {
   word('MADE IN PAKISTAN', 0.06, -0.83, 0.15, 1);
 }
 
-function usePlatePrint() {
-  const [print] = useState(() => {
-    const c = document.createElement('canvas');
-    c.width = c.height = 1024;
-    drawPlate(c);
-    const t = new CanvasTexture(c);
-    t.colorSpace = SRGBColorSpace;
-    t.anisotropy = 8;
-    return { c, t };
-  });
-  useEffect(() => {
-    let gone = false;
-    document.fonts.load('700 100px Fredoka').then(
-      () => {
-        if (gone) return;
-        drawPlate(print.c);
-        print.t.needsUpdate = true;
-      },
-      () => {},
-    );
-    return () => {
-      gone = true;
-      print.t.dispose();
-    };
-  }, [print]);
-  return print.t;
-}
-
-/** Power: the round glass electricity meter on the wall of so many homes in Pakistan. Its disc spins and its numbers roll on, faster when the sector is busy. */
 /** A screwdriver's handle, 0.55 long along x, its butt at 0. */
 const DRIVER_HANDLE = new LatheGeometry(
   [
@@ -220,9 +192,10 @@ function LooseScrew() {
   );
 }
 
+/** Power: the round glass electricity meter on the wall of so many homes in Pakistan. Its disc spins and its numbers roll on, faster when the sector is busy. */
 export function ElectricityMeter() {
   const motion = useMotion();
-  const print = usePlatePrint();
+  const print = usePrint(drawPlate, 1024, 1024);
   const [lamp] = useState(() => new MeshStandardMaterial({ transparent: true, flatShading: true }));
   const wheels = useRef<(Group | null)[]>([]);
   const disc = useRef<Group>(null);
