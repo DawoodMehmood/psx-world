@@ -133,13 +133,13 @@ export function PotFlames({ ground }: { ground: number }) {
       if (!m) return;
       for (let i = 0; i < TONGUES; i++) {
         const a = ((i + some(i) * 0.5) / TONGUES) * Math.PI * 2;
-        const out = 1.14 + (i % 2) * 0.17 + heart * 0.09;
+        const out = 0.8 + (i % 2) * 0.16 + heart * 0.08;
         const lick = wobble(Math.sin(t * (6 + (i % 3)) + i * 2.1)) * 0.16 + wobble(Math.sin(t * 11 + i * 1.3)) * 0.07;
         at.position.set(Math.cos(a) * out, ground + 0.02, Math.sin(a) * out);
         // leaning out, the way the pot turns them
-        at.rotation.set(0.32 + wobble(Math.sin(t * 5 + i)) * 0.06, Math.PI / 2 - a, wobble(Math.sin(t * 4 + i * 1.7)) * 0.16);
+        at.rotation.set(0.2 + wobble(Math.sin(t * 5 + i)) * 0.06, Math.PI / 2 - a, wobble(Math.sin(t * 4 + i * 1.7)) * 0.16);
         const wide = (0.12 + some(i + 9) * 0.05) * (heart ? 0.6 : 1);
-        at.scale.set(wide, (0.6 + some(i + 4) * 0.5 + lick) * heat * (heart ? 0.55 : 1), wide * 0.8);
+        at.scale.set(wide, (0.5 + some(i + 4) * 0.3 + lick) * heat * (heart ? 0.55 : 1), wide * 0.8);
         at.updateMatrix();
         m.setMatrixAt(i, at.matrix);
       }
