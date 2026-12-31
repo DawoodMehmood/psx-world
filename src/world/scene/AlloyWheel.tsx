@@ -1,15 +1,21 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { ExtrudeGeometry, LatheGeometry, Shape, Vector2, type Group } from 'three';
+import { CylinderGeometry, ExtrudeGeometry, FrontSide, LatheGeometry, MeshStandardMaterial, Shape, Vector2, type Group } from 'three';
 import { Box, Cyl, mat, type Vec3 } from '../kit';
 import { useMotion } from '../motion';
 import { Static } from '../Static';
+import { PLINTH } from './parkPlan';
 
 /** The way to the camera, as a turn about the vertical. */
 const FACING = Math.PI / 4;
 const ring = (points: [number, number][], around = 40) => new LatheGeometry(points.map(([r, y]) => new Vector2(r, y)), around).rotateX(Math.PI / 2);
 /** The premium wheel, its axle along z: a low tyre, and the deep rim with its polished lip. */
 const TYRE = ring([[1.86, -0.59], [1.91, -0.52], [1.91, 0.52], [1.86, 0.59], [1.62, 0.63], [1.38, 0.57], [1.32, 0.4], [1.32, -0.57], [1.62, -0.63], [1.86, -0.59]], 60);
+/**
+ * Its shadow is cast by its upper side. Shadows normally come from the far side of a thing, and one that lies
+ * almost on the ground is lost to the shadow bias: a light patch showed under the tyre where it curves up slowly.
+ */
+const RUBBER = new MeshStandardMaterial({ color: '#202025', roughness: 0.85, flatShading: true, shadowSide: FrontSide });
 /** The rim is made a little smaller and set forward, so that it sits level with the side of the thick tyre. */
 const RIM: { scale: Vec3; position: Vec3 } = { scale: [0.93, 0.93, 1], position: [0, 0, 0.11] };
 const RIB = ring([[1.9, -0.075], [1.945, -0.07], [1.945, 0.07], [1.9, 0.075]], 60);
@@ -32,6 +38,41 @@ const CALIPER = (() => {
   return new ExtrudeGeometry(s, { depth: 0.22, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 1, curveSegments: 12 });
 })();
 
+const STEEL = '#a9b3b9';
+const DARK = '#3a4249';
+const HEX = new CylinderGeometry(1, 1, 1, 6);
+
+/** A cross-shaped wheel wrench lying on the ground, a socket on the end of each arm. */
+function WheelWrench() {
+  const arm = 0.58;
+  return (
+    <group position={[0, 0.12, 0]}>
+      {[0, 1].map((k) => (
+        <group key={k} rotation={[0, (k * Math.PI) / 2, 0]}>
+          <Cyl r={0.055} h={arm * 2} rot={[0, 0, Math.PI / 2]} color={STEEL} center />
+          {[-1, 1].map((s) => (
+            <group key={s}>
+              <Cyl r={0.12} h={0.24} at={[s * arm, 0, 0]} rot={[0, 0, Math.PI / 2]} color="#c4ccd1" center />
+              <mesh geometry={HEX} material={mat(DARK)} position={[s * (arm + 0.115), 0, 0]} rotation={[0, 0, Math.PI / 2]} scale={[0.085, 0.02, 0.085]} />
+            </group>
+          ))}
+        </group>
+      ))}
+    </group>
+  );
+}
+
+/** A wheel nut standing on its flange, centred on its own middle. */
+function WheelNut() {
+  return (
+    <>
+      <Cyl r={0.135} h={0.04} at={[0, -0.09, 0]} color={STEEL} center />
+      <mesh geometry={HEX} material={mat('#c4ccd1')} scale={[0.11, 0.18, 0.11]} castShadow receiveShadow />
+      <Cyl r={0.06} h={0.02} at={[0, 0.085, 0]} color={DARK} center shadow={false} />
+    </>
+  );
+}
+
 /** Automobiles: a giant sports car wheel. The brake behind its slim spokes stays still while it turns, faster when the district is busy. */
 export function AlloyWheel({ color }: { color: string }) {
   const motion = useMotion();
@@ -43,6 +84,23 @@ export function AlloyWheel({ color }: { color: string }) {
   const alloy = '#e3e8ea';
   return (
     <group>
+      <Static>
+        {/* what a wheel is changed with, on the paving in front of it */}
+        <group position={[0, PLINTH.top, 0]} rotation={[0, FACING, 0]}>
+          <group position={[-0.5, 0, 1.36]} rotation={[0, 0.5, 0]}>
+            <WheelWrench />
+          </group>
+          <group position={[0.62, 0.11, 1.3]}>
+            <WheelNut />
+          </group>
+          {/* one on its side, resting on its flange and a corner */}
+          <group position={[0.95, 0.115, 1.62]} rotation={[0, 0.7, 0]}>
+            <group rotation={[Math.PI / 2 - 0.12, 0, 0]}>
+              <WheelNut />
+            </group>
+          </group>
+        </group>
+      </Static>
       <group position={[0, 0.28 + 1.945, 0]} rotation={[0, FACING - 0.1, 0]}>
         <group {...RIM}>
         <Static>
@@ -50,8 +108,8 @@ export function AlloyWheel({ color }: { color: string }) {
         </Static>
         </group>
         <group ref={wheel}>
+          <mesh geometry={TYRE} material={RUBBER} castShadow receiveShadow />
           <Static moving>
-            <mesh geometry={TYRE} material={mat('#202025')} castShadow receiveShadow />
             {/* a road tread: flat slanting blocks with thin grooves between them, and a plain rib in the middle */}
             <mesh geometry={RIB} material={mat('#2f2f36')} />
             {Array.from({ length: 52 }, (_, i) => (
