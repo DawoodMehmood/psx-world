@@ -55,6 +55,8 @@ export const GEO = {
   box: new THREE.BoxGeometry(1, 1, 1),
   cyl: new THREE.CylinderGeometry(1, 1, 1, 18),
   cylLow: new THREE.CylinderGeometry(1, 1, 1, 8),
+  /** For wide, low things such as paving, where the 18 sides of `cyl` show as corners. */
+  cylRound: new THREE.CylinderGeometry(1, 1, 1, 96),
   cone: new THREE.CylinderGeometry(0, 1, 1, 18),
   blob: new THREE.IcosahedronGeometry(1, 0),
   dome: new THREE.SphereGeometry(1, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2),
@@ -88,12 +90,12 @@ export function Box(props: ShapeProps & { size: Vec3; rounded?: number }) {
   return <mesh geometry={GEO.box} material={mat(color, glow)} position={pos} rotation={rot} scale={[w, h, d]} castShadow={shadow} receiveShadow userData={userData} />;
 }
 
-/** Cylinder standing on `at`. Pass `center` when rotating it (pipes, axles) so `at` is its middle. */
-export function Cyl(props: ShapeProps & { r: number; h: number; low?: boolean; center?: boolean }) {
-  const { r, h, at = [0, 0, 0], color, glow, rot, shadow = true, low = false, center = false, __src } = useDraft(props);
+/** Cylinder standing on `at`. Pass `center` when rotating it (pipes, axles) so `at` is its middle, and `round` when it is wide enough for its sides to show as corners. */
+export function Cyl(props: ShapeProps & { r: number; h: number; low?: boolean; round?: boolean; center?: boolean }) {
+  const { r, h, at = [0, 0, 0], color, glow, rot, shadow = true, low = false, round = false, center = false, __src } = useDraft(props);
   return (
     <mesh
-      geometry={low ? GEO.cylLow : GEO.cyl}
+      geometry={round ? GEO.cylRound : low ? GEO.cylLow : GEO.cyl}
       material={mat(color, glow)}
       position={[at[0], at[1] + (center ? 0 : h / 2), at[2]]}
       rotation={rot}

@@ -237,7 +237,7 @@ const num = (key: string, label: string): Field => ({ key, label, kind: 'num', d
 
 export const FIELDS: Record<string, Field[]> = {
   Box: [{ key: 'size', label: 'Size (w, h, d)', kind: 'vec', def: [1, 1, 1], step: 0.05, min: 0.01 }, POS, ROT, COLOR, GLOW, { key: 'rounded', label: 'Rounded', kind: 'num', def: 0, step: 0.02, min: 0 }, SHADOW],
-  Cyl: [num('r', 'Radius'), num('h', 'Height'), POS, ROT, COLOR, GLOW, SHADOW, { key: 'low', label: 'Low poly', kind: 'bool', def: false }, { key: 'center', label: 'Centered on its position', kind: 'bool', def: false }],
+  Cyl: [num('r', 'Radius'), num('h', 'Height'), POS, ROT, COLOR, GLOW, SHADOW, { key: 'low', label: 'Low poly', kind: 'bool', def: false }, { key: 'round', label: 'Extra round', kind: 'bool', def: false }, { key: 'center', label: 'Centered on its position', kind: 'bool', def: false }],
   Cone: [num('r', 'Radius'), num('h', 'Height'), POS, ROT, COLOR],
   Dome: [num('r', 'Radius'), POS, COLOR, GLOW],
   Ball: [num('r', 'Radius'), POS, COLOR, GLOW, SHADOW],
