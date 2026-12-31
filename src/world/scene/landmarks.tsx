@@ -1,9 +1,8 @@
 import { PLINTH, STONE } from './parkPlan';
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { BufferGeometry, Color, Float32BufferAttribute, LatheGeometry, MeshStandardMaterial, Object3D, TorusGeometry, Vector2, type Group, type InstancedMesh } from 'three';
+import { BufferGeometry, Color, Float32BufferAttribute, LatheGeometry, Object3D, TorusGeometry, Vector2, type Group, type InstancedMesh } from 'three';
 import { mergeBufferGeometries } from 'three-stdlib';
-import { wobble } from '../calm';
 import { Ball, Box, Cyl, GEO, mat, Rope } from '../kit';
 import { Many } from '../movers';
 import { useMotion } from '../motion';
@@ -14,7 +13,6 @@ import { Static } from '../Static';
 /** Turned this far, a thing's +z side looks straight at the camera. */
 const FACING = Math.PI / 4;
 const dummy = new Object3D();
-const tint = new Color();
 const smooth = (a: number, b: number, x: number) => {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
@@ -50,62 +48,29 @@ const insideRadius = (s: number) => {
   }
   return DRUM[DRUM.length - 1][0] - WALL;
 };
-/** How far the concrete tips up on the side the turning drum drags it to: it sloshes there and back. */
-const slosh = (turn: number) => 0.13 + wobble(Math.sin(turn * 1.7) * 0.08);
-/** The top of the concrete, cut into `along` by `across` patches, in the drum's own directions; `pour` moves it. */
-const WET = { along: 36, across: 44 };
+/** Where the level surface is at `s` along the axis: how far to the drum's low side. */
+const levelAt = (s: number) => (s * Math.cos(LEAN) - LEVEL) / Math.sin(LEAN);
+/** The top of the concrete: a level cut through the leaning drum, in the drum's own directions. */
 const CONCRETE = (() => {
-  const row = WET.across + 1;
-  const n = (WET.along + 1) * row * 3;
-  const faces: number[] = [];
-  for (let i = 0; i < WET.along; i++) {
-    for (let k = 0; k < WET.across; k++) {
-      const a = i * row + k;
-      faces.push(a, a + row, a + row + 1, a, a + row + 1, a + 1);
-    }
-  }
-  const geo = new BufferGeometry();
-  geo.setAttribute('position', new Float32BufferAttribute(new Float32Array(n), 3));
-  geo.setAttribute('color', new Float32BufferAttribute(new Float32Array(n), 3));
-  return geo.setIndex(faces);
-})();
-/** Smooth and a little shiny, unlike everything else here, because it is wet. */
-const WET_PAINT = new MeshStandardMaterial({ vertexColors: true, roughness: 0.4 });
-const [TROUGH, CREST] = [new Color('#84878a'), new Color('#aaaca8')];
-/** Lays the concrete against the drum's wall all round and sends soft ripples over it. */
-function pour(turn: number) {
-  const steep = slosh(turn);
-  const [cos, sin] = [Math.cos(LEAN), Math.sin(LEAN)];
-  const slope = steep / sin;
-  const middle = (s: number) => (s * cos - LEVEL) / sin;
-  // across the drum at `s`, the surface meets the wall at two places
-  const edges = (s: number) => {
-    const c = middle(s);
-    const root = insideRadius(s) ** 2 * (1 + slope * slope) - c * c;
-    return root < 0 ? null : [(-c * slope - Math.sqrt(root)) / (1 + slope * slope), (-c * slope + Math.sqrt(root)) / (1 + slope * slope)];
+  const pos: number[] = [];
+  const steps = 14;
+  // only as far along the drum as the level surface is inside it
+  const along = Array.from({ length: 200 }, (_, i) => -1 + WALL + ((2 - WALL) * i) / 199).filter((s) => Math.abs(levelAt(s)) < insideRadius(s));
+  const [from, to] = [along[0], along[along.length - 1]];
+  const cut = (i: number) => {
+    const s = from + ((to - from) * i) / steps;
+    const w = levelAt(s);
+    return { s, w, u: Math.sqrt(Math.max(0, insideRadius(s) ** 2 - w * w)) };
   };
-  let [from, to] = [0, 0];
-  while (from > -0.94 && edges(from - 0.02)) from -= 0.02;
-  while (to < 0.98 && edges(to + 0.02)) to += 0.02;
-  const { position, color } = CONCRETE.attributes;
-  let n = 0;
-  for (let i = 0; i <= WET.along; i++) {
-    const s = from + ((to - from) * i) / WET.along;
-    const [left, right] = edges(s)!;
-    for (let k = 0; k <= WET.across; k++) {
-      const f = k / WET.across;
-      const u = left + (right - left) * f;
-      const ripple = 0.7 * Math.sin(u * 9.5 + s * 3 + 1.1 * Math.sin(s * 5 + turn * 0.8) - turn * 3.2) + 0.3 * Math.sin(s * 9 - u * 5 + turn * 2);
-      // still at the wall, so no gap opens there
-      const h = 0.03 * ripple * Math.min(1, Math.sin(Math.PI * f) * 2.2) * Math.min(1, Math.sin((Math.PI * i) / WET.along) * 2.2);
-      position.setXYZ(n, u, s + h * cos, middle(s) + slope * u - h * sin);
-      tint.lerpColors(TROUGH, CREST, smooth(-0.6, 0.8, ripple));
-      color.setXYZ(n++, tint.r, tint.g, tint.b);
-    }
+  for (let i = 0; i < steps; i++) {
+    const [a, b] = [cut(i), cut(i + 1)];
+    pos.push(-a.u, a.s, a.w, b.u, b.s, b.w, a.u, a.s, a.w);
+    pos.push(-a.u, a.s, a.w, -b.u, b.s, b.w, b.u, b.s, b.w);
   }
-  position.needsUpdate = color.needsUpdate = true;
-  CONCRETE.computeVertexNormals();
-}
+  const geo = new BufferGeometry().setAttribute('position', new Float32BufferAttribute(pos, 3));
+  geo.computeVertexNormals();
+  return geo;
+})();
 
 /** A heap of loose sand: one soft mound, a little uneven all round, that runs out flat onto the ground. */
 const SAND = (() => {
@@ -130,14 +95,13 @@ const SAND = (() => {
 
 const TEETH = 22;
 
-/** Cement: the tilting concrete mixer of every building site, as tall as a house. Its drum turns, and the wet concrete in it sloshes and ripples. */
+/** Cement: the tilting concrete mixer of every building site, as tall as a house. Its drum turns round the wet concrete, which lies still and level in it. */
 export function ConcreteMixer({ color }: { color: string }) {
   const motion = useMotion();
   const drum = useRef<Group>(null);
   useFrame(() => {
     const turn = motion.t * 0.9;
     if (drum.current) drum.current.rotation.y = -turn; // up on the left, the side of the inside you can see
-    pour(turn);
   });
   const steel = '#4f5a63';
   const paint = '#ee8a2a';
@@ -169,10 +133,10 @@ export function ConcreteMixer({ color }: { color: string }) {
             ))}
             <Box size={[1.76, 0.12, 0.24]} at={[0, -1.24, 0]} color="#39424a" />
             <Cyl r={0.24} h={0.2} at={[0, -1.14, 0]} color={steel} />
+            <mesh geometry={CONCRETE} material={mat('#8d8f8c')} receiveShadow />
           </group>
         </Static>
         <group position={[0, 1.72, 0]} rotation={[LEAN, 0, 0]}>
-          <mesh geometry={CONCRETE} material={WET_PAINT} frustumCulled={false} receiveShadow />
           <group ref={drum}>
             <Static moving>
               <mesh geometry={DRUM_OUTSIDE} material={mat(paint)} castShadow receiveShadow />
@@ -303,6 +267,7 @@ const EAR = mergeBufferGeometries([
 const GREEN = new Color('#58a83c');
 const RIPE = new Color('#f0bd3c');
 const YOUNG_EAR = new Color('#a9c44a');
+const tint = new Color();
 /** How far ahead of the harvester's middle it cuts, and how far behind it the ground is clear, as angles. */
 const CUTTER = 0.44;
 const GRAINS = 12;
