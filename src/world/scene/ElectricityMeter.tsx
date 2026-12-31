@@ -205,6 +205,21 @@ function Pliers() {
   );
 }
 
+/** A loose screw like those in the terminals, lying along x on the rim of its head and its point. */
+function LooseScrew() {
+  const lying: Vec3 = [0, 0, Math.PI / 2];
+  return (
+    <group position={[0, 0.095, 0]} rotation={[0.5, 0, -0.26]}>
+      <Cyl r={0.095} h={0.05} rot={lying} color="#c4ccd1" center />
+      <Box size={[0.02, 0.14, 0.025]} at={[-0.02, -0.07, 0]} color="#5c676f" shadow={false} />
+      <Cyl r={0.04} h={0.2} at={[0.12, 0, 0]} rot={lying} color="#a9b3b9" center />
+      {/* its thread */}
+      {[0.09, 0.14, 0.19].map((x) => <Cyl key={x} r={0.052} h={0.018} at={[x, 0, 0]} rot={lying} color="#c4ccd1" center shadow={false} />)}
+      <mesh geometry={GEO.cone} material={mat('#a9b3b9')} position={[0.27, 0, 0]} rotation={[0, 0, -Math.PI / 2]} scale={[0.04, 0.1, 0.04]} />
+    </group>
+  );
+}
+
 export function ElectricityMeter() {
   const motion = useMotion();
   const print = usePlatePrint();
@@ -240,6 +255,13 @@ export function ElectricityMeter() {
           </group>
           <group position={[0.42, 0, 1.1]} rotation={[0, 0.9, 0]} scale={0.88}>
             <Pliers />
+          </group>
+          {/* two screws from the terminals, dropped between them */}
+          <group position={[-0.48, 0, 0.98]} rotation={[0, -0.5, 0]}>
+            <LooseScrew />
+          </group>
+          <group position={[0.02, 0, 1.6]} rotation={[0, 2.2, 0]}>
+            <LooseScrew />
           </group>
         </group>
       </Static>
