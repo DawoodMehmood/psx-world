@@ -21,12 +21,14 @@ const IRON = new MeshStandardMaterial({ color: '#40444a', flatShading: true, rou
 const lathe = (list: [number, number][], around: number, from = 0, turn = Math.PI * 2) => new LatheGeometry(list.map(([r, y]) => new Vector2(r, y)), around, from, turn);
 /** The clay furnace, a little wider at its foot and at its lip. */
 const FURNACE = lathe([[1.8, 0], [1.76, 0.06], [1.71, 0.3], [1.71, 0.72], [1.8, 0.84], [1.8, 0.92], [1.74, 0.97], [0, 0.97]], 80);
-const GUR_PAN = lathe([[1.5, 0], [1.68, 0.08], [1.85, 0.24], [1.95, 0.42]], 80);
-const GUR_RIM = new TorusGeometry(1.95, 0.075, 12, 96).rotateX(Math.PI / 2);
+/** The pan's rim, as wide as it can be without touching the man. */
+const PAN_R = 2.25;
+const GUR_PAN = lathe([[1.55, 0], [1.82, 0.08], [2.1, 0.24], [PAN_R, 0.42]], 88);
+const GUR_RIM = new TorusGeometry(PAN_R, 0.075, 12, 96).rotateX(Math.PI / 2);
 const GUR_Y = 1.3;
 const GUR = '#d08a2c';
 const GUR_DARK = '#b87322';
-const GUR_BUBBLES = 24;
+const GUR_BUBBLES = 32;
 const GUR_STEAM = 8;
 const SKIN = '#a8714a';
 const SHIRT = '#f6f1e4';
@@ -106,7 +108,7 @@ export function GurMaker({ color }: { color: string }) {
       for (let i = 0; i < GUR_BUBBLES; i++) {
         const q = (t * 0.4 + i * 0.618) % 1;
         const a = i * 2.4;
-        const r = 1.7 * Math.sqrt((i + 0.5) / GUR_BUBBLES);
+        const r = (PAN_R - 0.3) * Math.sqrt((i + 0.5) / GUR_BUBBLES);
         dummy.position.set(Math.cos(a) * r, GUR_Y, Math.sin(a) * r);
         dummy.rotation.set(0, 0, 0);
         // it swells slowly, then bursts: out flat, and gone
@@ -124,7 +126,7 @@ export function GurMaker({ color }: { color: string }) {
       const amount = 0.5 + motion.intensity * 0.6;
       for (let i = 0; i < GUR_STEAM; i++) {
         const q = (t * 0.12 + i / GUR_STEAM) % 1;
-        dummy.position.set(Math.sin(i * 2.4) * 1.2 + q * 0.3, GUR_Y + 0.2 + q * 1.9 * amount, Math.cos(i * 2.4) * 0.9 - q * 0.3);
+        dummy.position.set(Math.sin(i * 2.4) * 1.4 + q * 0.3, GUR_Y + 0.2 + q * 1.9 * amount, Math.cos(i * 2.4) * 1.05 - q * 0.3);
         dummy.rotation.set(i, q * 2, 0);
         dummy.scale.setScalar(Math.max(TINY, (0.11 + q * 0.22) * amount * Math.sin(Math.PI * Math.min(1, 0.08 + q * 0.92))));
         dummy.updateMatrix();
@@ -161,9 +163,9 @@ export function GurMaker({ color }: { color: string }) {
           ))}
           <mesh geometry={GUR_PAN} material={IRON} position={[0, 1.03, 0]} castShadow receiveShadow />
           <mesh geometry={GUR_RIM} material={IRON} position={[0, 1.45, 0]} castShadow />
-          <Cyl round r={1.86} h={0.04} at={[0, GUR_Y - 0.04, 0]} color={GUR} glow={0.08} shadow={false} />
+          <Cyl round r={2.13} h={0.04} at={[0, GUR_Y - 0.04, 0]} color={GUR} glow={0.08} shadow={false} />
           {/* a heap of crushed cane, which feeds the fire */}
-          <group position={[-2.2, 0.14, 1.0]} scale={0.8}>
+          <group position={[-2.0, 0.14, 1.5]} scale={0.8}>
             <Cone r={0.62} h={0.55} color="#dcc38c" />
             {Array.from({ length: 34 }, (_, i) => {
               const out = 0.06 + 0.64 * Math.sqrt((i + 0.5) / 34);
@@ -175,7 +177,7 @@ export function GurMaker({ color }: { color: string }) {
             })}
           </group>
           {/* blocks of gur on a low table of their own, clear of the stove */}
-          <group position={[2.36, 0.14, 0.5]} scale={0.78}>
+          <group position={[1.96, 0.14, 1.34]} scale={0.78}>
             <Box size={[1.45, 0.1, 1.15]} at={[0, 0.36, 0]} color={WOOD} />
             {[-0.6, 0.6].flatMap((x) => [-0.45, 0.45].map((z) => <Box key={`${x}${z}`} size={[0.13, 0.36, 0.13]} at={[x, 0, z]} color={WOOD_DARK} />))}
             <Box size={[1.3, 0.03, 1.19]} at={[0, 0.46, 0]} color={color} shadow={false} />
