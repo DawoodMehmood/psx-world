@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { CanvasTexture, Color, ExtrudeGeometry, LatheGeometry, MeshStandardMaterial, PlaneGeometry, Shape, SRGBColorSpace, TorusGeometry, Vector2, type Group } from 'three';
-import { Box, Cyl, GEO, mat, type Vec3 } from '../kit';
+import { Bend, Box, Cyl, GEO, mat, type Vec3 } from '../kit';
 import { useMotion } from '../motion';
 import { Static } from '../Static';
 import { BARS, LIT } from './NoteCounter';
+import { PLINTH } from './parkPlan';
 
 /** The way to the camera, as a turn about the vertical. */
 const FACING = Math.PI / 4;
@@ -131,6 +132,79 @@ function usePlatePrint() {
 }
 
 /** Power: the round glass electricity meter on the wall of so many homes in Pakistan. Its disc spins and its numbers roll on, faster when the sector is busy. */
+/** A screwdriver's handle, 0.55 long along x, its butt at 0. */
+const DRIVER_HANDLE = new LatheGeometry(
+  [
+    [0, 0],
+    [0.08, 0],
+    [0.125, 0.05],
+    [0.13, 0.36],
+    [0.085, 0.44],
+    [0.1, 0.5],
+    [0.06, 0.55],
+    [0, 0.55],
+  ].map(([r, y]) => new Vector2(r, y)),
+  10,
+).rotateZ(-Math.PI / 2);
+
+/** An electrician's screwdriver lying on its side, pointing along x. */
+function Screwdriver() {
+  return (
+    // resting on its handle and its tip
+    <group position={[0, 0.155, 0]} rotation={[0, 0, -0.11]}>
+      <mesh geometry={DRIVER_HANDLE} material={mat('#f2b233')} castShadow receiveShadow />
+      <Cyl r={0.035} h={0.62} at={[0.82, 0, 0]} rot={[0, 0, Math.PI / 2]} color="#c4ccd1" center />
+      <Box size={[0.12, 0.024, 0.1]} at={[1.16, -0.012, 0]} color="#c4ccd1" />
+    </group>
+  );
+}
+
+/** One half of the pliers' steel: a jaw on the right, running down past the pivot to the handle on the left. Flat on the ground, jaws to the back. */
+const PLIERS_HALF = (thick: number) =>
+  new ExtrudeGeometry(
+    new Shape([
+      [0.02, 0.1],
+      [0.02, 0.44],
+      [0.07, 0.45],
+      [0.14, 0.28],
+      [0.16, 0.08],
+      [0.11, -0.06],
+      [-0.03, -0.2],
+      [-0.13, -0.2],
+      [-0.13, -0.04],
+      [-0.06, 0.08],
+    ].map(([x, y]) => new Vector2(x, y))),
+    { depth: thick, bevelEnabled: false },
+  ).rotateX(-Math.PI / 2);
+const [HALF_OVER, HALF_UNDER] = [PLIERS_HALF(0.11), PLIERS_HALF(0.09).scale(-1, 1, 1)];
+// a mirrored shape is inside out until its triangles are turned round
+{
+  const p = HALF_UNDER.attributes.position;
+  for (let i = 0; i < p.count; i += 3) {
+    const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)];
+    p.setXYZ(i, p.getX(i + 1), p.getY(i + 1), p.getZ(i + 1));
+    p.setXYZ(i + 1, x, y, z);
+  }
+  HALF_UNDER.computeVertexNormals();
+}
+const GRIP: Vec3[] = [[-0.08, 0.06, 0.15], [-0.17, 0.06, 0.32], [-0.22, 0.06, 0.58], [-0.17, 0.06, 0.88]];
+const GRIPS = [GRIP, GRIP.map(([x, y, z]): Vec3 => [-x, y, z])];
+
+/** Pliers with red insulated handles, lying a little open. */
+function Pliers() {
+  return (
+    <>
+      {[HALF_OVER, HALF_UNDER].map((steel, i) => (
+        <group key={i} rotation={[0, i ? 0.09 : -0.09, 0]}>
+          <mesh geometry={steel} material={mat('#a9b3b9')} castShadow receiveShadow />
+          <Bend path={GRIPS[i]} r={0.06} color={RED} shadow />
+        </group>
+      ))}
+      <Cyl r={0.06} h={0.03} at={[0, 0.1, 0]} color="#5c676f" shadow={false} />
+    </>
+  );
+}
+
 export function ElectricityMeter() {
   const motion = useMotion();
   const print = usePlatePrint();
@@ -158,6 +232,17 @@ export function ElectricityMeter() {
   const wide = DIAL.wheels * WHEELS.w;
   return (
     <group>
+      <Static>
+        {/* the electrician's tools, on the paving in front of it */}
+        <group position={[0, PLINTH.top, 0]} rotation={[0, FACING, 0]}>
+          <group position={[-1.42, 0, 1.0]} rotation={[0, -0.46, 0]}>
+            <Screwdriver />
+          </group>
+          <group position={[0.42, 0, 1.1]} rotation={[0, 0.9, 0]} scale={0.88}>
+            <Pliers />
+          </group>
+        </group>
+      </Static>
       <group position={[0, 0.08, 0]} rotation={[0, FACING - 0.15, 0]}>
         <Static>
           {/* the black base, narrow at the neck, and the terminal cover with its four slots of screws */}
