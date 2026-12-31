@@ -11,20 +11,20 @@ import { usePrint } from './usePrint';
 /** The way to the camera, as a turn about the vertical. */
 const FACING = Math.PI / 4;
 /** One number wheel, and the turn from each figure to the next. */
-const WHEELS = { r: 0.46, w: 0.29 };
-const STEP = (Math.PI * 2) / 10;
+export const WHEELS = { r: 0.46, w: 0.29 };
+export const STEP = (Math.PI * 2) / 10;
 const COVER = new MeshStandardMaterial({ color: '#dff1f5', transparent: true, opacity: 0.12, depthWrite: false, flatShading: true });
 
 /** One number wheel: the ten figures round its rim, 0 to the front. */
-function NumberWheel({ last }: { last: boolean }) {
+export function NumberWheel({ color, ink = '#ffffff' }: { color: string; ink?: string }) {
   const side = WHEELS.r * Math.tan(STEP / 2) * 2;
   return (
     <>
       {LIT.map((bars, n) => (
         <group key={n} rotation={[n * STEP, 0, 0]}>
-          <Box size={[WHEELS.w - 0.03, side, 0.1]} at={[0, -side / 2, WHEELS.r - 0.05]} color={last ? RED : '#1d2226'} shadow={false} />
+          <Box size={[WHEELS.w - 0.03, side, 0.1]} at={[0, -side / 2, WHEELS.r - 0.05]} color={color} shadow={false} />
           {BARS.map(([x, y, lying], b) =>
-            bars[b] === '1' ? <Box key={b} size={lying ? [0.13, 0.034, 0.02] : [0.036, 0.1, 0.02]} at={[x * 0.55, y * 0.5 - (lying ? 0.017 : 0.05), WHEELS.r + 0.005]} color="#ffffff" shadow={false} /> : null,
+            bars[b] === '1' ? <Box key={b} size={lying ? [0.13, 0.034, 0.02] : [0.036, 0.1, 0.02]} at={[x * 0.55, y * 0.5 - (lying ? 0.017 : 0.05), WHEELS.r + 0.005]} color={ink} shadow={false} /> : null,
           )}
         </group>
       ))}
@@ -289,7 +289,7 @@ export function ElectricityMeter() {
                 }}
               >
                 <Static moving>
-                  <NumberWheel last={i === DIAL.wheels - 1} />
+                  <NumberWheel color={i === DIAL.wheels - 1 ? RED : '#1d2226'} />
                 </Static>
               </group>
             ))}
