@@ -6,7 +6,6 @@ import type { SectorDefinition, SectorId } from '../../config/sectors';
 import type { SectorMood } from '../../engine/types';
 import { useSectorVisual } from '../../store/useSimStore';
 import { useWorldStore } from '../../store/useWorldStore';
-import { CROSS_GREEN } from '../buildings/packs';
 import { Ball, Bend, Blob, Box, Car, Cone, Cyl, GEO, mat, Rope, type Vec3 } from '../kit';
 import { FountainWater } from '../FountainWater';
 import { Static, StaticScope } from '../Static';
@@ -20,6 +19,7 @@ import { Firewood, PotFlames } from './CampFire';
 import { ElectricityMeter } from './ElectricityMeter';
 import { GroundShadow } from './GroundShadow';
 import { ConcreteMixer, SackField } from './landmarks';
+import { MortarPestle } from './MortarPestle';
 import { NoteCounter } from './NoteCounter';
 import { GurMaker } from './GurMaker';
 import { Lantern } from './Lantern';
@@ -430,12 +430,6 @@ function CookingPot({ color }: { color: string }) {
   );
 }
 
-/** [angle, distance from the middle, height, size, color] of the leaves and petals in the bowl. */
-const HERB_MIX: [number, number, number, number, string][] = Array.from({ length: 24 }, (_, i) => {
-  const r = 0.2 + Math.sqrt(i / 24) * 0.95;
-  return [i * 2.4, r, 2.5 - r * 0.1, 0.17 + (i % 3) * 0.03, ['#4fa35a', '#7cc85e', '#f3a9c4', '#3f8f56', '#f7d04a', '#8fd07a'][i % 6]];
-});
-
 /** The way to the camera, as a turn about the vertical. */
 const FACING = Math.PI / 4;
 
@@ -539,72 +533,6 @@ function BigComputer({ color }: { color: string }) {
           <Many ref={code} args={[GEO.box, CODE_PAINT, CODE_LINES.length + 1]} frustumCulled={false} />
         </group>
         <Many ref={keys} args={[GEO.box, mat('#fbf5e4'), KEY_ROWS * KEY_COLS]} frustumCulled={false} />
-      </group>
-    </group>
-  );
-}
-
-/** Pharmaceuticals: a giant stone mortar on a round plinth, with herbs in it. The pestle leans over and grinds round, faster when the district is busy. */
-function MortarPestle({ color }: { color: string }) {
-  const motion = useMotion();
-  const pestle = useRef<Group>(null);
-  useFrame(() => {
-    if (pestle.current) pestle.current.rotation.y = 0.6 + motion.t * 0.8;
-  });
-  const stone = '#f1f3ef';
-  return (
-    <group>
-      <Static>
-        {/* a foot, a waist, a round bowl and a thick lip */}
-        <Cyl r={0.98} h={0.2} at={[0, 0.28, 0]} color={stone} />
-        <Cyl r={0.62} h={0.36} at={[0, 0.48, 0]} color="#dde2dd" />
-        <mesh geometry={GEO.dome} material={mat(stone)} position={[0, 1.72, 0]} rotation={[Math.PI, 0, 0]} scale={[1.5, 1.08, 1.5]} castShadow receiveShadow />
-        {/* the wall has 18 flat sides; turned so that one of them faces the camera, for the cross */}
-        <Cyl r={1.5} h={0.7} at={[0, 1.72, 0]} rot={[0, FACING - Math.PI / 18, 0]} color={stone} />
-        <Cyl r={1.62} h={0.2} at={[0, 2.32, 0]} color={color} />
-        <Cyl r={1.36} h={0.03} at={[0, 2.51, 0]} color="#59803f" shadow={false} />
-        {HERB_MIX.map(([a, r, y, size, c], i) => (
-          <Blob key={i} size={[size, size * 0.55, size * 0.7]} at={[Math.cos(a) * r, y, Math.sin(a) * r]} rot={[i, a, 0.3]} color={c} shadow={false} />
-        ))}
-        {/* one green cross, a solid block standing well out from the bowl, and low enough to clear the overhanging lip but not hidden by the lamp in front */}
-        <group rotation={[0, FACING, 0]}>
-          <Box size={[0.22, 0.64, 0.3]} at={[0, 1.46, 1.47]} color={CROSS_GREEN} />
-          <Box size={[0.64, 0.22, 0.295]} at={[0, 1.67, 1.47]} color={CROSS_GREEN} />
-        </group>
-        {/* two capsules and a few tablets, as if dropped: the capsules together on the right, two tablets on the left; clear of the lamp post in front */}
-        {[
-          [-0.1, 1.37, 1.45, 0.46, color],
-          [0.46, 1.48, 0.6, 0.46, '#f0629a'],
-        ].map(([a, r, turn, y, c]) => (
-          <group key={a as number} position={[Math.cos(a as number) * (r as number), y as number, Math.sin(a as number) * (r as number)]} rotation={[0, turn as number, 0]}>
-            <Cyl r={0.18} h={0.25} at={[0.125, 0, 0]} rot={[0, 0, Math.PI / 2]} color="#ffffff" center />
-            <Ball r={0.18} at={[0.25, 0, 0]} color="#ffffff" />
-            <Cyl r={0.18} h={0.25} at={[-0.125, 0, 0]} rot={[0, 0, Math.PI / 2]} color={c as string} center />
-            <Ball r={0.18} at={[-0.25, 0, 0]} color={c as string} />
-          </group>
-        ))}
-        {[
-          [1.42, 1.88, 0.14, 0.5, '#f7d04a', '#b08a1c'],
-          [1.66, 1.45, 0.28, 1.5, '#9adbe4', '#5a9fab'],
-          [0.12, 1.88, 0.14, 0.1, '#ffffff', '#a3aaa9'],
-        ].map(([a, r, y, turn, c, line], i) => (
-          <group key={a as number} position={[Math.cos(a as number) * (r as number), y as number, Math.sin(a as number) * (r as number)]} rotation={[0, turn as number, 0]}>
-            <Cyl r={0.2} h={0.1} color={c as string} />
-            {/* the line it is snapped in half along; the first has a cross, for quarters */}
-            <Box size={[0.385, 0.012, 0.032]} at={[0, 0.094, 0]} color={line as string} shadow={false} />
-            {i === 0 && <Box size={[0.032, 0.012, 0.385]} at={[0, 0.0935, 0]} color={line as string} shadow={false} />}
-          </group>
-        ))}
-      </Static>
-      <group ref={pestle} position={[0, 2.35, 0]}>
-        <Static moving>
-          <group position={[0.42, 0, 0]} rotation={[0, 0, -0.5]}>
-            <Ball r={0.36} at={[0, 0.12, 0]} color="#e3e7e2" />
-            <Cyl r={0.24} h={1.9} at={[0, 0.15, 0]} color={stone} />
-            <Cyl r={0.25} h={0.16} at={[0, 1.55, 0]} color={color} shadow={false} />
-            <Ball r={0.33} at={[0, 2.1, 0]} color={stone} />
-          </group>
-        </Static>
       </group>
     </group>
   );
