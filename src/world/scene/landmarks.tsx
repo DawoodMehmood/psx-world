@@ -94,34 +94,14 @@ const SAND = (() => {
 })();
 
 const TEETH = 22;
-const LUMPS = 7;
 
-/** Cement: the tilting concrete mixer of every building site, as tall as a house. Its drum turns and the wet concrete tumbles in it. */
+/** Cement: the tilting concrete mixer of every building site, as tall as a house. Its drum turns round the wet concrete, which lies still and level in it. */
 export function ConcreteMixer({ color }: { color: string }) {
   const motion = useMotion();
   const drum = useRef<Group>(null);
-  const lumps = useRef<InstancedMesh>(null);
   useFrame(() => {
     const turn = motion.t * 0.9;
     if (drum.current) drum.current.rotation.y = -turn; // up on the left, the side of the inside you can see
-    const m = lumps.current;
-    if (!m) return;
-    // each lump rides up the wall with the drum, lets go and drops back into the concrete
-    for (let i = 0; i < LUMPS; i++) {
-      const p = (turn / 2.6 + i / LUMPS) % 1;
-      const s = -0.62 + (i % 4) * 0.2;
-      const r = insideRadius(s) - 0.12;
-      const up = Math.min(1, p / 0.7);
-      const a = 0.9 + up * 1.8;
-      const fall = Math.max(0, (p - 0.7) / 0.3);
-      const from = Math.cos(a) * r;
-      dummy.position.set(-Math.sin(a) * r * (1 - fall * 0.7), s, from + (levelAt(s) - from) * fall * fall);
-      dummy.rotation.set(i, p * 5, 0);
-      dummy.scale.setScalar(0.14 * smooth(0, 0.12, p) * (1 - smooth(0.92, 1, p)));
-      dummy.updateMatrix();
-      m.setMatrixAt(i, dummy.matrix);
-    }
-    m.instanceMatrix.needsUpdate = true;
   });
   const steel = '#4f5a63';
   const paint = '#ee8a2a';
@@ -175,7 +155,6 @@ export function ConcreteMixer({ color }: { color: string }) {
               ))}
             </Static>
           </group>
-          <Many ref={lumps} args={[GEO.blob, mat('#a3a5a1'), LUMPS]} frustumCulled={false} />
         </group>
       </group>
       <Static>
