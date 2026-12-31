@@ -64,7 +64,7 @@ const RIG_CORNERS: [number, number][] = [
   [1, -1],
 ];
 /** The whole rig is drawn this much bigger than its numbers: an open tower looks smaller than the solid landmarks of other parks. */
-const GUSHER_SIZE = 1.18;
+const GUSHER_SIZE = 1.32;
 const MOUND = 0.34;
 /** The drill hangs from a pulley under the crown: how long its pipe is, and how high the underside of its head is before it starts and at the bottom. */
 const DRILL = { long: 1.8, up: 0.66, down: -0.36 };
@@ -302,8 +302,8 @@ export function OilGusher({ color }: { color: string }) {
           <Cyl r={0.33} h={0.12} at={[0, GUIDE - 0.03, 0]} color={DARK} />
           {/* the drums keep their own size */}
           <group scale={1 / GUSHER_SIZE}>
-            <Drum at={[1.5, 0, 0.56]} paint="#3f6f8f" marked />
-            <Drum at={[1.67, 0, -0.24]} paint={color} />
+            <Drum at={[1.64, 0, 0.56]} paint="#3f6f8f" marked />
+            <Drum at={[1.81, 0, -0.24]} paint={color} />
           </group>
           <Blob size={[0.2, 0.14, 0.17]} at={[-0.95, 0.06, 0.55]} color="#7a5b3c" />
           <Blob size={[0.14, 0.1, 0.13]} at={[0.6, 0.06, 1.0]} color="#7a5b3c" />
