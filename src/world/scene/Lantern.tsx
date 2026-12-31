@@ -165,22 +165,25 @@ export function Lantern({ color }: { color: string }) {
             <Cyl round r={0.11} h={0.14} at={[0.34, 1.03, 0]} color={RED} />
           </group>
           {/* a box of matches, one of them used, on the paving in front of the wheel that turns the wick up */}
-          <group position={[1.2, 0.14, 1.47]} rotation={[0, 0.47, 0]} scale={0.8}>
-            <Box size={[1.15, 0.36, 0.74]} color="#e9b83a" />
-            <Box size={[1.17, 0.2, 0.76]} at={[0, 0.07, 0]} color="#7a3b24" shadow={false} />
-            <Box size={[0.62, 0.02, 0.4]} at={[0, 0.36, 0]} color={RED} shadow={false} />
-            {/* the tray, pulled half out: a floor, two sides and an end, with the matches lying in it */}
-            <Box size={[0.46, 0.13, 0.62]} at={[-0.79, 0.02, 0]} color="#cfc4ad" shadow={false} />
-            {[-1, 1].map((side) => (
-              <Box key={side} size={[0.46, 0.28, 0.04]} at={[-0.79, 0.02, side * 0.31]} color="#f6f1e4" />
-            ))}
-            <Box size={[0.04, 0.28, 0.66]} at={[-1.01, 0.02, 0]} color="#f6f1e4" />
-            {/* the dark inside of the sleeve */}
-            <Box size={[0.02, 0.27, 0.58]} at={[-0.58, 0.03, 0]} color="#4a2a1c" shadow={false} />
-            {/* one row, below the tray's edge; the rest of each match runs on into the sleeve */}
-            {[-0.21, -0.07, 0.07, 0.21].map((z) => (
-              <Match key={z} at={[-0.92, 0.2, z]} head={RED} />
-            ))}
+          <group position={[0.98, 0.14, 1.64]} rotation={[0, 0.47, 0]} scale={0.8}>
+            {/* open at the end away from the camera, which looks down into the tray */}
+            <group rotation={[0, Math.PI, 0]}>
+              <Box size={[1.15, 0.36, 0.74]} color="#e9b83a" />
+              <Box size={[1.17, 0.2, 0.76]} at={[0, 0.07, 0]} color="#7a3b24" shadow={false} />
+              <Box size={[0.62, 0.02, 0.4]} at={[0, 0.36, 0]} color={RED} shadow={false} />
+              {/* the tray, pulled half out: a floor, two sides and an end, with the matches lying in it */}
+              <Box size={[0.46, 0.13, 0.62]} at={[-0.79, 0.02, 0]} color="#cfc4ad" shadow={false} />
+              {[-1, 1].map((side) => (
+                <Box key={side} size={[0.46, 0.28, 0.04]} at={[-0.79, 0.02, side * 0.31]} color="#f6f1e4" />
+              ))}
+              <Box size={[0.04, 0.28, 0.66]} at={[-1.01, 0.02, 0]} color="#f6f1e4" />
+              {/* the dark inside of the sleeve */}
+              <Box size={[0.02, 0.27, 0.58]} at={[-0.58, 0.03, 0]} color="#4a2a1c" shadow={false} />
+              {/* one row, below the tray's edge; the rest of each match runs on into the sleeve */}
+              {[-0.21, -0.07, 0.07, 0.21].map((z) => (
+                <Match key={z} at={[-0.92, 0.2, z]} head={RED} />
+              ))}
+            </group>
             <Match at={[0.27, 0.065, 0.985]} turn={Math.PI - 0.22} head="#2c2a28" />
           </group>
         </Static>
