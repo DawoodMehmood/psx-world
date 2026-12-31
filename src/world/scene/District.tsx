@@ -16,6 +16,7 @@ import { ACTIVITY_INTENSITY, agentCount, createMotion, MotionContext, useMotion 
 import { ambient, wobble } from '../calm';
 import { Many } from '../movers';
 import { AlloyWheel } from './AlloyWheel';
+import { Firewood, PotFlames } from './CampFire';
 import { ElectricityMeter } from './ElectricityMeter';
 import { GroundShadow } from './GroundShadow';
 import { ConcreteMixer, SackField } from './landmarks';
@@ -311,17 +312,6 @@ function ThreadSpool({ color }: { color: string }) {
 }
 
 const POT_PUFFS = 7;
-/**
- * Four logs pushed in under the pot from the front and the sides: [direction, how far out it reaches, radius, height of the middle].
- * No two lie opposite each other, or they would look like one long log, and none hides behind the front lamp.
- */
-const LOGS: [number, number, number, number][] = [
-  [2.2, 2.2, 0.23, 0.37],
-  [1.34, 2.1, 0.21, 0.36],
-  [0.34, 2.3, 0.25, 0.39],
-  [-0.5, 2.15, 0.22, 0.36],
-];
-const LOG_FROM = 0.45;
 /** A few stones between them: [direction, distance out, size]. */
 const STONES: [number, number, number][] = [
   [0.9, 1.75, 0.2],
@@ -399,25 +389,11 @@ function CookingPot({ color }: { color: string }) {
   return (
     <group position={[0, PLINTH.top - 0.14, 0]}>
       <Static>
-        {/* the fire: four thick logs, their pale cut ends well out past the pot, and a few odd stones */}
-        {LOGS.map(([a, reach, r, y], i) => (
-          <group key={i} position={[(Math.cos(a) * (reach + LOG_FROM)) / 2, y, (Math.sin(a) * (reach + LOG_FROM)) / 2]} rotation={[0, -a, 0]}>
-            <Cyl r={r} h={reach - LOG_FROM} rot={[0, 0, Math.PI / 2]} color={i % 2 ? '#8a5a34' : '#744a2a'} center />
-            <Cyl r={r * 0.78} h={reach - LOG_FROM + 0.04} rot={[0, 0, Math.PI / 2]} color="#d9ab72" center shadow={false} />
-          </group>
-        ))}
+        {/* the fire: thick firewood, its pale cut ends well out past the pot, and a few odd stones */}
+        <Firewood ground={0.14} />
         {STONES.map(([a, r, size], i) => (
           <Blob key={i} size={[size, size * 0.7, size * 0.85]} at={[Math.cos(a) * r, 0.14 + size * 0.4, Math.sin(a) * r]} rot={[0, a * 3, 0]} color={i % 2 ? '#8f887e' : '#7b756d'} />
         ))}
-        {Array.from({ length: 9 }, (_, i) => {
-          const a = (i / 9) * Math.PI * 2 + 0.2;
-          return (
-            <group key={i} position={[Math.cos(a) * 1.05, 0.3, Math.sin(a) * 1.05]}>
-              <Cone r={0.2} h={0.62} color="#ff8a24" />
-              <Cone r={0.11} h={0.4} at={[Math.cos(a) * 0.08, 0, Math.sin(a) * 0.08]} color="#ffd54a" />
-            </group>
-          );
-        })}
         {/* the pot: round below, drawn in at the neck, with a wide lip */}
         <mesh geometry={POT} material={mat('#c9793a')} castShadow receiveShadow />
         <mesh geometry={POT_BAND} material={mat(color)} receiveShadow />
@@ -442,6 +418,7 @@ function CookingPot({ color }: { color: string }) {
           ),
         )}
       </Static>
+      <PotFlames ground={0.14} />
       <group ref={ladle} position={[0, 2.7, 0]}>
         <Static moving>
           <Cyl r={0.07} h={2.1} at={[0.95, 0.75, 0]} rot={[0, 0, -0.5]} color="#9a6b40" low center />
