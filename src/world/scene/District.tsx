@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { BufferGeometry, CatmullRomCurve3, Color, CylinderGeometry, ExtrudeGeometry, Float32BufferAttribute, MeshBasicMaterial, MeshStandardMaterial, Object3D, Path, Shape, TorusGeometry, TubeGeometry, Vector3, type Group, type InstancedMesh } from 'three';
+import { BufferGeometry, CatmullRomCurve3, Color, CylinderGeometry, ExtrudeGeometry, Float32BufferAttribute, LatheGeometry, MeshBasicMaterial, MeshStandardMaterial, Object3D, Path, Shape, TorusGeometry, TubeGeometry, Vector2, Vector3, type Group, type InstancedMesh } from 'three';
 import { center, districtRect, inflate, LANES_IN, LOT_SIZE, parkRect } from '../../config/layout';
 import type { SectorDefinition, SectorId } from '../../config/sectors';
 import type { SectorMood } from '../../engine/types';
@@ -17,6 +17,7 @@ import { ambient, wobble } from '../calm';
 import { Many } from '../movers';
 import { AlloyWheel } from './AlloyWheel';
 import { ElectricityMeter } from './ElectricityMeter';
+import { GroundShadow } from './GroundShadow';
 import { ConcreteMixer, SackField } from './landmarks';
 import { NoteCounter } from './NoteCounter';
 import { GurMaker } from './GurMaker';
@@ -231,6 +232,31 @@ function SewingButton({ paint, edge }: { paint: string; edge: string }) {
   );
 }
 
+/** One wooden end of the spool, its edges eased. */
+const SPOOL_END = new LatheGeometry([[0, 0], [1.54, 0], [1.6, 0.06], [1.6, 0.28], [1.54, 0.34], [0, 0.34]].map(([r, y]) => new Vector2(r, y)), 96);
+/** The thread as it is wound: one strand going round and up from one end of the spool to the other, as thick as the piece in the needle. */
+const WOUND = (() => {
+  const { r, low, high, strand } = { r: 1.3, low: 0.33, high: 2.79, strand: 0.13 };
+  const [around, steps] = [72, 3];
+  const rows = Math.ceil((high - low) / strand + 1) * steps;
+  const at = (i: number, k: number) => {
+    const a = (i / around) * Math.PI * 2;
+    const y = low + (k / steps + i / around - 1) * strand;
+    const out = r + (((k % steps) + steps) % steps ? 0.05 : 0);
+    return [Math.cos(a) * out, Math.min(high, Math.max(low, y)), Math.sin(a) * out];
+  };
+  const pos: number[] = [];
+  for (let k = 0; k < rows; k++)
+    for (let i = 0; i < around; i++) {
+      const [a, b, c, d] = [at(i, k), at(i + 1, k), at(i + 1, k + 1), at(i, k + 1)];
+      pos.push(...a, ...c, ...b, ...a, ...d, ...c);
+    }
+  const geo = new BufferGeometry().setAttribute('position', new Float32BufferAttribute(pos, 3));
+  geo.computeVertexNormals();
+  return geo;
+})();
+const SPOOL_SIZE = 0.93;
+
 /** Textiles: a giant spool of thread in the middle of the park, with a needle standing in it, threaded, and two buttons dropped beside it. The spool turns faster with district activity. */
 function ThreadSpool({ color }: { color: string }) {
   const motion = useMotion();
@@ -253,17 +279,17 @@ function ThreadSpool({ color }: { color: string }) {
           </group>
         </group>
       </Static>
+      <GroundShadow geometry={GEO.cylRound} at={[0, PLINTH.top + 0.17 * SPOOL_SIZE, 0]} scale={[1.6 * SPOOL_SIZE, 0.34 * SPOOL_SIZE, 1.6 * SPOOL_SIZE]} />
       {/* low enough to leave the district's sign behind it readable */}
-      <group position={[0, PLINTH.top - 0.4 * 0.93, 0]} scale={0.93}>
+      <group position={[0, PLINTH.top - 0.4 * SPOOL_SIZE, 0]} scale={SPOOL_SIZE}>
         <group ref={spool} position={[0, 0.4, 0]}>
           <Static moving>
-            <Cyl r={1.6} h={0.34} color="#c99a5b" />
-            <Cyl r={0.8} h={3.2} color="#b98548" />
-            {Array.from({ length: 9 }, (_, i) => (
-              <Cyl key={i} r={i % 2 ? 1.27 : 1.35} h={0.27} at={[0, 0.36 + i * 0.265, 0]} color={color} />
+            {[0, 2.78].map((y) => (
+              <mesh key={y} geometry={SPOOL_END} material={mat('#c99a5b')} position={[0, y, 0]} castShadow receiveShadow />
             ))}
-            <Cyl r={1.6} h={0.34} at={[0, 2.78, 0]} color="#c99a5b" />
-            <Cyl r={0.36} h={0.03} at={[0, 3.2, 0]} color="#5b4230" shadow={false} />
+            <Cyl round r={0.8} h={3.2} color="#b98548" />
+            <mesh geometry={WOUND} material={mat(color)} castShadow receiveShadow />
+            <Cyl round r={0.36} h={0.03} at={[0, 3.2, 0]} color="#5b4230" shadow={false} />
             {/* inlaid wedges, so its turning shows */}
             {[0, 1, 2, 3, 4, 5].map((i) => {
               const a = (i / 6) * Math.PI * 2;
