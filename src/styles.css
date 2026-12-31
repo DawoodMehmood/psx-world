@@ -673,18 +673,25 @@ body {
   font-size: 12px;
 }
 
-.legend-button {
+/* the buttons in the top right corner */
+.corner {
   position: absolute;
-  top: 76px;
-  left: 16px;
-  border: 2px solid var(--edge);
+  top: 16px;
+  right: 16px;
+  display: flex;
+  gap: 8px;
+}
+
+.legend-button {
+  height: 40px;
+  border: 3px solid var(--edge);
   border-radius: 999px;
   background: #fff;
   color: var(--ink);
-  font: 600 12px 'Fredoka', system-ui, sans-serif;
-  padding: 3px 10px;
+  font: 600 14px 'Fredoka', system-ui, sans-serif;
+  padding: 0 14px;
   cursor: pointer;
-  box-shadow: 0 2px 0 var(--edge);
+  box-shadow: 0 3px 0 var(--edge);
 }
 
 .legend-button.on,
@@ -693,9 +700,6 @@ body {
 }
 
 .sound-button {
-  position: absolute;
-  top: 16px;
-  right: 16px;
   width: 40px;
   height: 40px;
   padding: 0;
@@ -710,10 +714,10 @@ body {
 }
 
 .legend {
-  top: 112px;
+  top: 80px;
   left: 16px;
   width: 320px;
-  max-height: calc(100% - 240px);
+  max-height: calc(100% - 208px);
   overflow-y: auto;
   padding: 14px 16px 16px;
   font-size: 13px;
@@ -903,14 +907,6 @@ body {
 }
 
 /* The map editor: the city flat from above. */
-.map-button {
-  top: 108px;
-}
-
-.legend-button.on ~ .map-button {
-  display: none;
-}
-
 .mapper {
   position: absolute;
   inset: 0;
@@ -1236,7 +1232,7 @@ body {
 /* where the player is wide enough to meet the cards at the sides, they stop above it, however tall it is */
 @media (max-width: 1440px) {
   .legend {
-    max-height: calc(100% - var(--demo-h, 130px) - 140px);
+    max-height: calc(100% - var(--demo-h, 130px) - 108px);
   }
   .info {
     max-height: calc(100% - var(--demo-h, 130px) - 94px);
@@ -1259,22 +1255,27 @@ body {
     font-size: 11px;
     padding: 2px 7px;
   }
-  .sound-button {
+  /* no room beside the title for more than the sound: the other two go under it */
+  .corner {
     top: 12px;
     right: 12px;
+    width: 180px;
+    flex-wrap: wrap-reverse;
+    justify-content: flex-end;
+    pointer-events: none;
+  }
+  .corner button {
+    pointer-events: auto;
+  }
+  .sound-button {
+    order: 1;
     width: 38px;
     height: 38px;
   }
   .legend-button {
-    top: 62px;
-    left: auto;
-    right: 12px;
-  }
-  .map-button {
-    top: 100px;
-  }
-  .legend-button.on ~ .map-button {
-    display: block;
+    height: 32px;
+    padding: 0 11px;
+    font-size: 13px;
   }
   .mapper-name {
     font-size: 11px;
@@ -1303,14 +1304,14 @@ body {
     font-size: 12px;
   }
   .legend {
-    top: 138px;
+    top: 106px;
     left: 12px;
     right: 12px;
     width: auto;
-    max-height: calc(100% - var(--demo-h, 120px) - 162px);
+    max-height: calc(100% - var(--demo-h, 120px) - 130px);
   }
   .override-banner {
-    top: 138px;
+    top: 106px;
     width: max-content;
     max-width: calc(100% - 24px);
     white-space: normal;
@@ -1321,11 +1322,11 @@ body {
     right: 12px;
     bottom: calc(var(--demo-h, 120px) + 24px);
     width: auto;
-    max-height: calc(100% - var(--demo-h, 120px) - 166px);
+    max-height: calc(100% - var(--demo-h, 120px) - 134px);
   }
   /* the forced-state label sits where a tall card would start */
   :has(> .override-banner) > .info {
-    max-height: calc(100% - var(--demo-h, 120px) - 226px);
+    max-height: calc(100% - var(--demo-h, 120px) - 194px);
   }
   .demo {
     bottom: 12px;

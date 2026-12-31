@@ -1,6 +1,7 @@
 import type { EventType, Lead } from '../engine/types';
 import { loudness, type Cue } from './cues';
-import { herdLoop, siteLoop, type SoundId } from './loops';
+import { LOOP_RATE } from './drawn';
+import type { LoopId, SoundId } from './loops';
 import { SOUNDS, type Heard } from './spatial';
 import { statueLine, takesOf, type Statue } from './statues';
 
@@ -22,8 +23,6 @@ export interface Engine {
   fade: (on: boolean) => void;
 }
 
-/** Samples a second in the site loops: nothing in them is above 6 kHz, and half the usual rate is half the work when sound starts. */
-const LOOP_RATE = 24000;
 /** Overall loudness, and how long a fade takes to settle (seconds). */
 const MASTER = 1;
 /** Loudness of a frantic site right in front of you, and of the cows there. */
@@ -32,7 +31,8 @@ const HERD = 0.6;
 const STATUE = 0.8;
 export const FADE = 0.08;
 
-export function createEngine(ctx: BaseAudioContext): Engine {
+/** `loops` may still be on their way: each kind of site joins in when its loop is there. */
+export function createEngine(ctx: BaseAudioContext, loops: Map<LoopId, Promise<Float32Array>>): Engine {
   const limiter = ctx.createDynamicsCompressor();
   limiter.threshold.value = -12;
   limiter.ratio.value = 12;
@@ -69,22 +69,28 @@ export function createEngine(ctx: BaseAudioContext): Engine {
   const city = bed([['lowpass', 250], ['lowpass', 400]]);
   const rain = bed([['highpass', 1500], ['lowpass', 6500]]);
 
-  /** A drawn loop, playing silently until its gain is raised. */
-  const player = (drawn: Float32Array) => {
-    const loop = ctx.createBuffer(1, drawn.length, LOOP_RATE);
-    loop.getChannelData(0).set(drawn);
+  /** A loop, playing silently until its gain is raised. */
+  const player = (id: LoopId) => {
     const source = ctx.createBufferSource();
-    source.buffer = loop;
     source.loop = true;
+    const arrive = ctx.createGain();
     const gain = ctx.createGain();
     gain.gain.value = 0;
     const pan = ctx.createStereoPanner();
-    source.connect(gain).connect(pan).connect(master);
-    source.start();
+    source.connect(arrive).connect(gain).connect(pan).connect(master);
+    void loops.get(id)?.then((drawn) => {
+      const loop = ctx.createBuffer(1, drawn.length, LOOP_RATE);
+      loop.getChannelData(0).set(drawn);
+      source.buffer = loop;
+      // it may come in while the sound is already on, so not all at once
+      arrive.gain.setValueAtTime(0, ctx.currentTime);
+      arrive.gain.linearRampToValueAtTime(1, ctx.currentTime + 0.2);
+      source.start();
+    });
     return { source, gain, pan };
   };
-  const sites = Object.fromEntries(SOUNDS.map((id) => [id, player(siteLoop(id, LOOP_RATE))])) as Record<SoundId, ReturnType<typeof player>>;
-  const herd = player(herdLoop(LOOP_RATE));
+  const sites = Object.fromEntries(SOUNDS.map((id) => [id, player(id)])) as Record<SoundId, ReturnType<typeof player>>;
+  const herd = player('herd');
 
   /** Where the notes of the cue being played come out. */
   let out: AudioNode = master;

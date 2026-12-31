@@ -33,9 +33,11 @@ export default function App() {
         <div className="logo">PSX World</div>
         <span className="badge">Simulated data</span>
       </header>
-      <LegendButton />
-      <MapButton />
-      <SoundButton />
+      <nav className="corner" aria-label="Tools">
+        <LegendButton />
+        <MapButton />
+        <SoundButton />
+      </nav>
       <Legend />
       <InfoPanel />
       <DistrictPanel />

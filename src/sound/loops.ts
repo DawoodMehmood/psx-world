@@ -867,3 +867,8 @@ export function siteLoop(id: SoundId, rate: number, random: Random = Math.random
   SITES[id](out, rate, LOOP_SECONDS[id], random);
   return out.map((v) => v * LEVEL[id]);
 }
+
+export type LoopId = SoundId | 'herd';
+
+/** Any of the loops: a kind of site, or the cows. */
+export const drawLoop = (id: LoopId, rate: number) => (id === 'herd' ? herdLoop(rate) : siteLoop(id, rate));

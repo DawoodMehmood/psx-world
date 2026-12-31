@@ -7,6 +7,7 @@ import { useRosterStore } from '../store/useRosterStore';
 import { effectiveCompany, useSimStore } from '../store/useSimStore';
 import { useWorldStore } from '../store/useWorldStore';
 import { ambience, hasCows, newCues } from './cues';
+import { drawLoops } from './drawn';
 import { createEngine, FADE, type Engine } from './engine';
 import { closeness, earshot, earshotIn, hear, herdMix, OPENING, siteMix, type Heard, type Listener } from './spatial';
 import { createVisit, visit } from './statues';
@@ -87,7 +88,7 @@ export function toggleSound() {
   if (!ctx) {
     if (typeof AudioContext === 'undefined') return;
     ctx = new AudioContext();
-    engine = createEngine(ctx);
+    engine = createEngine(ctx, drawLoops());
     document.addEventListener('visibilitychange', sync);
     useSimStore.subscribe((next, prev) => {
       if (!isOn() || document.hidden) return;
@@ -102,6 +103,11 @@ export function toggleSound() {
 
 /** M turns sound on and off. */
 export function useSoundKey() {
+  // the loops are drawn once the city is up and running, in the background
+  useEffect(() => {
+    const timer = setTimeout(drawLoops, 3000);
+    return () => clearTimeout(timer);
+  }, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
