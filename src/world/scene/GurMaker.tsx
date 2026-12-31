@@ -8,7 +8,6 @@ import { useMotion } from '../motion';
 import { Static } from '../Static';
 import { firewood, FLAME } from './CampFire';
 import { GroundShadow } from './GroundShadow';
-import { SoftSteam } from './SoftSteam';
 
 /** The way to the camera, as a turn about the vertical. */
 const FACING = Math.PI / 4;
@@ -28,6 +27,7 @@ const GUR_Y = 1.3;
 const GUR = '#d08a2c';
 const GUR_DARK = '#b87322';
 const GUR_BUBBLES = 24;
+const GUR_STEAM = 8;
 const SKIN = '#a8714a';
 const SHIRT = '#f6f1e4';
 /** Where the man stands, and the height of his hips, which his body turns on. */
@@ -68,6 +68,7 @@ export function GurMaker({ color }: { color: string }) {
   const hearts = useRef<InstancedMesh>(null);
   const sparks = useRef<InstancedMesh>(null);
   const bubbles = useRef<InstancedMesh>(null);
+  const steam = useRef<InstancedMesh>(null);
   useFrame(() => {
     const t = motion.t;
     // he sweeps the paddle from side to side, leaning into it and back, so its end goes round
@@ -117,6 +118,19 @@ export function GurMaker({ color }: { color: string }) {
         b.setMatrixAt(i, dummy.matrix);
       }
       b.instanceMatrix.needsUpdate = true;
+    }
+    const m = steam.current;
+    if (m) {
+      const amount = 0.5 + motion.intensity * 0.6;
+      for (let i = 0; i < GUR_STEAM; i++) {
+        const q = (t * 0.12 + i / GUR_STEAM) % 1;
+        dummy.position.set(Math.sin(i * 2.4) * 1.2 + q * 0.3, GUR_Y + 0.2 + q * 1.9 * amount, Math.cos(i * 2.4) * 0.9 - q * 0.3);
+        dummy.rotation.set(i, q * 2, 0);
+        dummy.scale.setScalar(Math.max(TINY, (0.11 + q * 0.22) * amount * Math.sin(Math.PI * Math.min(1, 0.08 + q * 0.92))));
+        dummy.updateMatrix();
+        m.setMatrixAt(i, dummy.matrix);
+      }
+      m.instanceMatrix.needsUpdate = true;
     }
   });
   return (
@@ -218,7 +232,7 @@ export function GurMaker({ color }: { color: string }) {
         <Many ref={hearts} args={[FLAME, mat('#ffd23f', 0.8), FLAMES]} frustumCulled={false} />
         <Many ref={sparks} args={[GEO.blob, mat('#ffc23a', 1), SPARKS]} frustumCulled={false} />
         <Many ref={bubbles} args={[BUBBLE, mat('#e9ab4c', 0.08), GUR_BUBBLES]} frustumCulled={false} />
-        <SoftSteam r={1.45} y={GUR_Y} />
+        <Many ref={steam} args={[GEO.blob, mat('#ffffff'), GUR_STEAM]} frustumCulled={false} />
       </group>
     </>
   );
