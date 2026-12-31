@@ -1,18 +1,12 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { BufferGeometry, Float32BufferAttribute, LatheGeometry, Object3D, Vector2, type InstancedMesh } from 'three';
+import { LatheGeometry, Object3D, Vector2, type InstancedMesh } from 'three';
 import { wobble } from '../calm';
 import { mat } from '../kit';
 import { useMotion } from '../motion';
 import { Many } from '../movers';
+import { BARK, FURROW, shape, some, WOOD } from './wood';
 
-/** A number between 0 and 1 that is always the same for the same `n`. */
-const some = (n: number) => Math.abs((Math.sin(n * 127.1) * 43758.5453) % 1);
-
-/** The ridges, and the furrows between them. */
-const BARK = ['#7d5434', '#8a5f3c', '#74492c'];
-const FURROW = '#684327';
-const WOOD = ['#dcb07a', '#d5a870'];
 const CHAR = ['#2a211d', '#3a2c25'];
 
 interface LogShape {
@@ -81,9 +75,7 @@ function firewood({ from, to, r, seed, split = false, burnt }: LogShape) {
   for (let k = 0; k < rings.length - 1; k++)
     for (let j = 0; j < around; j++) quad(k === 0 && j >= barks ? WOOD[1] : rings[k][1], inward(j, rings[k][0]), inward(j + 1, rings[k][0]), inward(j + 1, rings[k + 1][0]), inward(j, rings[k + 1][0]));
   return [...parts].map(([color, pos]) => {
-    const geo = new BufferGeometry().setAttribute('position', new Float32BufferAttribute(pos, 3));
-    geo.computeVertexNormals();
-    return { color, geo };
+    return { color, geo: shape(pos) };
   });
 }
 

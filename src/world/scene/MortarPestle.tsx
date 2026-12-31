@@ -1,23 +1,17 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { BufferGeometry, Float32BufferAttribute, LatheGeometry, Object3D, SplineCurve, Vector2, Vector3, type Group } from 'three';
+import { LatheGeometry, Object3D, SplineCurve, Vector2, Vector3, type Group } from 'three';
 import { Ball, Box, Cyl, mat, type Vec3 } from '../kit';
 import { CROSS_GREEN } from '../buildings/packs';
 import { useMotion } from '../motion';
 import { Static } from '../Static';
 import { GroundShadow } from './GroundShadow';
+import { shape, some } from './wood';
 
 /** The way to the camera, as a turn about the vertical. */
 const FACING = Math.PI / 4;
 
 const points = (list: [number, number][]) => list.map(([r, y]) => new Vector2(r, y));
-/** A number between 0 and 1 that is always the same for the same `n`. */
-const some = (n: number) => Math.abs((Math.sin(n * 127.1) * 43758.5453) % 1);
-function shape(corners: number[]) {
-  const geo = new BufferGeometry().setAttribute('position', new Float32BufferAttribute(corners, 3));
-  geo.computeVertexNormals();
-  return geo;
-}
 
 /** The side of the bowl from its waist up to its lip, [radius, height]. */
 const SIDE = new SplineCurve(points([[0.6, 0.66], [0.72, 0.8], [1.02, 1.0], [1.27, 1.28], [1.43, 1.64], [1.51, 2.0], [1.54, 2.34]])).getPoints(20);

@@ -785,7 +785,7 @@ The user compared several of each in the running city. The rule they follow: one
 - **Power:** the round glass electricity meter on so many walls in Pakistan (`scene/ElectricityMeter.tsx`), in place of the wind turbine, which power companies already have. The disc spins, the numbers roll and a clear lamp blinks red. An electrician's screwdriver, pliers and two loose screws lie in front of it, where the paving was bare (the user's idea, 1 January 2027). Turned down: a light bulb, a plug and socket, a dam, a battery and a square meter.
 - **Automobiles:** a sports car wheel (`scene/AlloyWheel.tsx`): a thick road tyre, forked spokes, and a brake that stays still behind them. It replaced a plainer giant wheel. A cross-shaped wheel wrench and two wheel nuts lie in front, where the paving was bare (1 January 2027). Turned down: a toy car, and two cut-open engines, one straight and one V-shaped.
 
-Steel's anvil and pharma's mortar follow the rule less closely, being the tool and not the product. The user is fine with them as they are.
+Steel's anvil and pharma's mortar follow the rule less closely, being the tool and not the product. The user is fine with them as they are. The hammer strikes a bare face, as the user asked on 29 December 2026: a red-hot bar was tried twice on 1 January 2027 and looked like a ribbon across the anvil, then like a gauge set into it.
 
 ### One green, unless the ground means something (30 December 2026)
 
