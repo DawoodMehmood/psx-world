@@ -81,19 +81,19 @@ function Match({ at, head, turn = 0 }: { at: Vec3; head: string; turn?: number }
   );
 }
 
-/** How a match is burnt, from its head on: up to where along it, its color, and how thick it is left there. */
+/** How a match is burnt, from its head on: up to where along it, its color, and how thick it is left there. It is shorter than a fresh one. */
 const CHAR: [number, string, number][] = [
-  [0.16, '#2b2826', 0.026],
-  [0.22, '#57504b', 0.028],
-  [0.44, '#1f1b19', 0.031],
-  [0.52, '#4a2d1b', 0.036],
-  [0.6, '#96683c', 0.039],
-  [1, '#e3c48f', 0.04],
+  [0.12, '#2b2826', 0.026],
+  [0.16, '#57504b', 0.028],
+  [0.32, '#1f1b19', 0.031],
+  [0.38, '#4a2d1b', 0.036],
+  [0.44, '#96683c', 0.039],
+  [0.74, '#e3c48f', 0.04],
 ];
 /** The burnt half curls up and to one side as it goes. */
 const curl = (x: number): Vec3 => {
-  const c = Math.max(0, 1 - x / 0.55) ** 2;
-  return [x, c * 0.1, c * 0.13];
+  const c = Math.max(0, 1 - x / 0.42) ** 2;
+  return [x, c * 0.08, c * 0.1];
 };
 const BURNT = CHAR.map(([to, , r], i) => {
   const from = i ? CHAR[i - 1][0] : 0;
@@ -109,7 +109,7 @@ function BurntMatch({ at, turn }: { at: Vec3; turn: number }) {
       ))}
       <Ball r={0.052} at={curl(0)} color="#1f1b19" shadow={false} />
       {/* the cut end of the stick */}
-      <Cyl r={0.04} h={0.01} at={[1, 0, 0]} rot={[0, 0, Math.PI / 2]} color="#e3c48f" center shadow={false} />
+      <Cyl r={0.04} h={0.01} at={[0.74, 0, 0]} rot={[0, 0, Math.PI / 2]} color="#e3c48f" center shadow={false} />
     </group>
   );
 }
@@ -226,7 +226,7 @@ export function Lantern({ color }: { color: string }) {
                 <Match key={z} at={[-0.92, 0.2, z]} head={RED} />
               ))}
             </group>
-            <BurntMatch at={[0.27, 0.045, 0.985]} turn={Math.PI - 0.22} />
+            <BurntMatch at={[0.2, 0.045, 0.985]} turn={Math.PI - 0.22} />
           </group>
         </Static>
         <group ref={flame} position={[0, 2.02, 0]}>
