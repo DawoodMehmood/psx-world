@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { BufferGeometry, CatmullRomCurve3, Color, CylinderGeometry, ExtrudeGeometry, Float32BufferAttribute, LatheGeometry, MeshBasicMaterial, MeshStandardMaterial, Object3D, Path, Shape, TorusGeometry, TubeGeometry, Vector2, Vector3, type Group, type InstancedMesh } from 'three';
+import { BufferGeometry, CatmullRomCurve3, Color, CylinderGeometry, ExtrudeGeometry, Float32BufferAttribute, LatheGeometry, MeshBasicMaterial, MeshStandardMaterial, Object3D, OctahedronGeometry, Path, Shape, SplineCurve, TorusGeometry, TubeGeometry, Vector2, Vector3, type Group, type InstancedMesh } from 'three';
 import { center, districtRect, inflate, LANES_IN, LOT_SIZE, parkRect } from '../../config/layout';
 import type { SectorDefinition, SectorId } from '../../config/sectors';
 import type { SectorMood } from '../../engine/types';
@@ -332,6 +332,51 @@ const STONES: [number, number, number][] = [
 ];
 const dummy = new Object3D();
 
+/** The pot from its underside out to its neck, [radius, height]. */
+const POT_SIDE = new SplineCurve([[0, 0.42], [0.55, 0.47], [1.05, 0.65], [1.42, 0.95], [1.6, 1.3], [1.61, 1.55], [1.49, 1.88], [1.32, 2.12], [1.25, 2.3], [1.3, 2.45]].map(([r, y]) => new Vector2(r, y))).getPoints(27);
+/** The whole pot: the side, and a wide lip that turns over at the top and back in. */
+const POT = new LatheGeometry([...POT_SIDE, ...[[1.5, 2.51], [1.55, 2.55], [1.55, 2.61], [1.5, 2.65], [1.36, 2.65], [1.31, 2.6], [1.29, 2.45]].map(([r, y]) => new Vector2(r, y))], 72);
+/** A band round it, lying on its curve. */
+const POT_BAND = (() => {
+  const on = (y: number) => {
+    const k = POT_SIDE.findIndex((p) => p.y >= y);
+    const [a, b] = [POT_SIDE[k - 1], POT_SIDE[k]];
+    return a.x + ((b.x - a.x) * (y - a.y)) / (b.y - a.y);
+  };
+  const heights = [1.42, 1.47, 1.52, 1.57, 1.62];
+  return new LatheGeometry([new Vector2(on(heights[0]), heights[0]), ...heights.map((y) => new Vector2(on(y) + 0.025, y)), new Vector2(on(heights[4]), heights[4])], 72);
+})();
+/** The heap of rice: how high it stands at a distance from the middle. */
+const RICE = { r: 1.31, y: 2.56, h: 0.4 };
+const riceTop = (r: number) => RICE.y + RICE.h * (1 - (r / RICE.r) ** 2);
+const RICE_HEAP = new LatheGeometry([1.31, 1.1, 0.85, 0.55, 0.25, 0].map((r) => new Vector2(r, riceTop(r))), 48);
+/** Long grains lying every way on the heap: most of them white, some coloured with saffron. */
+const RICE_GRAINS = [
+  { color: '#fffdf4', every: [0, 1, 2, 4, 5, 7] },
+  { color: '#ffd968', every: [3, 8] },
+  { color: '#f59b2e', every: [6, 9] },
+].map(({ color, every }) => {
+  const seed = new OctahedronGeometry(1, 0).attributes.position;
+  const [at, p, pos]: [Object3D, Vector3, number[]] = [new Object3D(), new Vector3(), []];
+  const some = (n: number) => Math.abs((Math.sin(n * 127.1) * 43758.5453) % 1);
+  for (let i = 0; i < 620; i++) {
+    if (!every.includes(Math.floor(some(i + 0.3) * 10))) continue;
+    const r = Math.sqrt((i + 0.5) / 620) * 1.2;
+    const a = i * 2.39996;
+    at.position.set(Math.cos(a) * r, riceTop(r) + 0.012, Math.sin(a) * r);
+    at.rotation.set((some(i + 1.7) - 0.5) * 0.5, some(i) * Math.PI, (some(i + 2.9) - 0.5) * 0.5);
+    at.scale.set(0.105, 0.03, 0.032);
+    at.updateMatrix();
+    for (let v = 0; v < seed.count; v++) pos.push(...p.fromBufferAttribute(seed, v).applyMatrix4(at.matrix).toArray());
+  }
+  const geo = new BufferGeometry().setAttribute('position', new Float32BufferAttribute(pos, 3));
+  geo.computeVertexNormals();
+  return { color, geo };
+});
+/** Peas and diced carrots among the rice: [angle, distance from the middle]. */
+const PEAS_AND_CARROTS: [number, number][] = Array.from({ length: 22 }, (_, i) => [i * 2.4 + 0.5, 0.25 + Math.sqrt(i / 22) * 0.92]);
+const RING = new TorusGeometry(0.23, 0.042, 8, 28);
+
 /** Food: a giant degh of rice over a wood fire, the pot every big Pakistani meal is cooked in. The ladle goes round, and more steam rises, when the district is busy. */
 function CookingPot({ color }: { color: string }) {
   const motion = useMotion();
@@ -373,26 +418,29 @@ function CookingPot({ color }: { color: string }) {
             </group>
           );
         })}
-        {/* the pot: round below, drawn in at the neck, with a wide rim */}
-        <group position={[0, 1.42, 0]} scale={[1, 0.62, 1]}>
-          <Ball r={1.62} color="#c9793a" />
-        </group>
-        <Cyl r={1.6} h={0.16} at={[0, 1.4, 0]} color={color} />
-        <Cyl r={1.24} h={0.4} at={[0, 2.12, 0]} color="#c9793a" />
-        <Cyl r={1.5} h={0.12} at={[0, 2.5, 0]} color="#dd9250" />
-        {[0, 1].map((i) => (
-          <Box key={i} size={[0.16, 0.34, 0.6]} at={[i ? 1.6 : -1.6, 1.72, 0]} color="#8f5122" />
+        {/* the pot: round below, drawn in at the neck, with a wide lip */}
+        <mesh geometry={POT} material={mat('#c9793a')} castShadow receiveShadow />
+        <mesh geometry={POT_BAND} material={mat(color)} receiveShadow />
+        {/* an iron ring hanging from a lug on either side */}
+        {[0, Math.PI].map((side) => (
+          <group key={side} rotation={[0, FACING + 0.95 + side, 0]}>
+            <Box size={[0.3, 0.2, 0.08]} at={[0, 1.83, 1.51]} rot={[-0.42, 0, 0]} color="#4a525a" rounded={0.03} />
+            <Box size={[0.13, 0.13, 0.16]} at={[0, 1.87, 1.58]} rot={[-0.42, 0, 0]} color="#4a525a" rounded={0.03} />
+            <mesh geometry={RING} material={mat('#6b757d')} position={[0, 1.72, 1.68]} rotation={[-0.16, 0, 0]} castShadow receiveShadow />
+          </group>
         ))}
-        {/* rice heaped up in it, white, saffron and orange, with peas and carrots */}
-        <Cyl r={1.32} h={0.05} at={[0, 2.6, 0]} color="#fff4d6" />
-        <group position={[0, 2.58, 0]} scale={[1, 0.3, 1]}>
-          <Ball r={1.22} color="#fbe6a4" />
-        </group>
-        {Array.from({ length: 26 }, (_, i) => {
-          const a = i * 2.4;
-          const r = 0.22 + Math.sqrt(i / 26) * 0.92;
-          return <Blob key={i} size={[0.13, 0.08, 0.1]} at={[Math.cos(a) * r, 2.6 + 0.36 * Math.sqrt(Math.max(0, 1 - (r / 1.22) ** 2)), Math.sin(a) * r]} rot={[0, a, 0]} color={['#f0a02c', '#ffffff', '#5aa545', '#f6c93a', '#e0662c'][i % 5]} shadow={false} />;
-        })}
+        {/* rice heaped up in it, white and saffron, with peas and carrots */}
+        <mesh geometry={RICE_HEAP} material={mat('#f7e6b4')} receiveShadow />
+        {RICE_GRAINS.map(({ color: ink, geo }) => (
+          <mesh key={ink} geometry={geo} material={mat(ink)} receiveShadow />
+        ))}
+        {PEAS_AND_CARROTS.map(([a, r], i) =>
+          i % 2 ? (
+            <Ball key={i} r={0.06} at={[Math.cos(a) * r, riceTop(r) + 0.03, Math.sin(a) * r]} color="#5aa545" shadow={false} />
+          ) : (
+            <Box key={i} size={[0.12, 0.09, 0.1]} at={[Math.cos(a) * r, riceTop(r) - 0.02, Math.sin(a) * r]} rot={[0.2, a * 3, 0.15]} color="#e8702a" shadow={false} />
+          ),
+        )}
       </Static>
       <group ref={ladle} position={[0, 2.7, 0]}>
         <Static moving>
