@@ -3,7 +3,7 @@ import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { BufferGeometry, Color, Float32BufferAttribute, LatheGeometry, Object3D, TorusGeometry, Vector2, type Group, type InstancedMesh } from 'three';
 import { mergeBufferGeometries } from 'three-stdlib';
-import { Ball, Blob, Box, Cyl, GEO, mat, Rope } from '../kit';
+import { Ball, Box, Cyl, GEO, mat, Rope } from '../kit';
 import { Many } from '../movers';
 import { useMotion } from '../motion';
 import { Static } from '../Static';
@@ -66,6 +66,27 @@ const CONCRETE = (() => {
     const [a, b] = [cut(i), cut(i + 1)];
     pos.push(-a.u, a.s, a.w, b.u, b.s, b.w, a.u, a.s, a.w);
     pos.push(-a.u, a.s, a.w, -b.u, b.s, b.w, b.u, b.s, b.w);
+  }
+  const geo = new BufferGeometry().setAttribute('position', new Float32BufferAttribute(pos, 3));
+  geo.computeVertexNormals();
+  return geo;
+})();
+
+/** A heap of loose sand: one soft mound, a little uneven all round, that runs out flat onto the ground. */
+const SAND = (() => {
+  const [rings, sides] = [7, 28];
+  const at = (ring: number, k: number) => {
+    const a = (k / sides) * Math.PI * 2;
+    const q = ring / rings;
+    const reach = q * (1 + 0.09 * Math.sin(2 * a + 0.6) + 0.05 * Math.sin(5 * a));
+    return [Math.cos(a) * reach * 0.6, 0.4 * (0.5 + 0.5 * Math.cos(Math.PI * q)) * (1 + 0.1 * q * Math.sin(3 * a)), Math.sin(a) * reach * 0.46];
+  };
+  const pos: number[] = [];
+  for (let r = 0; r < rings; r++) {
+    for (let k = 0; k < sides; k++) {
+      const [a, b, c, d] = [at(r, k), at(r, k + 1), at(r + 1, k + 1), at(r + 1, k)];
+      pos.push(...a, ...b, ...c, ...a, ...c, ...d);
+    }
   }
   const geo = new BufferGeometry().setAttribute('position', new Float32BufferAttribute(pos, 3));
   geo.computeVertexNormals();
@@ -169,8 +190,7 @@ export function ConcreteMixer({ color }: { color: string }) {
               <Box size={[0.36, 0.28, 0.57]} at={[0, -0.002, 0]} color={color} rounded={0.1} shadow={false} />
             </group>
           ))}
-          <Blob size={[0.56, 0.34, 0.46]} at={[-0.42, 0.32, 1.42]} color="#d9b56c" />
-          <Blob size={[0.36, 0.22, 0.32]} at={[-0.8, 0.3, 1.36]} rot={[0, 0.8, 0]} color="#cfa95f" />
+          <mesh geometry={SAND} material={mat('#b48d62')} position={[-0.53, 0.28, 1.38]} castShadow receiveShadow />
           <Rope from={[-0.4, 0.5, 1.42]} to={[-0.62, 1.3, 1.58]} r={0.035} color="#a37444" shadow />
           <Box size={[0.24, 0.05, 0.06]} at={[-0.62, 1.28, 1.58]} color="#a37444" />
         </group>
