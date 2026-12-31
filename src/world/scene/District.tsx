@@ -392,6 +392,17 @@ const CODE_LINES = [0.62, 0.9, 0.5, 0.76, 0.34, 0.84];
 const CODE_INDENT = [0, 0.12, 0.24, 0.24, 0.12, 0];
 const KEY_ROWS = 3;
 const KEY_COLS = 9;
+/** The middle of the keyboard: left of the computer's middle, so the mouse fits on the paving beside it. */
+const KEYBOARD = { x: -0.12, z: 1.21 };
+/** From the nose of the mouse round to the computer's right side. */
+const MOUSE_LEAD: Vec3[] = [
+  [1.27, 0.36, 0.95],
+  [1.29, 0.31, 0.76],
+  [1.42, 0.31, 0.5],
+  [1.46, 0.31, 0.16],
+  [1.37, 0.38, -0.12],
+  [1.22, 0.42, -0.2],
+];
 const CODE_INKS = ['#7ef0a8', '#ffd76a', '#8fd0ff', '#ff9ec4', '#ffffff', '#7ef0a8'];
 const CODE_PAINT = new MeshBasicMaterial({ color: '#ffffff', toneMapped: false });
 const at3 = new Object3D();
@@ -435,7 +446,7 @@ function BigComputer({ color }: { color: string }) {
     const typing = typed < CODE_LINES.length;
     for (let i = 0; i < KEY_ROWS * KEY_COLS; i++) {
       const down = typing && i === (letter * 11) % (KEY_ROWS * KEY_COLS);
-      at3.position.set(-0.88 + (i % KEY_COLS) * 0.22, (down ? 0.4 : 0.46) + (KEY_ROWS - 1 - Math.floor(i / KEY_COLS)) * 0.03, 1.12 + Math.floor(i / KEY_COLS) * 0.21);
+      at3.position.set(KEYBOARD.x - 0.88 + (i % KEY_COLS) * 0.22, (down ? 0.4 : 0.46) + (KEY_ROWS - 1 - Math.floor(i / KEY_COLS)) * 0.03, KEYBOARD.z - 0.21 + Math.floor(i / KEY_COLS) * 0.21);
       at3.scale.set(0.18, 0.08, 0.17);
       place(keys.current, i);
     }
@@ -461,7 +472,13 @@ function BigComputer({ color }: { color: string }) {
           <Box size={[1.8, 1.32, 0.06]} at={[0, 1.52, 0.86]} color="#14283a" glow={0.3} shadow={false} />
           <Cyl r={0.06} h={0.06} at={[0.9, 1.25, 0.82]} rot={[Math.PI / 2, 0, 0]} color={color} low center shadow={false} />
           {/* the keyboard's tray */}
-          <Box size={[2.1, 0.16, 0.8]} at={[0, 0.28, 1.33]} color={shade} rounded={0.04} />
+          <Box size={[2.1, 0.16, 0.8]} at={[KEYBOARD.x, 0.28, KEYBOARD.z]} color={shade} rounded={0.04} />
+          {/* the mouse, with its two buttons and its lead */}
+          <group position={[1.25, 0.28, 1.14]} rotation={[0, -0.1, 0]}>
+            <Box size={[0.36, 0.19, 0.52]} color={beige} rounded={0.08} />
+            {[-1, 1].map((s) => <Box key={s} size={[0.13, 0.04, 0.17]} at={[s * 0.075, 0.17, -0.12]} color={shade} rounded={0.015} shadow={false} />)}
+          </group>
+          <Bend path={MOUSE_LEAD} r={0.03} color={shade} />
         </Static>
         <Many ref={code} args={[GEO.box, CODE_PAINT, CODE_LINES.length + 1]} frustumCulled={false} />
         <Many ref={keys} args={[GEO.box, mat('#fbf5e4'), KEY_ROWS * KEY_COLS]} frustumCulled={false} />
