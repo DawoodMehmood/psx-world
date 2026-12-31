@@ -6,7 +6,7 @@ import { useMotion } from '../motion';
 import { Many } from '../movers';
 import { Static } from '../Static';
 import { PLINTH } from './parkPlan';
-import { BARK, FURROW, shape, some, WOOD } from './wood';
+import { BARK, shape, some, WOOD } from './wood';
 
 const STRUCK = 14;
 /** One blow of the hammer, as shares of it: up slowly, a moment at the top, down fast, a rest on the anvil. */
@@ -70,7 +70,7 @@ const ANVIL_HORN = (() => {
 })();
 
 /** The stump it stands on: how far out its bark is at a height above the ground, spreading at the foot. */
-const STUMP = { high: 0.9, ridges: 44 };
+const STUMP = { high: 0.9, ridges: 34 };
 const stumpAt = (y: number) => 1.27 + 0.14 * Math.max(0, 1 - y / 0.45) ** 2;
 /** The stump as one shape per color: ridged bark, and rings on its sawn top. */
 const STUMP_PARTS = (() => {
@@ -84,16 +84,16 @@ const STUMP_PARTS = (() => {
     const y = (i / steps) * STUMP.high;
     const k = j % around;
     // two corners out for each ridge and one in for the furrow beside it
-    const furrow = k % 3 === 2 ? 0.02 + 0.03 * some(k * 3.1 + i) : 0.012 * some(k + i * 2.3);
+    const furrow = k % 3 === 2 ? 0.008 : 0;
     // some ridges are wider than others, and none runs quite straight
     const a = (k / around) * Math.PI * 2 + 0.03 * some(k * 5.7) + 0.02 * Math.sin(i * 1.1 + k * 0.21);
-    const r = stumpAt(y) * (1 + 0.014 * Math.sin(a * 5) + 0.008 * Math.sin(a * 9 + 1)) - furrow;
+    const r = stumpAt(y) * (1 + 0.012 * Math.sin(a * 5)) - furrow;
     return [Math.cos(a) * r, y, Math.sin(a) * r];
   };
   for (let i = 0; i < steps; i++)
     for (let j = 0; j < around; j++) {
       const ridge = Math.floor(j / 3);
-      const color = j % 3 ? FURROW : BARK[Math.floor(some(ridge * 3.7 + Math.floor((i + some(ridge) * 4) / 4)) * BARK.length)];
+      const color = j % 3 ? BARK[2] : BARK[Math.floor(some(ridge * 3.7) * 2)];
       quad(color, bark(i, j), bark(i + 1, j), bark(i + 1, j + 1), bark(i, j + 1));
     }
   const line = '#b98650';
@@ -105,7 +105,7 @@ const STUMP_PARTS = (() => {
     return [Math.cos(a) * out, STUMP.high, Math.sin(a) * out];
   };
   for (let j = 0; j < around; j++) {
-    quad(FURROW, bark(steps, j), top(rings[0][0], j), top(rings[0][0], j + 1), bark(steps, j + 1));
+    quad(BARK[2], bark(steps, j), top(rings[0][0], j), top(rings[0][0], j + 1), bark(steps, j + 1));
     for (let k = 1; k < rings.length; k++) quad(rings[k - 1][1], top(rings[k - 1][0], j), top(rings[k][0], j), top(rings[k][0], j + 1), top(rings[k - 1][0], j + 1));
   }
   return [...parts].map(([color, corners]) => ({ color, geo: shape(corners) }));
@@ -167,9 +167,6 @@ export function Anvil({ color }: { color: string }) {
         <group position={[0, ANVIL_Y, 0]} rotation={[0, Math.PI / 4, 0]}>
           <mesh geometry={ANVIL_BODY} material={mat(iron)} castShadow receiveShadow />
           <Box size={[1.85, 0.1, 0.92]} at={[0.44, 1.28, 0]} color={light} rounded={0.035} />
-          {/* the two holes in the face that hold a smith's tools */}
-          <Box size={[0.16, 0.01, 0.16]} at={[1.12, 1.376, -0.08]} color="#23282d" shadow={false} />
-          <Cyl round r={0.065} h={0.01} at={[1.2, 1.376, 0.2]} color="#23282d" shadow={false} />
           {/* wider than it is high, and its thick end fits inside the body's flat end: any bigger and it looks loose */}
           <mesh geometry={ANVIL_HORN} material={mat(iron)} position={[-0.79, 1.29, 0]} scale={[1, 1, 1.75]} castShadow receiveShadow />
         </group>
