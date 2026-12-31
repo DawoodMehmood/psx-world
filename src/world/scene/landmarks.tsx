@@ -187,6 +187,8 @@ export function ConcreteMixer({ color }: { color: string }) {
           {/* sunk so that only the top of the blade shows */}
           <group position={[-0.62, 0.46, 1.46]} rotation={[0.1, 0, -0.25]}>
             <mesh geometry={SHOVEL_BLADE} material={mat('#8e9aa2')} castShadow receiveShadow />
+            {/* the neck: a straight sleeve hardly wider than the handle in it */}
+            <Cyl r={0.043} h={0.26} at={[0, 0.16, 0]} color="#8e9aa2" />
             <Cyl r={0.035} h={0.7} at={[0, 0.2, 0]} color="#a37444" />
             <Box size={[0.26, 0.06, 0.07]} at={[0, 0.88, 0]} color="#a37444" />
           </group>
