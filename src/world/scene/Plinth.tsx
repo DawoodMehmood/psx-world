@@ -26,14 +26,12 @@ const PARKS: Record<SectorId, { edge: string; top: string; band?: boolean; size?
 export function Plinth({ id, color, children }: { id: SectorId; color: string; children: ReactNode }) {
   const { edge, top, band, size = 1 } = PARKS[id];
   const step = PLINTH.top / 2;
-  // on trial in one park; the others follow once the user has approved it
-  const round = id === 'banks';
   return (
     <>
       <Static>
-        <Cyl round={round} r={PLINTH.r} h={step} color={edge} />
-        <Cyl round={round} r={PLINTH.floor} h={step} at={[0, step, 0]} color={top} />
-        {band && <Cyl round={round} r={PLINTH.floor + 0.04} h={0.1} at={[0, step, 0]} color={color} shadow={false} />}
+        <Cyl round r={PLINTH.r} h={step} color={edge} />
+        <Cyl round r={PLINTH.floor} h={step} at={[0, step, 0]} color={top} />
+        {band && <Cyl round r={PLINTH.floor + 0.04} h={0.1} at={[0, step, 0]} color={color} shadow={false} />}
       </Static>
       <group position={[0, PLINTH.top * (1 - size), 0]} scale={size}>
         {children}
