@@ -3,6 +3,7 @@ import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { BufferGeometry, Color, Float32BufferAttribute, LatheGeometry, Object3D, TorusGeometry, Vector2, type Group, type InstancedMesh } from 'three';
 import { mergeBufferGeometries } from 'three-stdlib';
+import { wobble } from '../calm';
 import { Ball, Box, Cyl, GEO, mat, Rope } from '../kit';
 import { Many } from '../movers';
 import { useMotion } from '../motion';
@@ -48,29 +49,58 @@ const insideRadius = (s: number) => {
   }
   return DRUM[DRUM.length - 1][0] - WALL;
 };
-/** Where the level surface is at `s` along the axis: how far to the drum's low side. */
-const levelAt = (s: number) => (s * Math.cos(LEAN) - LEVEL) / Math.sin(LEAN);
-/** The top of the concrete: a level cut through the leaning drum, in the drum's own directions. */
+/** How steeply the concrete lies: the turning drum drags it up on its left side, and it slumps back a little, over and over. */
+const steepness = (turn: number) => 0.24 + wobble(Math.sin(turn * 1.9) * 0.07);
+/** Where the surface is at `s` along the axis and `u` across: how far to the drum's low side. */
+const levelAt = (s: number, u: number, steep: number) => (s * Math.cos(LEAN) - LEVEL + steep * u) / Math.sin(LEAN);
+/** The top of the concrete, cut into `along` by `across` patches, in the drum's own directions; `flow` moves it. */
+const WET = { along: 18, across: 22 };
 const CONCRETE = (() => {
-  const pos: number[] = [];
-  const steps = 14;
-  // only as far along the drum as the level surface is inside it
-  const along = Array.from({ length: 200 }, (_, i) => -1 + WALL + ((2 - WALL) * i) / 199).filter((s) => Math.abs(levelAt(s)) < insideRadius(s));
-  const [from, to] = [along[0], along[along.length - 1]];
-  const cut = (i: number) => {
-    const s = from + ((to - from) * i) / steps;
-    const w = levelAt(s);
-    return { s, w, u: Math.sqrt(Math.max(0, insideRadius(s) ** 2 - w * w)) };
-  };
-  for (let i = 0; i < steps; i++) {
-    const [a, b] = [cut(i), cut(i + 1)];
-    pos.push(-a.u, a.s, a.w, b.u, b.s, b.w, a.u, a.s, a.w);
-    pos.push(-a.u, a.s, a.w, -b.u, b.s, b.w, b.u, b.s, b.w);
+  const row = WET.across + 1;
+  const faces: number[] = [];
+  for (let i = 0; i < WET.along; i++) {
+    for (let k = 0; k < WET.across; k++) {
+      const a = i * row + k;
+      faces.push(a, a + row, a + row + 1, a, a + row + 1, a + 1);
+    }
   }
-  const geo = new BufferGeometry().setAttribute('position', new Float32BufferAttribute(pos, 3));
-  geo.computeVertexNormals();
+  const geo = new BufferGeometry().setAttribute('position', new Float32BufferAttribute(new Float32Array((WET.along + 1) * row * 3), 3));
+  geo.setIndex(faces);
   return geo;
 })();
+/** Lays the concrete against the drum's wall all round, and rolls thick folds down it from the high side. */
+function flow(turn: number) {
+  const steep = steepness(turn);
+  const [cos, sin] = [Math.cos(LEAN), Math.sin(LEAN)];
+  // across the drum at `s`, the surface meets the wall at two places
+  const edges = (s: number) => {
+    const c = levelAt(s, 0, steep);
+    const k = steep / sin;
+    const r = insideRadius(s);
+    const root = c * c * k * k - (1 + k * k) * (c * c - r * r);
+    return root < 0 ? null : [(-c * k - Math.sqrt(root)) / (1 + k * k), (-c * k + Math.sqrt(root)) / (1 + k * k)];
+  };
+  let [from, to] = [0, 0];
+  while (from > -0.94 && edges(from - 0.02)) from -= 0.02;
+  while (to < 0.98 && edges(to + 0.02)) to += 0.02;
+  const pos = CONCRETE.attributes.position;
+  let n = 0;
+  for (let i = 0; i <= WET.along; i++) {
+    const s = from + ((to - from) * i) / WET.along;
+    const [left, right] = edges(s)!;
+    for (let k = 0; k <= WET.across; k++) {
+      const f = k / WET.across;
+      const u = left + (right - left) * f;
+      // nothing at the wall, so no gap opens there
+      const inside = Math.min(1, Math.sin(Math.PI * f) * 2.2) * Math.min(1, Math.sin((Math.PI * i) / WET.along) * 2.2);
+      const fold = 0.5 + 0.5 * Math.sin(u * 7.5 + s * 2.4 + Math.sin(s * 5) * 0.7 - turn * 2.6);
+      const h = inside * (0.24 * fold * fold - 0.07);
+      pos.setXYZ(n++, u, s + h * cos, levelAt(s, u, steep) - h * sin);
+    }
+  }
+  pos.needsUpdate = true;
+}
+flow(0);
 
 /** A heap of loose sand: one soft mound, a little uneven all round, that runs out flat onto the ground. */
 const SAND = (() => {
@@ -94,30 +124,34 @@ const SAND = (() => {
 })();
 
 const TEETH = 22;
-const LUMPS = 7;
+const DRIPS = 5;
 
-/** Cement: the tilting concrete mixer of every building site, as tall as a house. Its drum turns and the wet concrete tumbles in it. */
+/** Cement: the tilting concrete mixer of every building site, as tall as a house. Its drum turns, dragging the wet concrete up one side; it folds over, and drips fall back into it. */
 export function ConcreteMixer({ color }: { color: string }) {
   const motion = useMotion();
   const drum = useRef<Group>(null);
-  const lumps = useRef<InstancedMesh>(null);
+  const drips = useRef<InstancedMesh>(null);
   useFrame(() => {
     const turn = motion.t * 0.9;
     if (drum.current) drum.current.rotation.y = -turn; // up on the left, the side of the inside you can see
-    const m = lumps.current;
+    flow(turn);
+    const m = drips.current;
     if (!m) return;
-    // each lump rides up the wall with the drum, lets go and drops back into the concrete
-    for (let i = 0; i < LUMPS; i++) {
-      const p = (turn / 2.6 + i / LUMPS) % 1;
-      const s = -0.62 + (i % 4) * 0.2;
-      const r = insideRadius(s) - 0.12;
-      const up = Math.min(1, p / 0.7);
-      const a = 0.9 + up * 1.8;
-      const fall = Math.max(0, (p - 0.7) / 0.3);
-      const from = Math.cos(a) * r;
-      dummy.position.set(-Math.sin(a) * r * (1 - fall * 0.7), s, from + (levelAt(s) - from) * fall * fall);
-      dummy.rotation.set(i, p * 5, 0);
-      dummy.scale.setScalar(0.14 * smooth(0, 0.12, p) * (1 - smooth(0.92, 1, p)));
+    // drips let go of the wall at the top and fall into the concrete, where the mouth shows it
+    const steep = steepness(turn);
+    for (let i = 0; i < DRIPS; i++) {
+      const p = (turn / 1.7 + i / DRIPS + (i % 2) * 0.07) % 1;
+      const s = 0.06 + ((i * 3) % DRIPS) * 0.07;
+      const r = insideRadius(s) - 0.05;
+      const a = 2.25 + (i % 3) * 0.12;
+      const fall = Math.min(1, p / 0.45);
+      const u = -Math.sin(a) * r + fall * 0.12;
+      const top = Math.cos(a) * r;
+      dummy.position.set(u, s, top + (levelAt(s, u, steep) - top) * fall * fall);
+      dummy.rotation.set(LEAN, 0, 0);
+      // drawn out as it falls, gone into the rest once it lands
+      const size = (0.05 + (i % 3) * 0.012) * smooth(0, 0.08, p) * (1 - smooth(0.42, 0.5, p)) + 0.001;
+      dummy.scale.set(size, size * (1 + fall), size);
       dummy.updateMatrix();
       m.setMatrixAt(i, dummy.matrix);
     }
@@ -153,7 +187,6 @@ export function ConcreteMixer({ color }: { color: string }) {
             ))}
             <Box size={[1.76, 0.12, 0.24]} at={[0, -1.24, 0]} color="#39424a" />
             <Cyl r={0.24} h={0.2} at={[0, -1.14, 0]} color={steel} />
-            <mesh geometry={CONCRETE} material={mat('#8d8f8c')} receiveShadow />
           </group>
         </Static>
         <group position={[0, 1.72, 0]} rotation={[LEAN, 0, 0]}>
@@ -175,7 +208,8 @@ export function ConcreteMixer({ color }: { color: string }) {
               ))}
             </Static>
           </group>
-          <Many ref={lumps} args={[GEO.blob, mat('#a3a5a1'), LUMPS]} frustumCulled={false} />
+          <mesh geometry={CONCRETE} material={mat('#969894')} frustumCulled={false} receiveShadow />
+          <Many ref={drips} args={[GEO.ball, mat('#969894'), DRIPS]} frustumCulled={false} />
         </group>
       </group>
       <Static>
