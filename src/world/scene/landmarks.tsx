@@ -3,7 +3,7 @@ import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { BufferGeometry, Color, ExtrudeGeometry, Float32BufferAttribute, LatheGeometry, Object3D, Shape, TorusGeometry, Vector2, type Group, type InstancedMesh } from 'three';
 import { mergeBufferGeometries } from 'three-stdlib';
-import { Ball, Box, Cone, Cyl, GEO, mat, Rope } from '../kit';
+import { Ball, Box, Cyl, GEO, mat, Rope } from '../kit';
 import { Many } from '../movers';
 import { useMotion } from '../motion';
 import { Static } from '../Static';
@@ -185,10 +185,9 @@ export function ConcreteMixer({ color }: { color: string }) {
           ))}
           <mesh geometry={SAND} material={mat('#b48d62')} position={[-0.53, 0.28, 1.38]} castShadow receiveShadow />
           {/* sunk so that only the top of the blade shows */}
-          <group position={[-0.4, 0.46, 1.46]} rotation={[0.1, 0, 0.25]}>
+          <group position={[-0.62, 0.46, 1.46]} rotation={[0.1, 0, -0.25]}>
             <mesh geometry={SHOVEL_BLADE} material={mat('#8e9aa2')} castShadow receiveShadow />
-            <Cone r={0.075} h={0.3} at={[0, 0.18, 0]} color="#75828b" />
-            <Cyl r={0.035} h={0.62} at={[0, 0.28, 0]} color="#a37444" />
+            <Cyl r={0.035} h={0.7} at={[0, 0.2, 0]} color="#a37444" />
             <Box size={[0.26, 0.06, 0.07]} at={[0, 0.88, 0]} color="#a37444" />
           </group>
         </group>
