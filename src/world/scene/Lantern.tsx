@@ -81,6 +81,39 @@ function Match({ at, head, turn = 0 }: { at: Vec3; head: string; turn?: number }
   );
 }
 
+/** How a match is burnt, from its head on: up to where along it, its color, and how thick it is left there. */
+const CHAR: [number, string, number][] = [
+  [0.16, '#2b2826', 0.026],
+  [0.22, '#57504b', 0.028],
+  [0.44, '#1f1b19', 0.031],
+  [0.52, '#4a2d1b', 0.036],
+  [0.6, '#96683c', 0.039],
+  [1, '#e3c48f', 0.04],
+];
+/** The burnt half curls up and to one side as it goes. */
+const curl = (x: number): Vec3 => {
+  const c = Math.max(0, 1 - x / 0.55) ** 2;
+  return [x, c * 0.1, c * 0.13];
+};
+const BURNT = CHAR.map(([to, , r], i) => {
+  const from = i ? CHAR[i - 1][0] : 0;
+  return new TubeGeometry(new CatmullRomCurve3([0, 0.25, 0.5, 0.75, 1].map((k) => new Vector3(...curl(from + (to - from) * k)))), 6, r, 10);
+});
+
+/** A used match, burnt halfway down: a shrunken black head on a thin charred curl, then a scorched patch, then clean wood. */
+function BurntMatch({ at, turn }: { at: Vec3; turn: number }) {
+  return (
+    <group position={at} rotation={[0, turn, 0]}>
+      {BURNT.map((geo, i) => (
+        <mesh key={i} geometry={geo} material={mat(CHAR[i][1])} castShadow />
+      ))}
+      <Ball r={0.052} at={curl(0)} color="#1f1b19" shadow={false} />
+      {/* the cut end of the stick */}
+      <Cyl r={0.04} h={0.01} at={[1, 0, 0]} rot={[0, 0, Math.PI / 2]} color="#e3c48f" center shadow={false} />
+    </group>
+  );
+}
+
 /** A giant laltain, the kerosene lantern that lit homes before electricity. The busier the sector, the higher its flame. */
 export function Lantern({ color }: { color: string }) {
   const motion = useMotion();
@@ -168,8 +201,17 @@ export function Lantern({ color }: { color: string }) {
           <group position={[0.98, 0.14, 1.64]} rotation={[0, 0.47, 0]} scale={0.8}>
             {/* open at the end away from the camera, which looks down into the tray */}
             <group rotation={[0, Math.PI, 0]}>
-              <Box size={[1.15, 0.36, 0.74]} color="#e9b83a" />
-              <Box size={[1.17, 0.2, 0.76]} at={[0, 0.07, 0]} color="#7a3b24" shadow={false} />
+              {/* the sleeve, open at both ends: a top, a floor and two sides, each with its striking strip, and the dark inside */}
+              {[0, 0.325].map((y) => (
+                <Box key={y} size={[1.15, 0.035, 0.74]} at={[0, y, 0]} color="#e9b83a" />
+              ))}
+              {[-1, 1].map((side) => (
+                <group key={side}>
+                  <Box size={[1.15, 0.3, 0.035]} at={[0, 0.03, side * 0.3525]} color="#e9b83a" />
+                  <Box size={[1.15, 0.2, 0.012]} at={[0, 0.07, side * 0.374]} color="#7a3b24" shadow={false} />
+                </group>
+              ))}
+              <Box size={[1.1, 0.292, 0.672]} at={[-0.005, 0.034, 0]} color="#24150e" shadow={false} />
               <Box size={[0.62, 0.02, 0.4]} at={[0, 0.36, 0]} color={RED} shadow={false} />
               {/* the tray, pulled half out: a floor, two sides and an end, with the matches lying in it */}
               <Box size={[0.46, 0.13, 0.62]} at={[-0.79, 0.02, 0]} color="#cfc4ad" shadow={false} />
@@ -184,7 +226,7 @@ export function Lantern({ color }: { color: string }) {
                 <Match key={z} at={[-0.92, 0.2, z]} head={RED} />
               ))}
             </group>
-            <Match at={[0.27, 0.065, 0.985]} turn={Math.PI - 0.22} head="#2c2a28" />
+            <BurntMatch at={[0.27, 0.045, 0.985]} turn={Math.PI - 0.22} />
           </group>
         </Static>
         <group ref={flame} position={[0, 2.02, 0]}>
