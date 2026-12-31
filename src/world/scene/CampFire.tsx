@@ -25,7 +25,7 @@ interface LogShape {
  * A piece of firewood along x, as one shape per color. Its bark is ridged and wanders, it is
  * thicker in some places than others and a little crooked, and its far end is cut across, with rings.
  */
-function firewood({ from, to, r, seed, split = false, burnt }: LogShape) {
+export function firewood({ from, to, r, seed, split = false, burnt }: LogShape) {
   const parts = new Map<string, number[]>();
   type P = [number, number, number];
   const quad = (color: string, a: P, b: P, c: P, d: P) => {
@@ -108,7 +108,7 @@ export function Firewood({ ground }: { ground: number }) {
 }
 
 /** A tongue of flame, one unit tall from its foot: round low down, drawn to a point. */
-const FLAME = new LatheGeometry([[0, 0], [0.7, 0.06], [1, 0.24], [0.82, 0.46], [0.42, 0.74], [0, 1]].map(([x, y]) => new Vector2(x, y)), 8);
+export const FLAME = new LatheGeometry([[0, 0], [0.7, 0.06], [1, 0.24], [0.82, 0.46], [0.42, 0.74], [0, 1]].map(([x, y]) => new Vector2(x, y)), 8);
 const TONGUES = 22;
 const at = new Object3D();
 at.rotation.order = 'YXZ';
