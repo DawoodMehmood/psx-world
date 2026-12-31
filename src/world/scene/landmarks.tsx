@@ -185,7 +185,7 @@ export function ConcreteMixer({ color }: { color: string }) {
           ))}
           <mesh geometry={SAND} material={mat('#b48d62')} position={[-0.53, 0.28, 1.38]} castShadow receiveShadow />
           {/* y = 0 is about where the sand comes up to on the blade */}
-          <group position={[-0.47, 0.6, 1.5]} rotation={[0.1, 0, 0.08]}>
+          <group position={[-0.57, 0.6, 1.5]} rotation={[0.1, 0, -0.32]}>
             <mesh geometry={SHOVEL_BLADE} material={mat('#8e9aa2')} castShadow receiveShadow />
             <Cone r={0.075} h={0.3} at={[0, 0.18, 0]} color="#75828b" />
             <Cyl r={0.035} h={0.62} at={[0, 0.28, 0]} color="#a37444" />
