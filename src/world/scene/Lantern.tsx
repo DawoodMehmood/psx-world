@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { CatmullRomCurve3, DoubleSide, ExtrudeGeometry, LatheGeometry, MeshBasicMaterial, MeshStandardMaterial, Shape, SphereGeometry, SplineCurve, TorusGeometry, TubeGeometry, Vector2, Vector3, type Group } from 'three';
+import { BoxGeometry, CatmullRomCurve3, CylinderGeometry, DoubleSide, ExtrudeGeometry, LatheGeometry, MeshBasicMaterial, MeshStandardMaterial, Shape, SphereGeometry, SplineCurve, TorusGeometry, TubeGeometry, Vector2, Vector3, type Group } from 'three';
+import { mergeBufferGeometries } from 'three-stdlib';
 import { Ball, Bend, Box, Cyl, mat, Rope, type Vec3 } from '../kit';
 import { wobble } from '../calm';
 import { dropMark } from '../dropMark';
@@ -30,6 +31,21 @@ const COLLAR = plate(0.92, 0.12);
 const RIM = plate(0.98, 0.16);
 const DOME = new SphereGeometry(0.86, 64, 18, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.62, 1);
 const HUB = new SphereGeometry(0.17, 24, 16);
+/** Which way the wick's wheel and the kerosene's cap point, as turns from the camera. */
+const WICK = 0.62;
+const FILLER = -0.67;
+/** Where the matchbox lies, how far it is turned, and its size. */
+const MATCHES = { at: [0.98, 0.14, 1.64] as Vec3, turn: 0.47, scale: 0.8 };
+/** The wheel, its rod and collar, the cap, and the matchbox with its tray, as one shape turned to the camera, for their shadow: they are so close to what they stand on that they would lose part or all of it. */
+const FITTINGS = mergeBufferGeometries([
+  ...([[0.15, 0.12, 0.94], [0.05, 0.36, 1.12], [0.19, 0.09, 1.32]] as const).map(([r, long, out]) =>
+    new CylinderGeometry(r, r, long, 32).rotateX(Math.PI / 2).translate(0, 1.55, out).rotateY(FACING + WICK),
+  ),
+  new CylinderGeometry(0.22, 0.17, 0.35, 32).translate(0, 0.175, 0).rotateX(0.2).translate(0, 1.09, 1.05).rotateY(FACING + FILLER),
+  ...([[1.15, 0.36, 0.74, 0], [0.46, 0.28, 0.66, 0.79]] as const).map(([w, h, d, x]) =>
+    new BoxGeometry(w, h, d).translate(x, h / 2, 0).scale(MATCHES.scale, MATCHES.scale, MATCHES.scale).rotateY(MATCHES.turn).translate(...MATCHES.at).rotateY(FACING),
+  ),
+])!;
 /** The globe: narrow at both ends and round in the middle. */
 const GLOBE_SHAPE = curve([[0.78, 0], [1.05, 0.3], [1.28, 0.8], [1.32, 1.2], [1.18, 1.7], [0.92, 2.1], [0.74, 2.35]], 30);
 const GLOBE = lathe(GLOBE_SHAPE);
@@ -135,6 +151,7 @@ export function Lantern({ color }: { color: string }) {
     <>
       {/* its tank, so that its shadow meets it */}
       <GroundShadow geometry={TANK} at={[0, 0.28, 0]} scale={[0.84, 0.84, 0.84]} />
+      <GroundShadow geometry={FITTINGS} at={[0, 0.28 - 0.14 * 0.84, 0]} scale={[0.84, 0.84, 0.84]} by={0.24} />
       <group position={[0, 0.28 - 0.14 * 0.84, 0]} rotation={[0, FACING, 0]} scale={0.84}>
         <Static>
           <group position={[0, 0.14, 0]}>
@@ -142,10 +159,10 @@ export function Lantern({ color }: { color: string }) {
             <mesh geometry={FOOT} material={mat(RED_DARK)} receiveShadow />
             <mesh geometry={BAND} material={mat(color)} receiveShadow />
             {/* the cap the kerosene goes in by, on the slope of the shoulder, clear of the burner's rim */}
-            <group rotation={[0, -0.67, 0]}>
+            <group rotation={[0, FILLER, 0]}>
               <group position={[0, 0.95, 1.05]} rotation={[0.2, 0, 0]}>
-                <Cyl round r={0.17} h={0.26} color={TIN} />
-                <Cyl round r={0.22} h={0.11} at={[0, 0.24, 0]} color={DARK} />
+                <Cyl round r={0.17} h={0.26} color={TIN} shadow={false} />
+                <Cyl round r={0.22} h={0.11} at={[0, 0.24, 0]} color={DARK} shadow={false} />
               </group>
             </group>
           </group>
@@ -155,10 +172,10 @@ export function Lantern({ color }: { color: string }) {
           <Cyl round r={0.84} h={0.16} at={[0, 1.6, 0]} color={TIN} />
           <Cyl round r={0.3} h={0.34} at={[0, 1.72, 0]} color={DARK} />
           {/* the little wheel that turns the wick up: a collar bolted to the burner's rim, a rod out of it, the wheel on its end */}
-          <group position={[0, 1.55, 0]} rotation={[0, 0.62, 0]}>
-            <Cyl round r={0.15} h={0.12} at={[0, 0, 0.94]} rot={[Math.PI / 2, 0, 0]} color={TIN} center />
+          <group position={[0, 1.55, 0]} rotation={[0, WICK, 0]}>
+            <Cyl round r={0.15} h={0.12} at={[0, 0, 0.94]} rot={[Math.PI / 2, 0, 0]} color={TIN} center shadow={false} />
             <Rope from={[0, 0, 0.94]} to={[0, 0, 1.3]} r={0.05} color={DARK} />
-            <Cyl round r={0.19} h={0.09} at={[0, 0, 1.32]} rot={[Math.PI / 2, 0, 0]} color={TIN} center />
+            <Cyl round r={0.19} h={0.09} at={[0, 0, 1.32]} rot={[Math.PI / 2, 0, 0]} color={TIN} center shadow={false} />
           </group>
           {/* the two tubes up the sides, which carry air down from the cap */}
           {[-1, 1].map((s) => {
@@ -198,7 +215,7 @@ export function Lantern({ color }: { color: string }) {
             <Cyl round r={0.11} h={0.14} at={[0.34, 1.03, 0]} color={RED} />
           </group>
           {/* a box of matches, one of them used, on the paving in front of the wheel that turns the wick up */}
-          <group position={[0.98, 0.14, 1.64]} rotation={[0, 0.47, 0]} scale={0.8}>
+          <group position={MATCHES.at} rotation={[0, MATCHES.turn, 0]} scale={MATCHES.scale}>
             {/* open at the end away from the camera, which looks down into the tray */}
             <group rotation={[0, Math.PI, 0]}>
               {/* the sleeve, open at both ends: a top, a floor and two sides, each with its striking strip, and the dark inside */}
