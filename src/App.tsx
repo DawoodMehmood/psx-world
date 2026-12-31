@@ -48,7 +48,6 @@ export default function App() {
         <DemoBar />
       )}
       <Playback />
-      {!PERF && <div className="hint">Drag to pan · scroll or pinch to zoom · click a company or a district park</div>}
       <MapEditor />
     </div>
   );

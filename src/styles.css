@@ -502,20 +502,6 @@ body {
   float: right;
 }
 
-.hint {
-  position: absolute;
-  top: 24px;
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: 13px;
-  font-weight: 500;
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: rgba(255, 253, 247, 0.85);
-  white-space: nowrap;
-  pointer-events: none;
-}
-
 .tag {
   font-family: 'Fredoka', system-ui, sans-serif;
   font-weight: 700;
@@ -1247,6 +1233,16 @@ body {
   }
 }
 
+/* where the player is wide enough to meet the cards at the sides, they stop above it, however tall it is */
+@media (max-width: 1440px) {
+  .legend {
+    max-height: calc(100% - var(--demo-h, 130px) - 140px);
+  }
+  .info {
+    max-height: calc(100% - var(--demo-h, 130px) - 94px);
+  }
+}
+
 /* Phones: the HUD stacks instead of spreading across the top and bottom edges. --demo-h is the player bar's
    height (set from DemoBar), so cards above it always clear it however far its controls wrap. */
 @media (max-width: 640px) {
@@ -1305,17 +1301,6 @@ body {
   .mapper-actions button {
     padding: 4px 9px;
     font-size: 12px;
-  }
-  .hint {
-    top: 62px;
-    left: 12px;
-    right: 96px;
-    transform: none;
-    white-space: normal;
-    text-align: center;
-    font-size: 11px;
-    padding: 4px 10px;
-    border-radius: 14px;
   }
   .legend {
     top: 138px;
