@@ -5,6 +5,9 @@
  * looking at a corner of the city.
  */
 
+/** Where the sun stands relative to the point the camera looks at: far enough off that the whole city is in front of it. */
+export const SUN_OFFSET: [number, number, number] = [115, 192, 70];
+
 /** The ground seen at this isometric angle is stretched by about this much along the screen's vertical. */
 const GROUND_STRETCH = 1.8;
 /** Room for the shadows of tall buildings just off screen. */

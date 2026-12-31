@@ -4,7 +4,7 @@ import { Color, Object3D, type DirectionalLight, type HemisphereLight, type Inst
 import { LAND, type Rect } from '../../config/layout';
 import type { MarketMood } from '../../engine/types';
 import { useMarketVisual } from '../../store/useSimStore';
-import { shadowRadius, snapShadowTarget } from './shadowFit';
+import { shadowRadius, snapShadowTarget, SUN_OFFSET } from './shadowFit';
 import { effectTime, particles, useCalm } from '../calm';
 
 /**
@@ -29,8 +29,6 @@ const LOOKS: Record<MarketMood | 'STORMY', Look> = {
   STORMY: { skyTop: '#6d7886', skyBottom: '#aeb6be', sun: '#dde4ea', sunIntensity: 1.0, hemiSky: '#dfe5ea', hemiIntensity: 0.85 },
 };
 
-/** Where the sun stands relative to the point the camera looks at: far enough off that the whole city is in front of it. */
-const SUN_OFFSET: [number, number, number] = [115, 192, 70];
 /** The shadow box never needs to reach further than from the middle of the city to its corner. */
 const SHADOW_MAX = Math.ceil(Math.hypot(LAND.maxX - LAND.minX, LAND.maxZ - LAND.minZ) / 2);
 const SHADOW_EVERY = 2;

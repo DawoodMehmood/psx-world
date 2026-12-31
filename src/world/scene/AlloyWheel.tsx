@@ -1,10 +1,11 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { CylinderGeometry, ExtrudeGeometry, FrontSide, LatheGeometry, MeshStandardMaterial, Shape, Vector2, type Group } from 'three';
+import { CylinderGeometry, ExtrudeGeometry, FrontSide, LatheGeometry, MeshStandardMaterial, Shape, Vector2, Vector3, type Group } from 'three';
 import { Box, Cyl, mat, type Vec3 } from '../kit';
 import { useMotion } from '../motion';
 import { Static } from '../Static';
 import { PLINTH } from './parkPlan';
+import { SUN_OFFSET } from './shadowFit';
 
 /** The way to the camera, as a turn about the vertical. */
 const FACING = Math.PI / 4;
@@ -12,12 +13,17 @@ const ring = (points: [number, number][], around = 40) => new LatheGeometry(poin
 /** The premium wheel, its axle along z: a low tyre, and the deep rim with its polished lip. */
 const TYRE = ring([[1.86, -0.59], [1.91, -0.52], [1.91, 0.52], [1.86, 0.59], [1.62, 0.63], [1.38, 0.57], [1.32, 0.4], [1.32, -0.57], [1.62, -0.63], [1.86, -0.59]], 60);
 /**
- * Its shadow is cast by its upper side. Shadows normally come from the far side of a thing, and one that lies
- * almost on the ground is lost to the shadow bias: a light patch showed under the tyre where it curves up slowly.
+ * What casts the tyre's shadow: the tyre again, unseen, moved towards the sun. The shadow falls in the same
+ * place, but the shadow bias, which ignores the last quarter of a unit above the ground, no longer
+ * eats into it where the tyre curves up from the paving.
  */
-const RUBBER = new MeshStandardMaterial({ color: '#202025', roughness: 0.85, flatShading: true, shadowSide: FrontSide });
+const SHADOW_ONLY = new MeshStandardMaterial({ colorWrite: false, depthWrite: false, shadowSide: FrontSide });
+const TO_SUN = new Vector3(...SUN_OFFSET).setLength(0.3);
 /** The rim is made a little smaller and set forward, so that it sits level with the side of the thick tyre. */
 const RIM: { scale: Vec3; position: Vec3 } = { scale: [0.93, 0.93, 1], position: [0, 0, 0.11] };
+/** Out to the top of the tread, which stands on the paving. */
+const TREAD = 1.945;
+const AXLE = PLINTH.top + TREAD;
 const RIB = ring([[1.9, -0.075], [1.945, -0.07], [1.945, 0.07], [1.9, 0.075]], 60);
 const LIP = ring([[1.45, 0.34], [1.47, 0.47], [1.38, 0.48], [1.34, 0.3], [1.32, 0.24]]);
 const BARREL_IN = ring([[1.32, 0.24], [1.24, -0.36], [0, -0.38]]);
@@ -101,15 +107,18 @@ export function AlloyWheel({ color }: { color: string }) {
           </group>
         </group>
       </Static>
-      <group position={[0, 0.28 + 1.945, 0]} rotation={[0, FACING - 0.1, 0]}>
+      <group position={TO_SUN}>
+        <mesh geometry={TYRE} material={SHADOW_ONLY} position={[0, AXLE, 0]} rotation={[0, FACING - 0.1, 0]} scale={[TREAD / 1.91, TREAD / 1.91, 1]} castShadow />
+      </group>
+      <group position={[0, AXLE, 0]} rotation={[0, FACING - 0.1, 0]}>
         <group {...RIM}>
         <Static>
           <mesh geometry={CALIPER} material={mat(color)} position={[0, 0, -0.16]} rotation={[0, 0, 0.35]} />
         </Static>
         </group>
         <group ref={wheel}>
-          <mesh geometry={TYRE} material={RUBBER} castShadow receiveShadow />
           <Static moving>
+            <mesh geometry={TYRE} material={mat('#202025')} />
             {/* a road tread: flat slanting blocks with thin grooves between them, and a plain rib in the middle */}
             <mesh geometry={RIB} material={mat('#2f2f36')} />
             {Array.from({ length: 52 }, (_, i) => (
