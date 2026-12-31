@@ -245,6 +245,7 @@ export function ElectricityMeter() {
   const black = '#2b3137';
   const facing: Vec3 = [Math.PI / 2, 0, 0];
   const wide = DIAL.wheels * WHEELS.w;
+  const [black0, black1] = [-wide / 2 - 0.08, wide / 2 - WHEELS.w - 0.01];
   return (
     <group>
       <Static>
@@ -290,10 +291,10 @@ export function ElectricityMeter() {
             <mesh geometry={RIM} material={mat('#cfc09a')} castShadow />
             <mesh geometry={RIM_INNER} material={mat('#efe6cb')} position={[0, 0, 0.1]} />
             <Cyl r={0.1} h={0.2} at={[0, -ROUND.r, 0.14]} rot={facing} color="#c4ccd1" center />
-            {/* the frame round the numbers */}
+            {/* the frame round the numbers: black up to the last wheel, then red, meeting edge to edge so that neither shows through the other */}
             <group position={[0, DIAL.y, 0]} scale={DIAL.scale}>
-              <Box size={[wide + 0.16, 0.12, 0.3]} at={[0, 0.3, 0.06]} color="#20262b" />
-              <Box size={[wide + 0.16, 0.09, 0.3]} at={[0, -0.27, 0.06]} color="#20262b" />
+              <Box size={[black1 - black0, 0.12, 0.3]} at={[(black0 + black1) / 2, 0.3, 0.06]} color="#20262b" />
+              <Box size={[black1 - black0, 0.09, 0.3]} at={[(black0 + black1) / 2, -0.27, 0.06]} color="#20262b" />
               <Box size={[0.09, 0.69, 0.3]} at={[-wide / 2 - 0.045, -0.27, 0.06]} color="#20262b" />
               <Box size={[0.09, 0.69, 0.32]} at={[wide / 2 + 0.045, -0.27, 0.06]} color={RED} />
               <Box size={[WHEELS.w + 0.02, 0.13, 0.32]} at={[wide / 2 - WHEELS.w / 2, 0.295, 0.06]} color={RED} />
